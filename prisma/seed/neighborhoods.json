@@ -1,0 +1,743 @@
+{
+  "$comment": "동네 시드. lat/lng는 동의 대표 좌표(행정동 중심 등)이며, 출처를 source에 적는다. 특정 지역을 코드에 묶지 않기 위해 지역 데이터는 이 파일에만 둔다. 예: {\"sido\": \"대전광역시\", \"sigungu\": \"유성구\", \"dong\": \"봉명동\", \"nameEn\": \"Bongmyeong-dong\", \"lat\": 0, \"lng\": 0, \"source\": \"출처\"}",
+  "neighborhoods": [
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "대화동",
+      "nameEn": null,
+      "lat": 36.368755,
+      "lng": 127.407473,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023052000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "덕암동",
+      "nameEn": null,
+      "lat": 36.430813,
+      "lng": 127.427006,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023057000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "목상동",
+      "nameEn": null,
+      "lat": 36.441742,
+      "lng": 127.405773,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023058000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "법1동",
+      "nameEn": null,
+      "lat": 36.370572,
+      "lng": 127.425682,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023060000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "법2동",
+      "nameEn": null,
+      "lat": 36.375023,
+      "lng": 127.437919,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023061000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "비래동",
+      "nameEn": null,
+      "lat": 36.363188,
+      "lng": 127.454731,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023053300"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "석봉동",
+      "nameEn": null,
+      "lat": 36.450477,
+      "lng": 127.423077,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023056000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "송촌동",
+      "nameEn": null,
+      "lat": 36.364675,
+      "lng": 127.442854,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023054300"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "신탄진동",
+      "nameEn": null,
+      "lat": 36.441984,
+      "lng": 127.465957,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023055000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "오정동",
+      "nameEn": null,
+      "lat": 36.354032,
+      "lng": 127.413636,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023051000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "중리동",
+      "nameEn": null,
+      "lat": 36.3614,
+      "lng": 127.42681,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023054600"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "대덕구",
+      "dong": "회덕동",
+      "nameEn": null,
+      "lat": 36.399621,
+      "lng": 127.434266,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3023052500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "가양1동",
+      "nameEn": null,
+      "lat": 36.34341,
+      "lng": 127.44225,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011062000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "가양2동",
+      "nameEn": null,
+      "lat": 36.348786,
+      "lng": 127.453487,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011063000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "대동",
+      "nameEn": null,
+      "lat": 36.329061,
+      "lng": 127.445815,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011058500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "대청동",
+      "nameEn": null,
+      "lat": 36.376784,
+      "lng": 127.495468,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011072500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "산내동",
+      "nameEn": null,
+      "lat": 36.253979,
+      "lng": 127.459546,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011074000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "삼성동",
+      "nameEn": null,
+      "lat": 36.339464,
+      "lng": 127.424261,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011069500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "성남동",
+      "nameEn": null,
+      "lat": 36.343453,
+      "lng": 127.433908,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011066500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "신인동",
+      "nameEn": null,
+      "lat": 36.32264,
+      "lng": 127.44108,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011054500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "용운동",
+      "nameEn": null,
+      "lat": 36.332885,
+      "lng": 127.461773,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011056000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "용전동",
+      "nameEn": null,
+      "lat": 36.354118,
+      "lng": 127.434509,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011064000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "자양동",
+      "nameEn": null,
+      "lat": 36.337971,
+      "lng": 127.449865,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011059000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "중앙동",
+      "nameEn": null,
+      "lat": 36.33189,
+      "lng": 127.435064,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011051500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "판암1동",
+      "nameEn": null,
+      "lat": 36.315289,
+      "lng": 127.470739,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011055100"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "판암2동",
+      "nameEn": null,
+      "lat": 36.321642,
+      "lng": 127.45415,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011055200"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "홍도동",
+      "nameEn": null,
+      "lat": 36.347122,
+      "lng": 127.425672,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011067000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "동구",
+      "dong": "효동",
+      "nameEn": null,
+      "lat": 36.310977,
+      "lng": 127.451579,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3011053000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "가수원동",
+      "nameEn": null,
+      "lat": 36.289523,
+      "lng": 127.350125,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017059000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "가장동",
+      "nameEn": null,
+      "lat": 36.331123,
+      "lng": 127.387598,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017057000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "갈마1동",
+      "nameEn": null,
+      "lat": 36.348353,
+      "lng": 127.367234,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017058100"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "갈마2동",
+      "nameEn": null,
+      "lat": 36.345859,
+      "lng": 127.373902,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017058200"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "관저1동",
+      "nameEn": null,
+      "lat": 36.306529,
+      "lng": 127.338251,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017059600"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "관저2동",
+      "nameEn": null,
+      "lat": 36.292547,
+      "lng": 127.332743,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017059700"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "괴정동",
+      "nameEn": null,
+      "lat": 36.338675,
+      "lng": 127.380065,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017056000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "기성동",
+      "nameEn": null,
+      "lat": 36.24231,
+      "lng": 127.327047,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017060000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "내동",
+      "nameEn": null,
+      "lat": 36.334284,
+      "lng": 127.373261,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017057500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "도마1동",
+      "nameEn": null,
+      "lat": 36.318639,
+      "lng": 127.379161,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017052000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "도마2동",
+      "nameEn": null,
+      "lat": 36.319607,
+      "lng": 127.368725,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017053000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "도안동",
+      "nameEn": null,
+      "lat": 36.319851,
+      "lng": 127.348295,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017059300"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "둔산1동",
+      "nameEn": null,
+      "lat": 36.353163,
+      "lng": 127.389802,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017063000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "둔산2동",
+      "nameEn": null,
+      "lat": 36.357503,
+      "lng": 127.385387,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017064000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "둔산3동",
+      "nameEn": null,
+      "lat": 36.353304,
+      "lng": 127.399184,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017066000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "만년동",
+      "nameEn": null,
+      "lat": 36.368529,
+      "lng": 127.38326,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017065000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "변동",
+      "nameEn": null,
+      "lat": 36.327429,
+      "lng": 127.376659,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017054000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "복수동",
+      "nameEn": null,
+      "lat": 36.302318,
+      "lng": 127.376741,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017051000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "용문동",
+      "nameEn": null,
+      "lat": 36.337517,
+      "lng": 127.395742,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017055000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "월평1동",
+      "nameEn": null,
+      "lat": 36.345886,
+      "lng": 127.357757,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017058600"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "월평2동",
+      "nameEn": null,
+      "lat": 36.36211,
+      "lng": 127.374824,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017058700"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "월평3동",
+      "nameEn": null,
+      "lat": 36.360603,
+      "lng": 127.366667,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017058800"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "정림동",
+      "nameEn": null,
+      "lat": 36.291337,
+      "lng": 127.363734,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017053500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "서구",
+      "dong": "탄방동",
+      "nameEn": null,
+      "lat": 36.345023,
+      "lng": 127.391549,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3017055500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "관평동",
+      "nameEn": null,
+      "lat": 36.420443,
+      "lng": 127.39838,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020060000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "구즉동",
+      "nameEn": null,
+      "lat": 36.461067,
+      "lng": 127.376652,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020058000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "노은1동",
+      "nameEn": null,
+      "lat": 36.36825,
+      "lng": 127.299321,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020054600"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "노은2동",
+      "nameEn": null,
+      "lat": 36.404917,
+      "lng": 127.309396,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020054700"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "노은3동",
+      "nameEn": null,
+      "lat": 36.387864,
+      "lng": 127.299581,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020054800"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "상대동",
+      "nameEn": null,
+      "lat": 36.341189,
+      "lng": 127.330107,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020052700"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "신성동",
+      "nameEn": null,
+      "lat": 36.403044,
+      "lng": 127.357965,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020055000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "온천1동",
+      "nameEn": null,
+      "lat": 36.355359,
+      "lng": 127.328039,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020053000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "온천2동",
+      "nameEn": null,
+      "lat": 36.368683,
+      "lng": 127.348946,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020054000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "원신흥동",
+      "nameEn": null,
+      "lat": 36.340582,
+      "lng": 127.344536,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020061000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "전민동",
+      "nameEn": null,
+      "lat": 36.394343,
+      "lng": 127.398128,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020057000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "진잠동",
+      "nameEn": null,
+      "lat": 36.301223,
+      "lng": 127.291593,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020052000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "유성구",
+      "dong": "학하동",
+      "nameEn": null,
+      "lat": 36.340671,
+      "lng": 127.297984,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3020052600"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "대사동",
+      "nameEn": null,
+      "lat": 36.309626,
+      "lng": 127.422591,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014063000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "대흥동",
+      "nameEn": null,
+      "lat": 36.322666,
+      "lng": 127.424819,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014057500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "목동",
+      "nameEn": null,
+      "lat": 36.333536,
+      "lng": 127.409073,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014055000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "문창동",
+      "nameEn": null,
+      "lat": 36.31815,
+      "lng": 127.43566,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014060500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "문화1동",
+      "nameEn": null,
+      "lat": 36.311347,
+      "lng": 127.411949,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014072000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "문화2동",
+      "nameEn": null,
+      "lat": 36.307321,
+      "lng": 127.402647,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014073000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "부사동",
+      "nameEn": null,
+      "lat": 36.311075,
+      "lng": 127.431861,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014064000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "산성동",
+      "nameEn": null,
+      "lat": 36.263606,
+      "lng": 127.407905,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014074000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "석교동",
+      "nameEn": null,
+      "lat": 36.300564,
+      "lng": 127.440774,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014062000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "오류동",
+      "nameEn": null,
+      "lat": 36.325228,
+      "lng": 127.405086,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014067000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "용두동",
+      "nameEn": null,
+      "lat": 36.330018,
+      "lng": 127.40642,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014065500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "유천1동",
+      "nameEn": null,
+      "lat": 36.315458,
+      "lng": 127.392816,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014070000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "유천2동",
+      "nameEn": null,
+      "lat": 36.318295,
+      "lng": 127.399541,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014071000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "은행선화동",
+      "nameEn": null,
+      "lat": 36.330665,
+      "lng": 127.419824,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014053500"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "중촌동",
+      "nameEn": null,
+      "lat": 36.342035,
+      "lng": 127.408752,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014056000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "태평1동",
+      "nameEn": null,
+      "lat": 36.326844,
+      "lng": 127.398478,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014068000"
+    },
+    {
+      "sido": "대전광역시",
+      "sigungu": "중구",
+      "dong": "태평2동",
+      "nameEn": null,
+      "lat": 36.323624,
+      "lng": 127.391486,
+      "source": "통계청 SGIS 행정동 경계 ver20261001(vuski/admdongkor) 무게중심, adm_cd2=3014069000"
+    }
+  ]
+}

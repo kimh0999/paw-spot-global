@@ -26,6 +26,8 @@ const SEARCH_URL_DEBOUNCE_MS = 300;
 type UsePlaceListStateOptions = {
   initialPlaces: PlaceListItem[];
   referenceDate: Date;
+  /** 주소에 정렬이 없을 때 쓰는 값. 기준점이 있으면 거리순이다(`getDefaultSortOption`). */
+  defaultSortOption: SortOption;
 };
 
 /**
@@ -41,10 +43,12 @@ type UsePlaceListStateOptions = {
 function writePlaceListParams(
   patch: Partial<PlaceListParams>,
   mode: "push" | "replace",
+  defaultSortOption: SortOption,
 ): void {
   const query = serializePlaceListParams(
     new URLSearchParams(window.location.search),
     patch,
+    defaultSortOption,
   );
   const url = query
     ? `${window.location.pathname}?${query}`
@@ -57,14 +61,15 @@ function writePlaceListParams(
 export function usePlaceListState({
   initialPlaces,
   referenceDate,
+  defaultSortOption,
 }: UsePlaceListStateOptions) {
   const searchParams = useSearchParams();
 
   // 주소가 목록 조건의 단일 출처다. 같은 값을 state로 복사하지 않으므로
   // 뒤로가기·앞으로가기가 그대로 화면에 반영되고, 되돌릴 state가 없어 서로 밀어내지 않는다.
   const urlParams = useMemo(
-    () => parsePlaceListParams(new URLSearchParams(searchParams.toString())),
-    [searchParams],
+    () => parsePlaceListParams(new URLSearchParams(searchParams.toString()), defaultSortOption),
+    [searchParams, defaultSortOption],
   );
   const { category: selectedCategory, filters, sortOption } = urlParams;
 
@@ -86,23 +91,23 @@ export function usePlaceListState({
     if (trimmedQuery === syncedQuery.current) return;
     const timer = setTimeout(() => {
       syncedQuery.current = trimmedQuery;
-      writePlaceListParams({ searchQuery: trimmedQuery }, "replace");
+      writePlaceListParams({ searchQuery: trimmedQuery }, "replace", defaultSortOption);
     }, SEARCH_URL_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [trimmedQuery]);
+  }, [trimmedQuery, defaultSortOption]);
 
   // 카테고리·정렬·필터는 사용자가 되돌아오고 싶어 할 선택이라 히스토리에 남긴다.
   const setSelectedCategory = useCallback((category: CategoryFilterValue) => {
-    writePlaceListParams({ category }, "push");
-  }, []);
+    writePlaceListParams({ category }, "push", defaultSortOption);
+  }, [defaultSortOption]);
 
   const setFilters = useCallback((next: PlaceFilters) => {
-    writePlaceListParams({ filters: next }, "push");
-  }, []);
+    writePlaceListParams({ filters: next }, "push", defaultSortOption);
+  }, [defaultSortOption]);
 
   const setSortOption = useCallback((next: SortOption) => {
-    writePlaceListParams({ sortOption: next }, "push");
-  }, []);
+    writePlaceListParams({ sortOption: next }, "push", defaultSortOption);
+  }, [defaultSortOption]);
 
   /**
    * 빈 화면에서 결과를 되살리는 버튼용 (D-11).
@@ -123,8 +128,9 @@ export function usePlaceListState({
         filters: DEFAULT_PLACE_LIST_PARAMS.filters,
       },
       "push",
+      defaultSortOption,
     );
-  }, []);
+  }, [defaultSortOption]);
 
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);

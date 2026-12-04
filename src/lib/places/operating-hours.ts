@@ -100,6 +100,63 @@ export type HoursGroup = {
   hours: DayHours | null;
 };
 
+/**
+ * 지금의 영업 상태. 운영시간을 모르면 `unknown`이고 화면은 아무것도 쓰지 않는다.
+ *
+ * 다음 영업 시작은 오늘을 포함해 7일 안에서 찾는다. `open < close`가 스키마로 보장되므로
+ * 자정을 넘기는 영업은 없다.
+ */
+export type OpenStatus =
+  | { kind: "open"; closesAt: string }
+  | { kind: "closed"; next: { day: DayKey; time: string; isToday: boolean } | null }
+  | { kind: "unknown" };
+
+const SERVICE_TIME_ZONE = "Asia/Seoul";
+
+/** `Intl`의 영어 요일 약칭 → 저장 키. */
+const WEEKDAY_TO_KEY: Record<string, DayKey> = {
+  Mon: "mon",
+  Tue: "tue",
+  Wed: "wed",
+  Thu: "thu",
+  Fri: "fri",
+  Sat: "sat",
+  Sun: "sun",
+};
+
+function seoulDayAndTime(now: Date): { day: DayKey; time: string } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: SERVICE_TIME_ZONE,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return { day: WEEKDAY_TO_KEY[part("weekday")], time: `${part("hour")}:${part("minute")}` };
+}
+
+export function getOpenStatus(hours: OperatingHours | null, now: Date): OpenStatus {
+  if (hours == null) return { kind: "unknown" };
+
+  const { day, time } = seoulDayAndTime(now);
+  const today = hours[day];
+  if (today && today.open <= time && time < today.close) {
+    return { kind: "open", closesAt: today.close };
+  }
+  if (today && time < today.open) {
+    return { kind: "closed", next: { day, time: today.open, isToday: true } };
+  }
+
+  const todayIndex = DAY_KEYS.indexOf(day);
+  for (let offset = 1; offset <= DAY_KEYS.length; offset++) {
+    const nextDay = DAY_KEYS[(todayIndex + offset) % DAY_KEYS.length];
+    const value = hours[nextDay];
+    if (value) return { kind: "closed", next: { day: nextDay, time: value.open, isToday: false } };
+  }
+  return { kind: "closed", next: null };
+}
+
 export function groupConsecutiveDays(hours: OperatingHours): HoursGroup[] {
   const groups: HoursGroup[] = [];
 

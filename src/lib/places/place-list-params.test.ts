@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_PLACE_LIST_PARAMS,
+  getDefaultSortOption,
   parsePlaceListParams,
   serializePlaceListParams,
 } from "@/lib/places/place-list-params";
@@ -152,5 +153,28 @@ describe("serializePlaceListParams", () => {
       sortOption: "indoor-first",
     };
     expect(parse(serialize("", state))).toEqual(state);
+  });
+});
+
+/** 설계 §5-2: 기준점이 있으면 거리순이 기본값이다. 홈(가까운 순)에서 넘어와도 순서가 바뀌지 않는다. */
+describe("정렬 기본값 — 기준점", () => {
+  it("기준점이 있으면 거리순, 없으면 최근 확인순", () => {
+    expect(getDefaultSortOption(true)).toBe("distance");
+    expect(getDefaultSortOption(false)).toBe("recent");
+  });
+
+  it("주소에 정렬이 없으면 넘겨받은 기본값을 쓴다", () => {
+    expect(parsePlaceListParams(new URLSearchParams(""), "distance").sortOption).toBe("distance");
+  });
+
+  it("거리순이 기본일 때 최근 확인순을 고르면 주소에 남고, 다시 읽어도 최근 확인순이다", () => {
+    const query = serializePlaceListParams(new URLSearchParams(""), { sortOption: "recent" }, "distance");
+    expect(query).toBe("sort=recent");
+    expect(parsePlaceListParams(new URLSearchParams(query), "distance").sortOption).toBe("recent");
+  });
+
+  it("기본값인 거리순을 고르면 주소에서 빠진다", () => {
+    const query = serializePlaceListParams(new URLSearchParams("sort=recent"), { sortOption: "distance" }, "distance");
+    expect(query).toBe("");
   });
 });

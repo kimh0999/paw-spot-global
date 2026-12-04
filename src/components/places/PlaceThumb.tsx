@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ExternalLink } from "lucide-react";
 
 import CategoryPattern from "@/components/brand/CategoryPattern";
+import CategoryIcon from "@/components/places/CategoryIcon";
 import type { ImageAttributionDisplay } from "@/lib/places/image-attribution";
 import { hasUsablePhoto } from "@/lib/places/photo";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ const ICON_SIZE = 12;
 
 interface PlaceThumbProps {
   category: PlaceListItem["category"];
-  /** 등록된 대표 이미지. `hasUsablePhoto`가 참일 때만 이 컴포넌트를 놓는다. */
+  /** 등록된 대표 이미지. 없거나 쓸 수 없으면 표지(패턴 + 가운데 카테고리 표식)만 남는다. */
   src: string | null;
   /** 사진의 대체 텍스트. 패턴에는 쓰지 않는다 — 그건 장식이다. */
   alt: string;
@@ -34,14 +35,13 @@ interface PlaceThumbProps {
 }
 
 /**
- * 장소 사진 자리.
+ * 장소 사진 칸 (DESIGN.md v3.0 §6 Place Photo · Place Cover).
  *
- * **사진이 있을 때만 놓는 자리다.** 사진이 없는 장소에 이 자리를 두면 모든 장소가
- * 같은 무늬 띠를 달게 되어, 장소를 구분하는 데 아무 도움이 안 되는 면적이 카드의
- * 5분의 1을 차지한다(DESIGN.md §6 Place Card). 사진이 없는 카드는 이 자리를
- * 만들지 않고 카테고리 표식만 쓴다.
+ * 사진 칸은 카드·상세의 첫 칸이라 **항상 놓는다.** 사진이 없거나 불러오지 못하면
+ * 카테고리 표지(패턴 + 가운데 표식)가 그 자리를 채운다. 같은 카테고리는 모두 같은 표지다 —
+ * 장소마다 가짜 외관을 만들지 않는다. 목록 행처럼 비교가 목적인 자리는 놓는 쪽이 생략한다.
  *
- * 자리를 만든 다음에는 **패턴이 먼저 있고 사진이 그 위에 얹힌다.** 요청이 오래 걸리든
+ * **패턴이 먼저 있고 사진이 그 위에 얹힌다.** 요청이 오래 걸리든
  * 실패하든 빈 띠가 남지 않고, 사진은 실제로 그려진 뒤에 나타나므로 회색 사각형이
  * 깜빡이지 않는다. 실패해도 자리 크기는 그대로라 레이아웃이 뒤늦게 움직이지 않는다.
  *
@@ -63,6 +63,14 @@ export default function PlaceThumb({
   return (
     <div className={cn("relative overflow-hidden bg-surface-subtle", className)}>
       <CategoryPattern category={category} className="absolute inset-0" />
+      {/* 표지의 가운데 표식. 사진이 실제로 그려지면 가려진다. 장식이라 접근성 트리에서 뺀다. */}
+      {!(showsPhoto && loaded) && (
+        <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
+          <span className="grid size-14 place-items-center rounded-full bg-surface">
+            <CategoryIcon category={category} className="size-7 text-content-secondary" />
+          </span>
+        </span>
+      )}
 
       {showsPhoto && (
         <Image

@@ -76,7 +76,19 @@ function parseEnumParam<T extends string>(
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-export function parsePlaceListParams(params: URLSearchParams): PlaceListParams {
+/**
+ * 정렬 기본값은 기준점에 따라 다르다(설계 §5-2). 동네·현재 위치가 있으면 가까운 순이,
+ * 없으면 최근 확인순이 기본이다. 읽기와 쓰기가 **같은 기본값**을 써야 한다 — 쓰기만 옛 기본값을
+ * 쓰면 `recent`를 고른 순간 주소에서 지워지고, 읽을 때 다시 거리순이 되어 고를 수 없게 된다.
+ */
+export function getDefaultSortOption(hasOrigin: boolean): SortOption {
+  return hasOrigin ? "distance" : DEFAULT_PLACE_LIST_PARAMS.sortOption;
+}
+
+export function parsePlaceListParams(
+  params: URLSearchParams,
+  defaultSortOption: SortOption = DEFAULT_PLACE_LIST_PARAMS.sortOption,
+): PlaceListParams {
   return {
     category: parseEnumParam<CategoryFilterValue>(
       params.get(PARAM.category),
@@ -109,7 +121,7 @@ export function parsePlaceListParams(params: URLSearchParams): PlaceListParams {
     sortOption: parseEnumParam<SortOption>(
       params.get(PARAM.sortOption),
       SORT_VALUES,
-      DEFAULT_PLACE_LIST_PARAMS.sortOption,
+      defaultSortOption,
     ),
   };
 }
@@ -134,6 +146,7 @@ function applyParam(
 export function serializePlaceListParams(
   base: URLSearchParams,
   patch: Partial<PlaceListParams>,
+  defaultSortOption: SortOption = DEFAULT_PLACE_LIST_PARAMS.sortOption,
 ): string {
   const params = new URLSearchParams(base.toString());
 
@@ -160,7 +173,7 @@ export function serializePlaceListParams(
       params,
       PARAM.sortOption,
       patch.sortOption,
-      DEFAULT_PLACE_LIST_PARAMS.sortOption,
+      defaultSortOption,
     );
   }
 

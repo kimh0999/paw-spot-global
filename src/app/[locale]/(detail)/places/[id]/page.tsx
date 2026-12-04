@@ -3,24 +3,32 @@ import { notFound } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 import {
-  ArrowLeft,
+  ChevronLeft,
+  CircleHelp,
+  Dog,
+  DoorOpen,
   BadgeCheck,
   Camera,
   Car,
   Clock,
   Globe,
   History,
-  MapPin,
   Navigation,
   Phone,
+  Ruler,
+  ShoppingBag,
+  Syringe,
+  type LucideIcon,
 } from "lucide-react";
 
 import BeforeYouGoCard from "@/components/places/BeforeYouGoCard";
-import ConditionStatusIcon from "@/components/places/ConditionStatusIcon";
+import ConditionChips from "@/components/places/ConditionChips";
 import DogMatchBadge from "@/components/places/DogMatchBadge";
 import FavoriteButton from "@/components/places/FavoriteButton";
 import Header from "@/components/Header";
 import JsonLd from "@/components/seo/JsonLd";
+import OpenStatus from "@/components/places/OpenStatus";
+import PlaceLocationMap from "@/components/places/PlaceLocationMap";
 import PlaceThumb from "@/components/places/PlaceThumb";
 import ShareButton from "@/components/places/ShareButton";
 import VisitVerdict from "@/components/places/VisitVerdict";
@@ -30,7 +38,11 @@ import { matchDogsToPlace } from "@/lib/dogs/matching";
 import { getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { formatDistance, haversineDistance } from "@/lib/geo/distance";
+import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
+import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
+import { formatAreaLabel } from "@/lib/places/area-label";
+import { cn } from "@/lib/utils";
 import { safeHttpUrl } from "@/lib/validation/url";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import {
@@ -40,24 +52,26 @@ import {
 import { needsRecheck, verificationMethodKey } from "@/lib/places/display";
 import { getVisitStatus } from "@/lib/places/eligibility";
 import { groupConsecutiveDays } from "@/lib/places/operating-hours";
-import { hasUsablePhoto } from "@/lib/places/photo";
 import { getPlaceById } from "@/lib/places/queries";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 import { absoluteUrl, alternatesFor } from "@/lib/seo/site";
 import { placeJsonLd } from "@/lib/seo/structured-data";
 import type { PlaceListItem } from "@/types/place";
 
-/** 범위를 벗어난 값·형식이 틀린 값은 없는 것으로 본다. `places/page.tsx`와 같은 규칙이다. */
-function parseCoord(
-  value: string | undefined,
-  min: number,
-  max: number,
-): number | undefined {
-  if (!value) return undefined;
-  const n = parseFloat(value);
-  if (!Number.isFinite(n) || n < min || n > max) return undefined;
-  return n;
-}
+/** 행동 버튼 두 개. 행동 카드와 모바일 하단 바가 같은 모양을 쓴다. */
+const DIRECTIONS_BUTTON_CLASS =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+/** 2×2 칸의 아이콘 (시안). 조건 행 키에 맞춘다. */
+const CONDITION_ICON: Record<string, LucideIcon> = {
+  indoor: DoorOpen,
+  dogSize: Ruler,
+  carrier: ShoppingBag,
+  vaccination: Syringe,
+  leash: Dog,
+};
+
+const CALL_BUTTON_CLASS =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-content bg-canvas px-4 text-base font-semibold text-content outline-none transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring";
 
 /** 사이드바 한 묶음. 상자를 겹겹이 두르지 않고 제목과 구분선으로만 나눈다. */
 function AsideBlock({
@@ -83,7 +97,7 @@ interface Props {
     dogId?: string;
     dogIds?: string;
     match?: string;
-    /** 목록에서 넘어올 때만 붙는다. 없으면 거리를 표시하지 않는다. */
+    /** 현재 위치. 있으면 동네보다 앞서 거리 기준이 된다. */
     lat?: string;
     lng?: string;
   }>;
@@ -184,17 +198,20 @@ export default async function PlaceDetailPage({
       ? `https://www.google.com/maps/search/?api=1&query=${place.location.lat},${place.location.lng}`
       : null;
 
-  // 목록에서 위치를 갖고 들어온 경우에만 거리를 낸다. 위치가 없으면 표시하지 않는다
-  // (개발명세서 v2 §7-2 — 좌표 fallback은 지도 중심에만 쓴다).
-  const userLat = parseCoord(searchParams.lat, -90, 90);
-  const userLng = parseCoord(searchParams.lng, -180, 180);
+  // 거리는 기준점(현재 위치 > 내 동네 > 쿠키 동네)이 있을 때만 낸다. 임의의 중심을 만들지 않는다.
+  const origin = await getRequestOrigin({
+    user,
+    urlCoord: parseUrlCoord(searchParams.lat, searchParams.lng),
+    locale: safeLocale,
+  });
   const distanceText =
-    userLat != null && userLng != null && place.location != null
+    origin.kind !== "none" && place.location != null
       ? formatDistance(
-          haversineDistance(userLat, userLng, place.location.lat, place.location.lng),
+          haversineDistance(origin.lat, origin.lng, place.location.lat, place.location.lng),
           safeLocale,
         )
       : null;
+  const referenceDate = new Date();
 
   /**
    * 목록·카드와 **같은 판정 함수**를 쓰기 위해 상세의 조건을 목록 항목 모양으로 맞춘다.
@@ -222,26 +239,42 @@ export default async function PlaceDetailPage({
     caution: place.condition?.cautions ?? null,
     latestVerifiedAt: place.latestVerification?.verifiedAt ?? null,
     verificationMethod: place.latestVerification?.method ?? null,
+    hours: place.hours,
   };
   const visitStatus = getVisitStatus(judgmentInput, "all");
+  // 배너 아랫줄: 언제 어떻게 확인했는지. 판정의 근거를 바로 붙인다.
+  const verificationMethodLabel = place.latestVerification
+    ? (() => {
+        const key = verificationMethodKey(place.latestVerification.method);
+        return key ? tCard(`verificationPath.${key}`) : place.latestVerification.method;
+      })()
+    : null;
+  const verificationLine = place.latestVerification
+    ? `${tCard("verifiedAt")} ${place.latestVerification.verifiedAt} · ${verificationMethodLabel}`
+    : null;
+  // 위치 지도는 목록과 같은 항목 모양을 받는다. 거리는 위에서 따로 보여 준다.
+  const placeListItemForMap = judgmentInput;
 
   const tBeforeYouGo = await getTranslations({
     locale: safeLocale,
     namespace: "places.detail.beforeYouGo",
   });
   // 아래 전체 표와 같은 함수에서 만든다. 요약과 표가 다른 말을 하지 않게 하기 위해서다.
-  const coreConditions = buildConditionRows(place.condition, tBeforeYouGo).slice(
-    0,
-    CORE_CONDITION_COUNT,
-  );
+  // 2×2의 4번째 칸: 접종 증명이 확인됐으면 접종, 아니면 목줄(설계서 §6-1). 접종 미확인은 행이 없다.
+  const conditionRows = buildConditionRows(place.condition, tBeforeYouGo);
+  const fourthRow =
+    conditionRows.find((row) => row.key === "vaccination") ??
+    conditionRows.find((row) => row.key === "leash");
+  const summaryConditions = [
+    ...conditionRows.slice(0, CORE_CONDITION_COUNT),
+    ...(fourthRow ? [fourthRow] : []),
+  ];
 
   // 확인 방식은 저장된 영어 라벨이라 그대로 두면 한국어 화면에 `Phone`이 남는다.
   const methodKey = verificationMethodKey(place.latestVerification?.method ?? null);
 
   // 공유에는 사용자 좌표가 붙지 않은 정규 경로를 넘긴다.
   const canonicalPath = `/${safeLocale}/places/${place.id}`;
-  // 사진 자리를 만들지 말지는 카드와 같은 판정을 쓴다 — 예시 주소면 자리 자체를 두지 않는다.
-  const hasPhoto = hasUsablePhoto(place.thumbnailUrl);
   // 저장된 홈페이지 주소가 http/https가 아니면 링크로 만들지 않는다. 스킴 검사를
   // 넣기 전에 들어간 행이 남아 있을 수 있어서, 화면에서도 한 번 더 본다.
   const websiteHref = safeHttpUrl(place.website);
@@ -290,164 +323,137 @@ export default async function PlaceDetailPage({
       />
       {/* 상세도 공통 헤더를 갖는다. 없으면 사용자는 뒤로 가기 말고 이동할 길을 잃는다
           (DESIGN.md §5 Header와 main의 소유 위치). */}
-      <Header />
+      <Header searchOrigin={summarizeOrigin(origin)} />
 
-      <main id="main-content" tabIndex={-1} className="bg-surface-page pb-16">
-        <div className="mx-auto max-w-[1200px] px-4 py-5 sm:px-6">
+      {/* 모바일 하단 고정 바만큼 아래 여백을 둔다. */}
+      <main id="main-content" tabIndex={-1} className="bg-canvas pb-28 lg:pb-20">
+        <div className="mx-auto flex max-w-[1120px] flex-col px-6 pt-6">
           <Link
             href="/places"
-            className="inline-flex h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-content-secondary outline-none transition-colors hover:text-content focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-11 items-center gap-1 self-start rounded-md text-sm font-medium text-content outline-none transition-colors hover:text-content-secondary focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+            <ChevronLeft className="size-4" strokeWidth={2} aria-hidden="true" />
             {t("back")}
           </Link>
 
-          {/*
-            장소 머리말 — 이름·위치·확인 기록·행동, 그리고 **핵심 방문 조건**을 한 덩어리로 묶는다.
-            오른쪽을 비워 두거나 사진으로만 채우지 않는다. 이 화면에 온 이유가 방문 판단이라
-            그 판단이 머리말 안에서 시작되어야 한다.
-          */}
-          <div className="mt-2 overflow-hidden rounded-card border border-border bg-surface">
-            {hasPhoto && (
-              <PlaceThumb
-                category={place.category}
-                src={place.thumbnailUrl}
-                alt={placeName}
-                attribution={place.imageAttribution}
-                creditVariant="block"
-                className="aspect-[21/6] w-full"
-              />
-            )}
-            <div className="gap-8 p-5 sm:p-6 lg:flex lg:items-start">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-primary">{categoryLabel}</p>
-              <h1 className="mt-1 text-2xl font-bold leading-tight text-content sm:text-3xl">
+          {/* 제목 줄 (시안): 이름 · 공유 · 저장 → 카테고리 · 지역 · 거리 · 확인일 */}
+          <div className="mt-2 flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold leading-tight text-content sm:text-3xl">
                 {placeName}
               </h1>
               {placeNameSecondary && (
                 <p className="mt-1 text-base text-content-secondary">{placeNameSecondary}</p>
               )}
-
-              <p className="mt-3 flex items-start gap-1.5 text-sm text-content-secondary">
-                <MapPin
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-                <span>
-                  {place.address}
-                  {distanceText && (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      <span className="font-semibold tabular-nums text-content">
-                        {t("actions.distanceFromYou", { distance: distanceText })}
-                      </span>
-                    </>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <ShareButton path={canonicalPath} title={placeName} />
+              <FavoriteButton
+                placeId={place.id}
+                initialFavorite={isFavorite}
+                className="h-11 w-11 shrink-0"
+              />
+            </div>
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-content-muted">
+            <span>{categoryLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatAreaLabel(place.address)}</span>
+            {distanceText && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold tabular-nums text-content">{distanceText}</span>
+              </>
+            )}
+            {place.latestVerification && (
+              <>
+                <span aria-hidden="true">·</span>
+                {/* 신선도 경고다. 동반 불가 판정으로 읽히지 않도록 danger가 아닌 amber를 쓴다
+                    (DESIGN.md §7 Stale verification). */}
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1",
+                    showRecheckBadge && "text-warning",
                   )}
-                </span>
-              </p>
-
-              {place.latestVerification && (
-                <p
-                  className={`mt-1.5 flex items-center gap-1.5 text-sm ${
-                    showRecheckBadge ? "text-warning" : "text-content-secondary"
-                  }`}
                 >
                   {showRecheckBadge ? (
                     <History className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                   ) : (
-                    <BadgeCheck
-                      className="h-4 w-4 shrink-0"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
+                    <BadgeCheck className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                   )}
                   {tCard("verifiedAt")} {place.latestVerification.verifiedAt}
-                  {/* 신선도 경고다. 동반 불가 판정으로 읽히지 않도록 danger가 아닌 amber를 쓴다
-                      (DESIGN.md §7 Stale verification). */}
                   {showRecheckBadge && <span>· {tCard("staleBadge")}</span>}
-                </p>
-              )}
-
-              {/* 액션 (DESIGN.md §6 표시 순서 3). 길찾기가 primary, 전화·공유는 secondary다.
-                  값이 없는 액션은 비활성 버튼을 두지 않고 아예 그리지 않는다. */}
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                {googleMapsUrl && (
-                  <a
-                    href={googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <Navigation className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    {t("actions.directions")}
-                  </a>
-                )}
-                {place.phone && (
-                  <a
-                    href={`tel:${place.phone}`}
-                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-border-control bg-surface px-4 text-sm font-semibold text-content outline-none transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Phone className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    {t("actions.call")}
-                  </a>
-                )}
-                <ShareButton path={canonicalPath} title={placeName} />
-                <FavoriteButton
-                  placeId={place.id}
-                  initialFavorite={isFavorite}
-                  className="h-11 w-11 shrink-0"
-                />
-              </div>
-            </div>
-
-            {/*
-              핵심 방문 조건 — 입장을 가르는 셋만 머리말에 올린다. 아래 전체 표와 **같은
-              함수·같은 문구**를 쓰므로 요약에서 자세한 조건으로 넘어갈 때 뜻이 달라지지 않는다.
-            */}
-            {coreConditions.length > 0 && (
-              <div className="mt-6 shrink-0 rounded-panel bg-surface-page p-4 lg:mt-0 lg:w-[300px]">
-                <VisitVerdict status={visitStatus} />
-                <dl className="mt-3 space-y-2 border-t border-border pt-3">
-                  {coreConditions.map((row) => (
-                    <div key={row.key}>
-                      <dt className="text-xs text-content-secondary">{row.label}</dt>
-                      <dd className="mt-0.5 flex items-start gap-2 text-sm font-medium text-content">
-                        <ConditionStatusIcon status={row.status} className="mt-0.5" />
-                        <span className="min-w-0">{row.value}</span>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <a
-                  href="#before-you-go-title"
-                  className="mt-3 inline-flex h-11 items-center rounded-md text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {t("seeAllConditions")}
-                </a>
-              </div>
+                </span>
+              </>
             )}
-            </div>
-          </div>
+          </p>
 
-          {dogMatch && (
-            <DogMatchBadge
-              status={dogMatch.status}
-              reason={dogMatch.reason}
-              dogName={selectedDogs.length === 1 ? selectedDogs[0].name : null}
-              className="mt-5"
-            />
-          )}
+          {/*
+            대표 사진 (시안: 높이 420px). 사진이 없으면 같은 칸에 표지가 놓인다(§6 Place Photo).
+            모바일에서는 시안처럼 화면 맨 위 전체 폭으로 올린다.
+          */}
+          <PlaceThumb
+            category={place.category}
+            src={place.thumbnailUrl}
+            alt={placeName}
+            attribution={place.imageAttribution}
+            creditVariant="block"
+            className="order-first -mx-6 -mt-6 mb-2 h-72 sm:h-[420px] lg:order-none lg:mx-0 lg:mb-0 lg:mt-5 lg:rounded-card"
+          />
 
           {/*
             본문 2열 — 왼쪽은 **방문 여부를 판단하는 정보**, 오른쪽은 가기로 정한 뒤에
-            필요한 실용 정보다. 좁은 폭에서는 판단이 먼저 오도록 한 열로 접힌다.
+            필요한 행동 카드다. 좁은 폭에서는 판단이 먼저 오도록 한 열로 접힌다.
           */}
-          <div className="mt-8 gap-10 lg:flex lg:items-start">
-            <div className="min-w-0 flex-1">
+          <div className="mt-8 gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+            <div className="min-w-0">
+              {dogMatch && (
+                <DogMatchBadge
+                  status={dogMatch.status}
+                  reason={dogMatch.reason}
+                  dogName={selectedDogs.length === 1 ? selectedDogs[0].name : null}
+                  className="mb-4"
+                />
+              )}
+
+              {/* 판정 배너 (시안): 첫 화면 안에서 "들어갈 수 있는가"에 먼저 답한다. */}
+              <VisitVerdict status={visitStatus} tone="banner" description={verificationLine} />
+
+              {/*
+                방문 전 확인할 것 2×2. 아래 전체 표와 **같은 함수·같은 문구**를 쓰므로
+                요약에서 자세한 조건으로 넘어갈 때 뜻이 달라지지 않는다.
+              */}
+              {summaryConditions.length > 0 && (
+                <section aria-labelledby="check-before-title" className="py-8">
+                  <h2 id="check-before-title" className="text-xl font-bold text-content">
+                    {t("checkBefore")}
+                  </h2>
+                  <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {summaryConditions.map((row) => {
+                      const Icon = CONDITION_ICON[row.key] ?? CircleHelp;
+                      return (
+                        <div key={row.key} className="flex items-start gap-3 rounded-lg border border-border p-4">
+                          <Icon className="size-6 shrink-0 text-content" strokeWidth={1.75} aria-hidden="true" />
+                          <div className="min-w-0">
+                            <dt className="text-sm text-content-muted">{row.label}</dt>
+                            <dd className="text-base font-semibold text-content">{row.value}</dd>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                  <a
+                    href="#before-you-go-title"
+                    className="mt-2 inline-flex h-11 items-center rounded-md text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {t("seeAllConditions")}
+                  </a>
+                </section>
+              )}
+
               {description && (
-                <section className="mb-8">
-                  <h2 className="text-base font-semibold text-content">
+                <section className="border-t border-border py-8">
+                  <h2 className="text-xl font-bold text-content">
                     {t("about.title")}
                   </h2>
                   {/*
@@ -467,11 +473,60 @@ export default async function PlaceDetailPage({
                   </p>
                 </section>
               )}
+
               <BeforeYouGoCard condition={place.condition} locale={safeLocale} />
+
+              {/* Phase 2: 이웃 후기 섹션이 여기 들어온다(시안의 NeighborReviews). 후기 기능 전까지 그리지 않는다. */}
+
+              {/* 위치 (시안): 주소와 거리, 이 장소 핀 하나만 있는 지도. */}
+              {placeListItemForMap.location && (
+                <section aria-labelledby="location-title" className="mt-8 border-t border-border py-8">
+                  <h2 id="location-title" className="text-xl font-bold text-content">
+                    {t("location.title")}
+                  </h2>
+                  <p className="mt-1 text-sm text-content-muted">
+                    {place.address}
+                    {distanceText && ` · ${distanceText}`}
+                  </p>
+                  <div className="mt-4 h-72 overflow-hidden rounded-card">
+                    <PlaceLocationMap place={placeListItemForMap} />
+                  </div>
+                </section>
+              )}
               <p className="mt-5 text-xs text-content-muted">{t("disclaimer")}</p>
             </div>
 
-            <aside className="mt-10 shrink-0 space-y-5 rounded-card border border-border bg-surface p-5 lg:mt-0 lg:w-[320px]">
+            {/* 행동 카드 — lg 이상에서 스크롤을 따라온다. */}
+            <aside className="mt-10 space-y-5 rounded-card border border-border bg-canvas p-6 shadow-lg lg:sticky lg:top-28 lg:mt-0">
+              <div>
+                <OpenStatus
+                  hours={place.hours}
+                  now={referenceDate}
+                  variant="text"
+                  className="text-sm font-semibold"
+                />
+                <ConditionChips place={judgmentInput} size="md" className="mt-3" />
+                {/* 모바일에서는 같은 두 버튼이 하단 고정 바에 있다. */}
+                <div className="mt-4 hidden flex-col gap-2 lg:flex">
+                  {googleMapsUrl && (
+                    <a
+                      href={googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={DIRECTIONS_BUTTON_CLASS}
+                    >
+                      <Navigation className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      {t("actions.directions")}
+                    </a>
+                  )}
+                  {place.phone && (
+                    <a href={`tel:${place.phone}`} className={CALL_BUTTON_CLASS}>
+                      <Phone className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      {t("actions.callInquiry")}
+                    </a>
+                  )}
+                </div>
+              </div>
               <AsideBlock title={t("hours.title")}>
                 {place.hours ? (
                   <dl className="space-y-1">
@@ -641,6 +696,31 @@ export default async function PlaceDetailPage({
           </div>
         </div>
       </main>
+
+      {/* 모바일 하단 고정 바: [전화] 1 : [길찾기] 2. 전화번호가 없으면 길찾기만 전체 폭이다. */}
+      {(googleMapsUrl || place.phone) && (
+        <div className="fixed inset-x-0 bottom-0 z-drawer border-t border-border bg-surface px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+          <div className="mx-auto flex max-w-[1120px] gap-2">
+            {place.phone && (
+              <a href={`tel:${place.phone}`} className={cn(CALL_BUTTON_CLASS, "flex-1")}>
+                <Phone className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                {t("actions.call")}
+              </a>
+            )}
+            {googleMapsUrl && (
+              <a
+                href={googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(DIRECTIONS_BUTTON_CLASS, "flex-[2]")}
+              >
+                <Navigation className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                {t("actions.directions")}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }

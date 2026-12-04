@@ -1,53 +1,49 @@
 {
   "home": {
-    "hero": {
-      "serviceArea": "Daejeon · {count} places verified",
-      "title": "Check the conditions before you go",
-      "subtitle": "Indoor access, carrier and stroller rules, and size limits — confirmed before you visit.",
-      "searchLabel": "Search places",
-      "searchPlaceholder": "Search cafes, restaurants, and travel spots",
-      "searchButton": "Search",
-      "myLocation": "Near me"
-    },
-    "categories": {
-      "title": "Where would you like to go with your dog?",
-      "tabs": {
+    "footer": "© 2026 Paw Spot Global. Place information is subject to change.",
+    "filters": {
+      "categoryLabel": "Categories",
+      "sizeLabel": "Your dog's size",
+      "sizeHint": "Filters instantly, no login needed",
+      "category": {
         "all": "All",
         "restaurant": "Restaurants",
         "cafe": "Cafes",
-        "travel": "Attractions"
-      },
+        "travel": "Walks & trips",
+        "vets": "Vets"
+      }
+    },
+    "nearby": {
+      "titleNeighborhood": "Places you can go in your neighborhood now",
+      "titleCurrent": "Places you can go near you now",
+      "titleNone": "Places to go with your dog",
+      "chooseNeighborhood": "Choose an area",
       "viewAll": "View all",
-      "empty": "No places have been added to this category yet.",
-      "error": "We couldn't load places.",
-      "retry": "Try again",
-      "verifiedCount": "{count} places verified"
+      "currentPlace": "your location",
+      "radius": "Within {km} km of {place}",
+      "sizeOk": "{size} dogs welcome",
+      "count": "{count, plural, one {# place} other {# places}}"
     },
-    "info": {
-      "title": "What to check before you visit",
-      "indoor": {
-        "title": "Indoor access",
-        "description": "Check if indoor seating is available or outdoor only"
-      },
-      "carrier": {
-        "title": "Carrier / stroller policy",
-        "description": "See if a carrier or stroller is required for entry"
-      },
-      "size": {
-        "title": "Dog size limits",
-        "description": "Find out which size dogs are welcome"
-      },
-      "requirements": {
-        "title": "Entry requirements",
-        "description": "Review leash, poop bag, and other entry rules"
-      },
-      "lastVerified": {
-        "title": "Last verified date",
-        "description": "See when and how information was last confirmed"
-      },
-      "description": "We confirm the items below with each place and record what we hear. Anything we could not confirm is marked unconfirmed."
+    "recent": {
+      "title": "Recently checked",
+      "subtitle": "Sorted by the most recent condition check."
     },
-    "footer": "© 2026 Paw Spot Global. Place information is subject to change."
+    "empty": {
+      "noPlaces": {
+        "title": "No places are public yet",
+        "description": "We open places one by one once they're checked."
+      },
+      "outsideRadius": {
+        "title": "No checked places within this radius yet",
+        "description": "If a bit farther is fine, see everything by distance.",
+        "action": "See all by distance"
+      },
+      "noMatch": {
+        "title": "No places match these conditions",
+        "description": "Clear the size or category to see more.",
+        "action": "Clear filters"
+      }
+    }
   },
   "places": {
     "list": {
@@ -73,6 +69,12 @@
         "single": "Showing conditions for {name}",
         "multi": "Showing conditions for {count} dogs",
         "clear": "Show all"
+      },
+      "heading": {
+        "around": "Around {place}",
+        "aroundMe": "Around you",
+        "title": "Places to go with your dog",
+        "titleWithSize": "Places for {size} dogs"
       }
     },
     "map": {
@@ -205,7 +207,8 @@
       "lastChecked": "Checked {date}",
       "notChecked": "Not checked yet",
       "select": "Select {name}",
-      "openDetails": "Open details for {name}"
+      "openDetails": "Open details for {name}",
+      "viewDetails": "View details"
     },
     "imageCredit": {
       "label": "Image source",
@@ -352,7 +355,7 @@
         "share": "Share",
         "shareCopied": "Link copied.",
         "shareFailed": "Could not share the link.",
-        "distanceFromYou": "{distance} from you"
+        "callInquiry": "Call to ask about dogs"
       },
       "beforeYouGo": {
         "title": "Before You Go",
@@ -573,7 +576,49 @@
       },
       "usageGuide": {
         "title": "Hours & access notes"
+      },
+      "checkBefore": "Check before you go",
+      "location": {
+        "title": "Location"
       }
+    },
+    "chips": {
+      "label": "Visit conditions",
+      "indoor": {
+        "allowed": "Indoor OK",
+        "outdoorOnly": "Outdoor only",
+        "partialArea": "Some areas only",
+        "notAllowed": "No dogs",
+        "unknown": "Indoor: check",
+        "indoorBlockedOutdoorUnconfirmed": "No indoor",
+        "conflict": "Indoor: check"
+      },
+      "carrierStroller": {
+        "notRequired": "No carrier needed",
+        "requiredIndoor": "{means, select, carrier {Carrier indoors} crate {Crate indoors} stroller {Stroller indoors} other {Carrier or stroller indoors — check which is accepted}}",
+        "requiredAlways": "{means, select, carrier {Carrier required} crate {Crate required} stroller {Stroller required} other {Carrier or stroller — check which is accepted}}",
+        "unknown": "Carrier: check"
+      },
+      "maxDogSize": {
+        "small": "Up to small",
+        "medium": "Up to medium",
+        "large": "Up to large",
+        "unknown": "Size: check"
+      }
+    },
+    "openStatus": {
+      "open": "Open · until {time}",
+      "beforeOpen": "Opens at {time}",
+      "closedUntil": "Closed · opens {day} {time}",
+      "closedNoNext": "Closed",
+      "badgeBeforeOpen": "Opens later",
+      "badgeClosed": "Closed"
+    },
+    "quickFilters": {
+      "sizeOk": "{size} OK",
+      "indoor": "Indoor OK",
+      "noCarrier": "No carrier",
+      "openNow": "Open now"
     }
   },
   "header": {
@@ -586,7 +631,8 @@
     "logout": "Log out",
     "account": "Account",
     "primaryNav": "Main menu",
-    "language": "Language"
+    "language": "Language",
+    "menu": "Open menu"
   },
   "favorites": {
     "title": "Favorites",
@@ -863,14 +909,12 @@
           "policyDetailsSpaceDuplicate": "The same area and size combination was entered twice. Saving was stopped because there is no way to tell which one is correct. Merge the area exceptions into one.",
           "policyDetailsBehaviorDuplicate": "The same situation was entered twice. Each situation can have only one outcome.",
           "policyDetailsAdmissionInconsistent": "The admission fee entries do not match. Rates are saved only when the fee is set to paid, and each period and size combination can be entered only once.",
-          "imageAttributionRequired": "Publishing requires a complete image source. Check the image source section.",
           "imageAttributionProviderRequired": "An institution name is required to save the source.",
           "imageAttributionSourceUrlRequired": "A source link is required to save the source.",
           "imageAttributionInvalidSourceUrl": "The source link is not an http/https URL.",
           "imageAttributionInvalidLicenseUrl": "The license terms link is not an http/https URL.",
           "imageAttributionInvalidLicenseType": "The license value is not valid.",
-          "imageAttributionInvalidCreatedYear": "Year created must be between 1800 and 2200.",
-          "imageAttributionIncomplete": "Publishing requires these attribution fields: {fields}"
+          "imageAttributionInvalidCreatedYear": "Year created must be between 1800 and 2200."
         }
       }
     }
@@ -1011,6 +1055,45 @@
     },
     "vetDetail": {
       "description": "{name} ({district}) — check opening hours and contact details."
+    }
+  },
+  "search": {
+    "submit": "Search",
+    "mobileTitle": "Where to?",
+    "neighborhood": {
+      "label": "Area",
+      "current": "Current location",
+      "choose": "Choose an area",
+      "title": "Choose your area",
+      "description": "We'll show nearby places from the area you choose.",
+      "useCurrentLocation": "Use my location",
+      "searchPlaceholder": "Search by neighborhood",
+      "loading": "Loading areas…",
+      "empty": "No areas available yet. Please use your location.",
+      "noMatch": "No matching areas.",
+      "saveFailed": "Couldn't save your area. Please try again.",
+      "locationDenied": "Couldn't get your location. Check your browser's location permission."
+    },
+    "dog": {
+      "label": "Your dog",
+      "choose": "Pick a size",
+      "any": "Any size",
+      "size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large"
+      }
+    },
+    "where": {
+      "label": "Where to?",
+      "hint": "Cafes, restaurants, walks",
+      "short": "Where to?",
+      "category": {
+        "all": "All",
+        "restaurant": "Restaurants",
+        "cafe": "Cafes",
+        "travel": "Walks & trips"
+      }
     }
   }
 }

@@ -364,6 +364,7 @@ describe("이동장 판정 — 목록·카드·상세가 일치한다", () => {
       caution: null,
       latestVerifiedAt: null,
       verificationMethod: null,
+    hours: null,
     };
   }
 

@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export default function PublicLoading() {
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6" aria-busy="true">
+    <div className="mx-auto max-w-[1440px] px-6 py-8 lg:px-10" aria-busy="true">
       <Skeleton className="h-8 w-48 rounded-sm" />
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((i) => (

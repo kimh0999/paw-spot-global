@@ -36,8 +36,8 @@ const statusBlock: Record<VisitStatus, string> = {
 
 interface VisitVerdictProps {
   status: VisitStatus;
-  /** line은 카드 안의 한 줄, block은 미리보기·상세의 판정 영역이다. */
-  tone?: "line" | "block";
+  /** line은 카드 안의 한 줄, block은 미리보기의 판정 영역, banner는 상세 첫 화면의 큰 판정이다. */
+  tone?: "line" | "block" | "banner";
   /** block에서 판정 아래 붙는 설명. 반려견 판정이 있으면 그 문장으로 대체된다. */
   description?: string | null;
   className?: string;
@@ -64,6 +64,18 @@ export default function VisitVerdict({
         <Icon size={16} strokeWidth={2} className="shrink-0" aria-hidden="true" />
         {t(`${status}.title`)}
       </p>
+    );
+  }
+
+  if (tone === "banner") {
+    return (
+      <div className={cn("flex items-center gap-4 rounded-card p-5", statusBlock[status], className)}>
+        <Icon className="size-8 shrink-0" strokeWidth={2} aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-lg font-bold">{t(`${status}.title`)}</p>
+          {description && <p className="text-sm text-content-secondary">{description}</p>}
+        </div>
+      </div>
     );
   }
 
