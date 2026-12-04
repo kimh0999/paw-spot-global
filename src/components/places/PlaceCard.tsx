@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 
 import ConditionChips from "@/components/places/ConditionChips";
 import OpenStatus from "@/components/places/OpenStatus";
+import { usePlaceDetailHref } from "@/components/places/hooks/usePlaceDetailHref";
 import PlaceThumb from "@/components/places/PlaceThumb";
 import { formatDistance } from "@/lib/geo/distance";
 import { Link } from "@/i18n/navigation";
@@ -51,6 +52,7 @@ export default function PlaceCard({
 
   const { primary: placeName } = displayPlaceName(place, locale);
   const actionLabel = t("card.select", { name: placeName });
+  const detailHref = usePlaceDetailHref(place.id);
   const hasOpenStatus = getOpenStatus(place.hours, referenceDate).kind !== "unknown";
   const distanceText =
     place.distanceMeters != null
@@ -105,7 +107,7 @@ export default function PlaceCard({
         {/* 선택한 행에서만 상세로 가는 길을 연다. 투명 버튼 위에 올려 둔다. */}
         {isSelected && (
           <Link
-            href={`/places/${place.id}`}
+            href={detailHref}
             className="relative z-10 mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("card.viewDetails")}

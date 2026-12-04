@@ -6,6 +6,7 @@ import ConditionChips from "@/components/places/ConditionChips";
 import FavoriteButton from "@/components/places/FavoriteButton";
 import OpenStatus from "@/components/places/OpenStatus";
 import PlaceThumb from "@/components/places/PlaceThumb";
+import { usePlaceDetailHref } from "@/components/places/hooks/usePlaceDetailHref";
 import { Link } from "@/i18n/navigation";
 import { formatDistance } from "@/lib/geo/distance";
 import { DEFAULT_LOCALE } from "@/lib/constants";
@@ -38,6 +39,7 @@ export default function PlacePhotoCard({
   const t = useTranslations("places");
   const rawLocale = useLocale();
   const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const detailHref = usePlaceDetailHref(place.id);
 
   const { primary: placeName } = displayPlaceName(place, locale);
   const distanceText = place.distanceMeters != null ? formatDistance(place.distanceMeters, locale) : null;
@@ -48,7 +50,7 @@ export default function PlacePhotoCard({
   return (
     <article className="group relative">
       <Link
-        href={`/places/${place.id}`}
+        href={detailHref}
         className="absolute inset-0 z-10 rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <span className="sr-only">{t("card.openDetails", { name: placeName })}</span>
