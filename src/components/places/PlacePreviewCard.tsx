@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import ConditionChips from "@/components/places/ConditionChips";
 import FavoriteButton from "@/components/places/FavoriteButton";
 import VisitVerdict from "@/components/places/VisitVerdict";
 import { Link } from "@/i18n/navigation";
@@ -251,6 +252,8 @@ export default function PlacePreviewCard({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <VisitVerdict status={status} tone="block" description={statusDescription} />
+        {/* 카드·행과 같은 칩 셋을 판정 아래에 둔다(DESIGN.md §6 Place Preview). 자세한 문장은 아래 절이 말한다. */}
+        <ConditionChips place={place} size="md" className="mt-3" />
 
         <p
           className={cn(

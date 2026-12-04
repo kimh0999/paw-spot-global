@@ -43,6 +43,10 @@
         "description": "크기나 카테고리를 풀면 더 많은 곳이 보여요.",
         "action": "조건 풀기"
       }
+    },
+    "further": {
+      "title": "조금 더 가면 있는 곳",
+      "subtitle": "반경 {km}km 밖에서 가까운 순이에요."
     }
   },
   "places": {
@@ -358,7 +362,7 @@
         "callInquiry": "전화로 동반 문의"
       },
       "beforeYouGo": {
-        "title": "방문 전 확인 사항",
+        "title": "이용 조건 전체",
         "subtitle": "반려견과 함께 입장 가능한가요?",
         "noCondition": "조건 정보가 아직 없습니다.",
         "checkWithStore": "매장 확인 필요",
@@ -612,7 +616,10 @@
       "closedUntil": "영업 종료 · {day} {time} 오픈",
       "closedNoNext": "영업 종료",
       "badgeBeforeOpen": "영업 전",
-      "badgeClosed": "영업 종료"
+      "badgeClosed": "영업 종료",
+      "dayOffUntil": "오늘 휴무 · {day} {time} 오픈",
+      "dayOffNoNext": "오늘 휴무",
+      "badgeDayOff": "오늘 휴무"
     },
     "quickFilters": {
       "sizeOk": "{size} OK",

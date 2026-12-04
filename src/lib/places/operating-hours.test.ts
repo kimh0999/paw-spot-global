@@ -147,6 +147,7 @@ describe("getOpenStatus", () => {
     expect(getOpenStatus(full, seoul("2026-12-07T21:00:00"))).toEqual({
       kind: "closed",
       next: { day: "tue", time: "09:00", isToday: false },
+      dayOff: false,
     });
   });
 
@@ -154,13 +155,15 @@ describe("getOpenStatus", () => {
     expect(getOpenStatus(full, seoul("2026-12-07T08:30:00"))).toEqual({
       kind: "closed",
       next: { day: "mon", time: "09:00", isToday: true },
+      dayOff: false,
     });
   });
 
-  it("휴무일(일요일)이면 다음 영업일을 찾는다", () => {
+  it("휴무일(일요일)이면 다음 영업일을 찾고, 영업 종료와 구분해 휴무로 표시한다", () => {
     expect(getOpenStatus(full, seoul("2026-12-13T12:00:00"))).toEqual({
       kind: "closed",
       next: { day: "mon", time: "09:00", isToday: false },
+      dayOff: true,
     });
   });
 
@@ -168,6 +171,7 @@ describe("getOpenStatus", () => {
     expect(getOpenStatus(full, new Date("2026-12-07T23:00:00Z"))).toEqual({
       kind: "closed",
       next: { day: "tue", time: "09:00", isToday: true },
+      dayOff: false,
     });
   });
 
@@ -175,6 +179,7 @@ describe("getOpenStatus", () => {
     expect(getOpenStatus(EMPTY_OPERATING_HOURS, seoul("2026-12-07T12:00:00"))).toEqual({
       kind: "closed",
       next: null,
+      dayOff: true,
     });
   });
 });

@@ -108,7 +108,12 @@ export type HoursGroup = {
  */
 export type OpenStatus =
   | { kind: "open"; closesAt: string }
-  | { kind: "closed"; next: { day: DayKey; time: string; isToday: boolean } | null }
+  | {
+      kind: "closed";
+      next: { day: DayKey; time: string; isToday: boolean } | null;
+      /** 오늘이 휴무일이다. 영업이 끝난 것(`영업 종료`)과 쉬는 날(`오늘 휴무`)은 다른 말이다. */
+      dayOff: boolean;
+    }
   | { kind: "unknown" };
 
 const SERVICE_TIME_ZONE = "Asia/Seoul";
@@ -145,16 +150,17 @@ export function getOpenStatus(hours: OperatingHours | null, now: Date): OpenStat
     return { kind: "open", closesAt: today.close };
   }
   if (today && time < today.open) {
-    return { kind: "closed", next: { day, time: today.open, isToday: true } };
+    return { kind: "closed", next: { day, time: today.open, isToday: true }, dayOff: false };
   }
 
+  const dayOff = today == null;
   const todayIndex = DAY_KEYS.indexOf(day);
   for (let offset = 1; offset <= DAY_KEYS.length; offset++) {
     const nextDay = DAY_KEYS[(todayIndex + offset) % DAY_KEYS.length];
     const value = hours[nextDay];
-    if (value) return { kind: "closed", next: { day: nextDay, time: value.open, isToday: false } };
+    if (value) return { kind: "closed", next: { day: nextDay, time: value.open, isToday: false }, dayOff };
   }
-  return { kind: "closed", next: null };
+  return { kind: "closed", next: null, dayOff };
 }
 
 export function groupConsecutiveDays(hours: OperatingHours): HoursGroup[] {

@@ -8,7 +8,9 @@ import OpenStatus from "@/components/places/OpenStatus";
 import PlaceThumb from "@/components/places/PlaceThumb";
 import { formatDistance } from "@/lib/geo/distance";
 import { Link } from "@/i18n/navigation";
+import { DEFAULT_LOCALE } from "@/lib/constants";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
+import { getOpenStatus } from "@/lib/places/operating-hours";
 import { hasUsablePhoto } from "@/lib/places/photo";
 import { cn } from "@/lib/utils";
 import type { DogMatchResult } from "@/lib/dogs/matching";
@@ -38,7 +40,7 @@ export default function PlaceCard({
 }: PlaceCardProps) {
   const t = useTranslations("places");
   const rawLocale = useLocale();
-  const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
+  const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
 
   const categoryLabels: Partial<Record<PlaceListItem["category"], string>> = {
     cafe: t("card.category.cafe"),
@@ -49,6 +51,7 @@ export default function PlaceCard({
 
   const { primary: placeName } = displayPlaceName(place, locale);
   const actionLabel = t("card.select", { name: placeName });
+  const hasOpenStatus = getOpenStatus(place.hours, referenceDate).kind !== "unknown";
   const distanceText =
     place.distanceMeters != null
       ? formatDistance(place.distanceMeters, locale)
@@ -80,15 +83,16 @@ export default function PlaceCard({
           {placeName}
           <span className="font-normal text-content-secondary"> · {categoryLabel}</span>
         </h3>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-content-secondary">
-          {distanceText && (
-            <>
+        {(distanceText || hasOpenStatus) && (
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-content-secondary">
+            {distanceText && (
               <span className="font-semibold tabular-nums text-content">{distanceText}</span>
-              <span aria-hidden="true">·</span>
-            </>
-          )}
-          <OpenStatus hours={place.hours} now={referenceDate} variant="text" />
-        </p>
+            )}
+            {/* 둘 다 있을 때만 구분점을 둔다 — 운영시간을 모르면 `887m ·`처럼 끝이 남는다. */}
+            {distanceText && hasOpenStatus && <span aria-hidden="true">·</span>}
+            <OpenStatus hours={place.hours} now={referenceDate} variant="text" />
+          </p>
+        )}
         {dogMatch && (
           <DogMatchBadge
             status={dogMatch.status}

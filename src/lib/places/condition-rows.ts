@@ -136,6 +136,3 @@ export function buildConditionRows(
 
   return rows;
 }
-
-/** 입장을 가르는 핵심 조건 3개. 상단 요약이 쓰는 범위다. */
-export const CORE_CONDITION_COUNT = 3;

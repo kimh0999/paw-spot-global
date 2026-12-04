@@ -7,7 +7,6 @@ import {
   CircleHelp,
   Dog,
   DoorOpen,
-  BadgeCheck,
   Camera,
   Car,
   Clock,
@@ -39,19 +38,18 @@ import { getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { formatDistance, haversineDistance } from "@/lib/geo/distance";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
+import { DEFAULT_LOCALE } from "@/lib/constants";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
 import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
 import { formatAreaLabel } from "@/lib/places/area-label";
 import { cn } from "@/lib/utils";
 import { safeHttpUrl } from "@/lib/validation/url";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
-import {
-  buildConditionRows,
-  CORE_CONDITION_COUNT,
-} from "@/lib/places/condition-rows";
+import { buildConditionRows } from "@/lib/places/condition-rows";
 import { needsRecheck, verificationMethodKey } from "@/lib/places/display";
 import { getVisitStatus } from "@/lib/places/eligibility";
 import { groupConsecutiveDays } from "@/lib/places/operating-hours";
+import { hasUsablePhoto } from "@/lib/places/photo";
 import { getPlaceById } from "@/lib/places/queries";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 import { absoluteUrl, alternatesFor } from "@/lib/seo/site";
@@ -61,6 +59,9 @@ import type { PlaceListItem } from "@/types/place";
 /** 행동 버튼 두 개. 행동 카드와 모바일 하단 바가 같은 모양을 쓴다. */
 const DIRECTIONS_BUTTON_CLASS =
   "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+/** 2×2 앞 세 칸의 순서 — `ConditionChips`와 같다(DESIGN.md §6 Condition Chips). */
+const SUMMARY_CORE_KEYS = ["indoor", "dogSize", "carrier"] as const;
+
 /** 2×2 칸의 아이콘 (시안). 조건 행 키에 맞춘다. */
 const CONDITION_ICON: Record<string, LucideIcon> = {
   indoor: DoorOpen,
@@ -149,7 +150,7 @@ export default async function PlaceDetailPage({
   // Next 15부터 params/searchParams는 Promise다. 기존 참조를 그대로 두기 위해 풀어서 같은 이름에 담는다.
   const [params, searchParams] = await Promise.all([paramsPromise, searchParamsPromise]);
   const { locale, id } = params;
-  const safeLocale = isSupportedLocale(locale) ? locale : "en";
+  const safeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE;
 
   const place = await getPlaceById(id);
   if (!place) notFound();
@@ -242,18 +243,6 @@ export default async function PlaceDetailPage({
     hours: place.hours,
   };
   const visitStatus = getVisitStatus(judgmentInput, "all");
-  // 배너 아랫줄: 언제 어떻게 확인했는지. 판정의 근거를 바로 붙인다.
-  const verificationMethodLabel = place.latestVerification
-    ? (() => {
-        const key = verificationMethodKey(place.latestVerification.method);
-        return key ? tCard(`verificationPath.${key}`) : place.latestVerification.method;
-      })()
-    : null;
-  const verificationLine = place.latestVerification
-    ? `${tCard("verifiedAt")} ${place.latestVerification.verifiedAt} · ${verificationMethodLabel}`
-    : null;
-  // 위치 지도는 목록과 같은 항목 모양을 받는다. 거리는 위에서 따로 보여 준다.
-  const placeListItemForMap = judgmentInput;
 
   const tBeforeYouGo = await getTranslations({
     locale: safeLocale,
@@ -265,13 +254,27 @@ export default async function PlaceDetailPage({
   const fourthRow =
     conditionRows.find((row) => row.key === "vaccination") ??
     conditionRows.find((row) => row.key === "leash");
-  const summaryConditions = [
-    ...conditionRows.slice(0, CORE_CONDITION_COUNT),
-    ...(fourthRow ? [fourthRow] : []),
-  ];
+  // 앞 세 칸은 조건 칩과 같은 순서(실내 → 크기 → 이동장)로 놓는다. 카드에서 본 순서 그대로 읽히게.
+  const coreRows = SUMMARY_CORE_KEYS.flatMap((key) => conditionRows.filter((row) => row.key === key));
+  const summaryConditions = [...coreRows, ...(fourthRow ? [fourthRow] : [])];
 
   // 확인 방식은 저장된 영어 라벨이라 그대로 두면 한국어 화면에 `Phone`이 남는다.
   const methodKey = verificationMethodKey(place.latestVerification?.method ?? null);
+
+  /*
+    판정 배너 아랫줄 (시안): 언제 어떻게 확인했는지를 판정 바로 아래에서 **한 번만** 말한다.
+    오래된 확인은 amber로 재확인 필요를 붙인다 — 동반 불가로 읽히지 않게 danger를 쓰지 않는다
+    (DESIGN.md §7 Stale verification).
+  */
+  const verificationLine = place.latestVerification ? (
+    <span className={cn("inline-flex flex-wrap items-center gap-x-1", showRecheckBadge && "text-warning")}>
+      {showRecheckBadge && <History className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />}
+      {tCard("verifiedAt")} {place.latestVerification.verifiedAt}
+      {" · "}
+      {methodKey ? tCard(`verificationPath.${methodKey}`) : place.latestVerification.method}
+      {showRecheckBadge && <span>· {tCard("staleBadge")}</span>}
+    </span>
+  ) : null;
 
   // 공유에는 사용자 좌표가 붙지 않은 정규 경로를 넘긴다.
   const canonicalPath = `/${safeLocale}/places/${place.id}`;
@@ -330,13 +333,13 @@ export default async function PlaceDetailPage({
         <div className="mx-auto flex max-w-[1120px] flex-col px-6 pt-6">
           <Link
             href="/places"
-            className="inline-flex h-11 items-center gap-1 self-start rounded-md text-sm font-medium text-content outline-none transition-colors hover:text-content-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            className="hidden h-11 items-center gap-1 self-start rounded-md text-sm font-medium lg:inline-flex text-content outline-none transition-colors hover:text-content-secondary focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft className="size-4" strokeWidth={2} aria-hidden="true" />
             {t("back")}
           </Link>
 
-          {/* 제목 줄 (시안): 이름 · 공유 · 저장 → 카테고리 · 지역 · 거리 · 확인일 */}
+          {/* 제목 줄 (시안): 이름 · 공유 · 저장 → 카테고리 · 지역 · 거리. 확인일은 판정 배너가 말한다. */}
           <div className="mt-2 flex items-end justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-2xl font-bold leading-tight text-content sm:text-3xl">
@@ -365,41 +368,34 @@ export default async function PlaceDetailPage({
                 <span className="font-semibold tabular-nums text-content">{distanceText}</span>
               </>
             )}
-            {place.latestVerification && (
-              <>
-                <span aria-hidden="true">·</span>
-                {/* 신선도 경고다. 동반 불가 판정으로 읽히지 않도록 danger가 아닌 amber를 쓴다
-                    (DESIGN.md §7 Stale verification). */}
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1",
-                    showRecheckBadge && "text-warning",
-                  )}
-                >
-                  {showRecheckBadge ? (
-                    <History className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  ) : (
-                    <BadgeCheck className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  )}
-                  {tCard("verifiedAt")} {place.latestVerification.verifiedAt}
-                  {showRecheckBadge && <span>· {tCard("staleBadge")}</span>}
-                </span>
-              </>
-            )}
           </p>
 
           {/*
             대표 사진 (시안: 높이 420px). 사진이 없으면 같은 칸에 표지가 놓인다(§6 Place Photo).
             모바일에서는 시안처럼 화면 맨 위 전체 폭으로 올린다.
           */}
-          <PlaceThumb
-            category={place.category}
-            src={place.thumbnailUrl}
-            alt={placeName}
-            attribution={place.imageAttribution}
-            creditVariant="block"
-            className="order-first -mx-6 -mt-6 mb-2 h-72 sm:h-[420px] lg:order-none lg:mx-0 lg:mb-0 lg:mt-5 lg:rounded-card"
-          />
+          <div className="relative order-first -mx-6 -mt-6 mb-4 lg:order-none lg:mx-0 lg:mb-0 lg:mt-5">
+            <PlaceThumb
+              category={place.category}
+              src={place.thumbnailUrl}
+              alt={placeName}
+              attribution={place.imageAttribution}
+              creditVariant="block"
+              className={cn(
+                "lg:rounded-card",
+                // 표지만 있을 때는 칸을 낮춘다 — 무늬가 첫 화면을 차지해 판정 배너를 밀어내지 않게.
+                hasUsablePhoto(place.thumbnailUrl) ? "h-72 sm:h-[420px]" : "h-44 sm:h-56",
+              )}
+            />
+            {/* 모바일(시안): 사진 위 원형 뒤로 가기. 데스크톱은 제목 위 텍스트 링크를 쓴다. */}
+            <Link
+              href="/places"
+              aria-label={t("back")}
+              className="absolute left-4 top-4 grid size-11 place-items-center rounded-full bg-canvas text-content shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            >
+              <ChevronLeft className="size-5" strokeWidth={2} aria-hidden="true" />
+            </Link>
+          </div>
 
           {/*
             본문 2열 — 왼쪽은 **방문 여부를 판단하는 정보**, 오른쪽은 가기로 정한 뒤에
@@ -418,6 +414,8 @@ export default async function PlaceDetailPage({
 
               {/* 판정 배너 (시안): 첫 화면 안에서 "들어갈 수 있는가"에 먼저 답한다. */}
               <VisitVerdict status={visitStatus} tone="banner" description={verificationLine} />
+              {/* 모바일(시안): 칩은 배너 바로 아래. 데스크톱은 행동 카드 안에 있다. */}
+              <ConditionChips place={judgmentInput} size="md" className="mt-4 lg:hidden" />
 
               {/*
                 방문 전 확인할 것 2×2. 아래 전체 표와 **같은 함수·같은 문구**를 쓰므로
@@ -479,7 +477,7 @@ export default async function PlaceDetailPage({
               {/* Phase 2: 이웃 후기 섹션이 여기 들어온다(시안의 NeighborReviews). 후기 기능 전까지 그리지 않는다. */}
 
               {/* 위치 (시안): 주소와 거리, 이 장소 핀 하나만 있는 지도. */}
-              {placeListItemForMap.location && (
+              {judgmentInput.location && (
                 <section aria-labelledby="location-title" className="mt-8 border-t border-border py-8">
                   <h2 id="location-title" className="text-xl font-bold text-content">
                     {t("location.title")}
@@ -489,7 +487,7 @@ export default async function PlaceDetailPage({
                     {distanceText && ` · ${distanceText}`}
                   </p>
                   <div className="mt-4 h-72 overflow-hidden rounded-card">
-                    <PlaceLocationMap place={placeListItemForMap} />
+                    <PlaceLocationMap place={judgmentInput} />
                   </div>
                 </section>
               )}
@@ -505,7 +503,7 @@ export default async function PlaceDetailPage({
                   variant="text"
                   className="text-sm font-semibold"
                 />
-                <ConditionChips place={judgmentInput} size="md" className="mt-3" />
+                <ConditionChips place={judgmentInput} size="md" className="mt-3 hidden lg:flex" />
                 {/* 모바일에서는 같은 두 버튼이 하단 고정 바에 있다. */}
                 <div className="mt-4 hidden flex-col gap-2 lg:flex">
                   {googleMapsUrl && (

@@ -39,7 +39,7 @@ interface VisitVerdictProps {
   /** line은 카드 안의 한 줄, block은 미리보기의 판정 영역, banner는 상세 첫 화면의 큰 판정이다. */
   tone?: "line" | "block" | "banner";
   /** block에서 판정 아래 붙는 설명. 반려견 판정이 있으면 그 문장으로 대체된다. */
-  description?: string | null;
+  description?: React.ReactNode;
   className?: string;
 }
 

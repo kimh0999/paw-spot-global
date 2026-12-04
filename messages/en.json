@@ -43,6 +43,10 @@
         "description": "Clear the size or category to see more.",
         "action": "Clear filters"
       }
+    },
+    "further": {
+      "title": "A little further",
+      "subtitle": "Closest places beyond {km} km."
     }
   },
   "places": {
@@ -358,7 +362,7 @@
         "callInquiry": "Call to ask about dogs"
       },
       "beforeYouGo": {
-        "title": "Before You Go",
+        "title": "All conditions",
         "subtitle": "Can I bring my dog here?",
         "noCondition": "Condition information is not available yet.",
         "checkWithStore": "Check with store",
@@ -612,7 +616,10 @@
       "closedUntil": "Closed · opens {day} {time}",
       "closedNoNext": "Closed",
       "badgeBeforeOpen": "Opens later",
-      "badgeClosed": "Closed"
+      "badgeClosed": "Closed",
+      "dayOffUntil": "Closed today · opens {day} {time}",
+      "dayOffNoNext": "Closed today",
+      "badgeDayOff": "Closed today"
     },
     "quickFilters": {
       "sizeOk": "{size} OK",

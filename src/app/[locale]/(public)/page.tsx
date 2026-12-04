@@ -55,8 +55,8 @@ function toStringQuery(raw: Record<string, string | string[] | undefined>): Reco
 /**
  * 홈 (DESIGN.md v3.0 §5 Home): 카테고리 줄 → 크기 칩 → 내 주변 → 최근 확인된 곳.
  *
- * 공개 장소 전체를 한 번 조회하고 두 섹션을 거기서 고른다. 기준점이 있으면 반경 안만 남기고,
- * `radius=all`이면 반경 없이 가까운 순으로 모두 보여 준다.
+ * 공개 장소 전체를 거리순으로 한 번 조회하고 섹션을 거기서 고른다. 기준점이 있으면 섹션 1은 반경 안만,
+ * 모자라면 `조금 더 가면 있는 곳`이 반경 밖 가까운 곳으로 채운다. `radius=all`이면 반경 없이 모두 보여 준다.
  */
 export default async function Home({ params, searchParams }: HomeProps) {
   const { locale: rawLocale } = await params;
@@ -80,17 +80,17 @@ export default async function Home({ params, searchParams }: HomeProps) {
       lat: hasOrigin ? origin.lat : undefined,
       lng: hasOrigin ? origin.lng : undefined,
       sort: hasOrigin ? "distance" : "recent",
-      radiusMeters: hasOrigin && !showAllDistances ? DEFAULT_RADIUS_METERS : undefined,
     }),
     user ? getFavoritePlaceIds(user.id) : Promise.resolve<string[]>([]),
   ]);
 
   const referenceDate = new Date();
-  const { nearby, nearbyCount, recent } = selectHomeSections({
+  const { nearby, nearbyCount, inRadiusCount, further, recent } = selectHomeSections({
     places,
     category,
     dogSize: filters.dogSize,
     referenceDate,
+    radiusMeters: hasOrigin && !showAllDistances ? DEFAULT_RADIUS_METERS : undefined,
   });
 
   const hasConditions = category !== "all" || filters.dogSize !== "all";
@@ -99,7 +99,8 @@ export default async function Home({ params, searchParams }: HomeProps) {
   );
 
   function renderNearbyEmpty() {
-    if (places.length === 0 && hasOrigin && !showAllDistances) {
+    if (places.length === 0) return <HomeEmptyState kind="noPlaces" />;
+    if (inRadiusCount === 0 && hasOrigin && !showAllDistances) {
       return (
         <HomeEmptyState
           kind="outsideRadius"
@@ -107,7 +108,6 @@ export default async function Home({ params, searchParams }: HomeProps) {
         />
       );
     }
-    if (places.length === 0) return <HomeEmptyState kind="noPlaces" />;
     if (hasConditions) {
       return <HomeEmptyState kind="noMatch" actionHref={{ pathname: "/", query: clearedQuery }} />;
     }
@@ -168,6 +168,18 @@ export default async function Home({ params, searchParams }: HomeProps) {
           referenceDate={referenceDate}
           empty={renderNearbyEmpty()}
         />
+
+        {further.length > 0 && (
+          <HomePlaceSection
+            id="home-further"
+            className="mt-14"
+            title={t("further.title")}
+            subtitle={t("further.subtitle", { km: DEFAULT_RADIUS_METERS / 1000 })}
+            places={further}
+            favoritePlaceIds={favoritePlaceIds}
+            referenceDate={referenceDate}
+          />
+        )}
 
         {recent.length > 0 && (
           <HomePlaceSection

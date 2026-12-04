@@ -8,6 +8,7 @@ import OpenStatus from "@/components/places/OpenStatus";
 import PlaceThumb from "@/components/places/PlaceThumb";
 import { Link } from "@/i18n/navigation";
 import { formatDistance } from "@/lib/geo/distance";
+import { DEFAULT_LOCALE } from "@/lib/constants";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
 import { formatAreaLabel } from "@/lib/places/area-label";
 import type { PlaceListItem } from "@/types/place";
@@ -36,7 +37,7 @@ export default function PlacePhotoCard({
 }: PlacePhotoCardProps) {
   const t = useTranslations("places");
   const rawLocale = useLocale();
-  const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
+  const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
 
   const { primary: placeName } = displayPlaceName(place, locale);
   const distanceText = place.distanceMeters != null ? formatDistance(place.distanceMeters, locale) : null;

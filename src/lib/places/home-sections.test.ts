@@ -77,9 +77,10 @@ describe("selectHomeSections", () => {
       place({ id: "none" }),
       place({ id: "new", latestVerifiedAt: "2026.11.20" }),
     ];
+    // 카페만 있으니 음식점을 고르면 위 섹션이 비고, 세 곳 모두 최근 확인 후보가 된다.
     const { recent } = selectHomeSections({
       places,
-      category: "all",
+      category: "restaurant",
       dogSize: "all",
       referenceDate: REFERENCE_DATE,
     });
@@ -93,5 +94,81 @@ describe("selectHomeSections", () => {
     ];
     selectHomeSections({ places, category: "all", dogSize: "all", referenceDate: REFERENCE_DATE });
     expect(places.map((p) => p.id)).toEqual(["old", "new"]);
+  });
+
+  it("최근 확인된 곳은 위 섹션에 이미 나온 곳을 다시 보여 주지 않는다", () => {
+    const places = [
+      place({ id: "shown", latestVerifiedAt: "2026.11.20" }),
+      place({ id: "other", category: "restaurant", latestVerifiedAt: "2026.10.01" }),
+    ];
+    const { nearby, recent } = selectHomeSections({
+      places,
+      category: "cafe",
+      dogSize: "all",
+      referenceDate: REFERENCE_DATE,
+    });
+    expect(nearby.map((p) => p.id)).toEqual(["shown"]);
+    expect(recent.map((p) => p.id)).toEqual(["other"]);
+  });
+
+  describe("반경", () => {
+    const RADIUS = 3_000;
+    const places = [
+      place({ id: "in", distanceMeters: 900 }),
+      place({ id: "edge", distanceMeters: 3_000 }),
+      place({ id: "out1", distanceMeters: 4_000 }),
+      place({ id: "out2", distanceMeters: 9_000 }),
+      place({ id: "out3", distanceMeters: 12_000 }),
+    ];
+
+    it("반경 안만 섹션 1에 넣고, 경계(= 반경)는 안으로 본다", () => {
+      const { nearby, inRadiusCount } = selectHomeSections({
+        places,
+        category: "all",
+        dogSize: "all",
+        referenceDate: REFERENCE_DATE,
+        radiusMeters: RADIUS,
+      });
+      expect(nearby.map((p) => p.id)).toEqual(["in", "edge"]);
+      expect(inRadiusCount).toBe(2);
+    });
+
+    it("반경 안이 4곳보다 적으면 반경 밖 가까운 순으로 모자란 만큼 채운다", () => {
+      const { further } = selectHomeSections({
+        places,
+        category: "all",
+        dogSize: "all",
+        referenceDate: REFERENCE_DATE,
+        radiusMeters: RADIUS,
+      });
+      expect(further.map((p) => p.id)).toEqual(["out1", "out2"]);
+    });
+
+    it("반경 밖 채우기도 같은 조건을 쓴다", () => {
+      const sized = [
+        place({ id: "in", distanceMeters: 900 }),
+        place({ id: "outSmall", distanceMeters: 4_000, maxDogSize: "small" }),
+        place({ id: "outLarge", distanceMeters: 5_000 }),
+      ];
+      const { further } = selectHomeSections({
+        places: sized,
+        category: "all",
+        dogSize: "large",
+        referenceDate: REFERENCE_DATE,
+        radiusMeters: RADIUS,
+      });
+      expect(further.map((p) => p.id)).toEqual(["outLarge"]);
+    });
+
+    it("반경이 없으면(전체 보기) 나누지 않고 채우지도 않는다", () => {
+      const { nearby, further } = selectHomeSections({
+        places,
+        category: "all",
+        dogSize: "all",
+        referenceDate: REFERENCE_DATE,
+      });
+      expect(nearby).toHaveLength(5);
+      expect(further).toEqual([]);
+    });
   });
 });

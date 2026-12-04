@@ -64,8 +64,9 @@ export default function QuickFilterChips({
   ].filter((chip) => chip !== false);
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4">
-      <div className="flex w-max gap-1.5">
+    // 모바일 시트는 폭이 좁아 한 줄 가로 스크롤, 데스크톱 목록(420px)은 줄을 바꿔 모든 칩이 한눈에 보이게 한다.
+    <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+      <div className="flex w-max gap-1.5 lg:w-auto lg:flex-wrap">
         {children}
         {chips.map((chip) => (
           <button
