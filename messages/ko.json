@@ -78,7 +78,8 @@
         "around": "{place} 주변",
         "aroundMe": "내 위치 주변",
         "title": "반려견과 갈 수 있는 곳",
-        "titleWithSize": "{size}과 갈 수 있는 곳"
+        "titleWithSize": "{size}과 갈 수 있는 곳",
+        "titleWithDog": "{name}{particle} 갈 수 있는 곳"
       }
     },
     "map": {
@@ -584,6 +585,12 @@
       "checkBefore": "방문 전 확인할 것",
       "location": {
         "title": "위치"
+      },
+      "verdictBasis": "{name} 기준",
+      "bring": {
+        "label": "챙길 것",
+        "carrier": "{means, select, carrier {이동장} crate {케이지} stroller {유모차} other {이동장 또는 유모차}}",
+        "poopBag": "배변봉투"
       }
     },
     "chips": {
@@ -1089,7 +1096,9 @@
         "small": "소형견",
         "medium": "중형견",
         "large": "대형견"
-      }
+      },
+      "named": "{name} · {size}",
+      "manage": "내 반려견 관리"
     },
     "where": {
       "label": "어디로?",

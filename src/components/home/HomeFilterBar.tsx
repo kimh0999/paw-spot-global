@@ -17,14 +17,21 @@ const SIZE_ITEMS: Exclude<DogSizeFilter, "all">[] = ["small", "medium", "large"]
 interface HomeFilterBarProps {
   category: CategoryFilterValue;
   size: DogSizeFilter;
+  /** 주소에 크기가 없을 때의 크기(대표 반려견). 이 값과 같은 크기는 주소에서 뺀다. */
+  defaultSize: DogSizeFilter;
   /** 현재 주소의 쿼리. 한 값을 바꿀 때 나머지(위치·반경)를 그대로 둔다. */
   query: Record<string, string>;
 }
 
-/** 값 하나만 바꾼 쿼리. 기본값(`all`)이면 파라미터를 지운다. */
-function withParam(query: Record<string, string>, name: string, value: string) {
+/** 값 하나만 바꾼 쿼리. 기본값이면 파라미터를 지운다 — 대표 반려견이 있으면 `all`도 주소에 남는다. */
+function withParam(
+  query: Record<string, string>,
+  name: string,
+  value: string,
+  defaultValue = "all",
+) {
   const next = { ...query };
-  if (value === "all") delete next[name];
+  if (value === defaultValue) delete next[name];
   else next[name] = value;
   return next;
 }
@@ -33,7 +40,7 @@ function withParam(query: Record<string, string>, name: string, value: string) {
  * 홈의 카테고리 줄 + 크기 칩 (DESIGN.md v3.0 §5 Home). 상태는 주소에만 있다 — 모두 링크다.
  * 동물병원은 장소 카테고리가 아니라 다른 화면으로 가는 길이다.
  */
-export default function HomeFilterBar({ category, size, query }: HomeFilterBarProps) {
+export default function HomeFilterBar({ category, size, defaultSize, query }: HomeFilterBarProps) {
   const t = useTranslations("home.filters");
   const tSize = useTranslations("search.dog.size");
 
@@ -85,7 +92,7 @@ export default function HomeFilterBar({ category, size, query }: HomeFilterBarPr
             <Link
               key={value}
               // 다시 누르면 선택을 푼다.
-              href={{ pathname: "/", query: withParam(query, "size", active ? "all" : value) }}
+              href={{ pathname: "/", query: withParam(query, "size", active ? "all" : value, defaultSize) }}
               scroll={false}
               aria-current={active ? "true" : undefined}
               className={cn(

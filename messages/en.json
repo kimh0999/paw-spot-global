@@ -78,7 +78,8 @@
         "around": "Around {place}",
         "aroundMe": "Around you",
         "title": "Places to go with your dog",
-        "titleWithSize": "Places for {size} dogs"
+        "titleWithSize": "Places for {size} dogs",
+        "titleWithDog": "Places to go with {name}"
       }
     },
     "map": {
@@ -584,6 +585,12 @@
       "checkBefore": "Check before you go",
       "location": {
         "title": "Location"
+      },
+      "verdictBasis": "For {name}",
+      "bring": {
+        "label": "Bring",
+        "carrier": "{means, select, carrier {a carrier} crate {a crate} stroller {a stroller} other {a carrier or stroller}}",
+        "poopBag": "poop bags"
       }
     },
     "chips": {
@@ -1089,7 +1096,9 @@
         "small": "Small",
         "medium": "Medium",
         "large": "Large"
-      }
+      },
+      "named": "{name} · {size}",
+      "manage": "Manage my dogs"
     },
     "where": {
       "label": "Where to?",

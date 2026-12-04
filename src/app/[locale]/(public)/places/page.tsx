@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getUserDogsByIds } from "@/lib/dogs/queries";
+import { getDefaultDog, getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
@@ -73,12 +73,13 @@ export default async function PlacesPage({
 
   // 남의 반려견·삭제된 반려견·형식이 틀린 id는 여기서 그냥 빠진다.
   // 오류를 띄우지 않고 전체 장소를 그대로 보여준다.
-  const [favoritePlaceIds, selectedDogs] = user
+  const [favoritePlaceIds, selectedDogs, defaultDog] = user
     ? await Promise.all([
         getFavoritePlaceIds(user.id),
         getUserDogsByIds(user.id, selection.dogIds),
+        getDefaultDog(user.id),
       ])
-    : [[], []];
+    : [[], [], null];
 
   // 반려견 파라미터가 있었는데 확인된 반려견이 그만큼 나오지 않으면 주소를 정리한다.
   // 형식이 틀린 id는 parseDogSelection에서 이미 빠지므로 파라미터 유무를 따로 본다.
@@ -100,6 +101,7 @@ export default async function PlacesPage({
       }))}
       hasStaleDogSelection={hasStaleDogSelection}
       searchOrigin={summarizeOrigin(origin)}
+      defaultDog={defaultDog}
     />
   );
 }

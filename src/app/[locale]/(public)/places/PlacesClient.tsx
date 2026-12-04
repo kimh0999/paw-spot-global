@@ -32,6 +32,7 @@ import {
   type MatchableDog,
 } from "@/lib/dogs/matching";
 import { stripDogSelectionFromUrl } from "@/lib/dogs/selection";
+import { comitativeParticle } from "@/lib/i18n/korean-particle";
 import { toDogSizeFilter } from "@/lib/places/eligibility";
 import {
   isOutsideServiceArea,
@@ -39,6 +40,7 @@ import {
 } from "@/lib/places/service-area";
 import { cn } from "@/lib/utils";
 import type { SearchOriginSummary } from "@/components/search/use-search-state";
+import type { DefaultDog } from "@/lib/dogs/queries";
 import type { PlaceFilters, PlaceListItem } from "@/types/place";
 
 interface PlacesClientProps {
@@ -51,6 +53,8 @@ interface PlacesClientProps {
   hasStaleDogSelection?: boolean;
   /** 거리 기준점(동네·현재 위치) 요약. 헤더 검색과 정렬 기본값에 쓴다. */
   searchOrigin: SearchOriginSummary;
+  /** 대표 반려견. 주소에 크기가 없을 때 이 크기로 거른다. */
+  defaultDog?: DefaultDog | null;
 }
 
 /** `영업 중` 빠른 필터의 주소 표현. 기존 필터 모델과 따로 둔다 — 시각에 따라 결과가 바뀌는 조건이다. */
@@ -82,6 +86,7 @@ export default function PlacesClient({
   matchDogs,
   hasStaleDogSelection = false,
   searchOrigin,
+  defaultDog = null,
 }: PlacesClientProps) {
   const t = useTranslations("places");
   const tSize = useTranslations("search.dog.size");
@@ -115,7 +120,10 @@ export default function PlacesClient({
   } = usePlaceListState({
     initialPlaces,
     referenceDate,
-    defaultSortOption: getDefaultSortOption(searchOrigin.kind !== "none"),
+    defaults: {
+      sortOption: getDefaultSortOption(searchOrigin.kind !== "none"),
+      dogSize: defaultDog?.size ?? "all",
+    },
   });
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   /**
@@ -396,10 +404,19 @@ export default function PlacesClient({
       : searchOrigin.kind === "current"
         ? t("list.heading.aroundMe")
         : null;
-  const listTitle =
-    filters.dogSize === "all"
-      ? t("list.heading.title")
-      : t("list.heading.titleWithSize", { size: tSize(filters.dogSize) });
+  const listTitle = getListTitle();
+
+  /** 목록 머리 제목: 대표 반려견 크기 그대로면 이름으로, 고른 크기면 크기로, 아니면 기본 문구. */
+  function getListTitle() {
+    if (filters.dogSize === "all") return t("list.heading.title");
+    if (defaultDog && defaultDog.size === filters.dogSize) {
+      return t("list.heading.titleWithDog", {
+        name: defaultDog.name,
+        particle: comitativeParticle(defaultDog.name),
+      });
+    }
+    return t("list.heading.titleWithSize", { size: tSize(filters.dogSize) });
+  }
 
   /** 목록 위쪽 컨트롤·배너는 모바일에서 `results` 단계에서만 보인다. */
   const listOnlyFlex = sheetState === "results" ? "flex" : "hidden";
@@ -407,7 +424,7 @@ export default function PlacesClient({
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-surface">
-      <Header searchOrigin={searchOrigin} />
+      <Header searchOrigin={searchOrigin} searchDog={defaultDog} />
 
       <main id="main-content" tabIndex={-1} className="relative flex min-h-0 flex-1">
         {/*

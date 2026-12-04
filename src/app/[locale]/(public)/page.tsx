@@ -8,6 +8,7 @@ import HomePlaceSection from "@/components/home/HomePlaceSection";
 import ChooseNeighborhoodButton from "@/components/search/ChooseNeighborhoodButton";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { getDefaultDog } from "@/lib/dogs/queries";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { DEFAULT_RADIUS_METERS, parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
@@ -64,10 +65,15 @@ export default async function Home({ params, searchParams }: HomeProps) {
   const t = await getTranslations("home");
   const tSize = await getTranslations("search.dog.size");
   const query = toStringQuery(await searchParams);
-  const { category, filters } = parsePlaceListParams(new URLSearchParams(query));
   const showAllDistances = query.radius === "all";
 
   const user = await getCurrentUser();
+  // 주소에 크기가 없으면 대표 반려견(처음 등록한 반려견) 크기로 거른다(설계 O1).
+  const defaultDog = await getDefaultDog(user?.id);
+  const defaultSize = defaultDog?.size ?? "all";
+  const { category, filters } = parsePlaceListParams(new URLSearchParams(query), {
+    dogSize: defaultSize,
+  });
   const origin = await getRequestOrigin({
     user,
     urlCoord: parseUrlCoord(query.lat, query.lng),
@@ -94,9 +100,13 @@ export default async function Home({ params, searchParams }: HomeProps) {
   });
 
   const hasConditions = category !== "all" || filters.dogSize !== "all";
-  const clearedQuery = Object.fromEntries(
-    Object.entries(query).filter(([key]) => key !== "category" && key !== "size"),
-  );
+  // 조건 풀기: 대표 반려견이 있으면 `size=all`을 남겨야 크기 조건이 실제로 풀린다.
+  const clearedQuery = {
+    ...Object.fromEntries(
+      Object.entries(query).filter(([key]) => key !== "category" && key !== "size"),
+    ),
+    ...(defaultDog ? { size: "all" } : {}),
+  };
 
   function renderNearbyEmpty() {
     if (places.length === 0) return <HomeEmptyState kind="noPlaces" />;
@@ -155,9 +165,14 @@ export default async function Home({ params, searchParams }: HomeProps) {
 
   return (
     <>
-      <Header searchOrigin={summarizeOrigin(origin)} />
+      <Header searchOrigin={summarizeOrigin(origin)} searchDog={defaultDog} />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-6 pb-16 lg:px-10">
-        <HomeFilterBar category={category} size={filters.dogSize} query={query} />
+        <HomeFilterBar
+          category={category}
+          size={filters.dogSize}
+          defaultSize={defaultSize}
+          query={query}
+        />
 
         <HomePlaceSection
           id="home-nearby"

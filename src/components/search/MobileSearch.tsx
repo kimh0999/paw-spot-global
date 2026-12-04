@@ -6,11 +6,14 @@ import { MapPin, Search } from "lucide-react";
 
 import NeighborhoodPicker from "@/components/search/NeighborhoodPicker";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import type { DefaultDog } from "@/lib/dogs/queries";
 
 import {
   SEARCH_CATEGORY_OPTIONS,
   SEARCH_SIZE_OPTIONS,
+  useDogText,
   useOriginText,
   useSearchState,
   type SearchOriginSummary,
@@ -25,15 +28,22 @@ const CHIP_IDLE = "border-border-control bg-surface text-content";
  * `md` 미만의 검색 (DESIGN.md v3.0 §5 Global Header). 한 줄 버튼을 누르면 세 칸을 세로로 쌓은 창이 열린다.
  * 크기·카테고리는 누르는 즉시 주소에 반영되고, `검색`은 목록으로 간다.
  */
-export default function MobileSearch({ origin }: { origin: SearchOriginSummary }) {
+export default function MobileSearch({
+  origin,
+  dog,
+}: {
+  origin: SearchOriginSummary;
+  dog: DefaultDog | null;
+}) {
   const t = useTranslations("search");
   const [open, setOpen] = useState(false);
-  const { size, category, update, goToResults } = useSearchState();
+  const { size, category, update, goToResults } = useSearchState(dog);
   const originText = useOriginText(origin);
+  const dogText = useDogText(size, dog);
 
   const summary = [
     originText,
-    size === "all" ? null : t(`dog.size.${size}`),
+    size === "all" ? null : dogText,
     category === "all" ? t("where.short") : t(`where.category.${category}`),
   ]
     .filter(Boolean)
@@ -67,7 +77,18 @@ export default function MobileSearch({ origin }: { origin: SearchOriginSummary }
         </section>
 
         <section>
-          <h3 className="text-xs font-semibold text-content">{t("dog.label")}</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-content">{t("dog.label")}</h3>
+            {dog && (
+              <Link
+                href="/profile/dogs"
+                className="inline-flex min-h-11 items-center text-xs font-medium text-content-secondary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("dog.manage")}
+              </Link>
+            )}
+          </div>
+          {dog && <p className="text-sm text-content">{dogText}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
             {(["all", ...SEARCH_SIZE_OPTIONS] as const).map((option) => (
               <button

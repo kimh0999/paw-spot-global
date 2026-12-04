@@ -34,7 +34,7 @@ import VisitVerdict from "@/components/places/VisitVerdict";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { matchDogsToPlace } from "@/lib/dogs/matching";
-import { getUserDogsByIds } from "@/lib/dogs/queries";
+import { getDefaultDog, getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { formatDistance, haversineDistance } from "@/lib/geo/distance";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
@@ -48,6 +48,8 @@ import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { buildConditionRows } from "@/lib/places/condition-rows";
 import { needsRecheck, verificationMethodKey } from "@/lib/places/display";
 import { getVisitStatus } from "@/lib/places/eligibility";
+import { getItemsToBring } from "@/lib/places/items-to-bring";
+import { parsePlaceListParams } from "@/lib/places/place-list-params";
 import { groupConsecutiveDays } from "@/lib/places/operating-hours";
 import { hasUsablePhoto } from "@/lib/places/photo";
 import { getPlaceById } from "@/lib/places/queries";
@@ -98,6 +100,8 @@ interface Props {
     dogId?: string;
     dogIds?: string;
     match?: string;
+    /** 판정 크기. 없으면 대표 반려견 크기(설계 O1), 그것도 없으면 장소 기준. */
+    size?: string;
     /** 현재 위치. 있으면 동네보다 앞서 거리 기준이 된다. */
     lat?: string;
     lng?: string;
@@ -242,7 +246,33 @@ export default async function PlaceDetailPage({
     verificationMethod: place.latestVerification?.method ?? null,
     hours: place.hours,
   };
-  const visitStatus = getVisitStatus(judgmentInput, "all");
+  // 판정 크기: 주소의 `size` > 대표 반려견 크기 > 장소 기준(`all`). 목록·홈과 같은 규칙이다.
+  const defaultDog = await getDefaultDog(user?.id);
+  const verdictSize = parsePlaceListParams(
+    new URLSearchParams(searchParams.size ? { size: searchParams.size } : {}),
+    { dogSize: defaultDog?.size ?? "all" },
+  ).filters.dogSize;
+  const visitStatus = getVisitStatus(judgmentInput, verdictSize);
+  const tSize = await getTranslations({ locale: safeLocale, namespace: "search.dog.size" });
+  const verdictBasis = getVerdictBasis();
+
+  /** 판정 위에 붙는 기준. 대표 반려견 크기 그대로면 이름, 고른 크기면 크기, 아니면 없음(장소 기준). */
+  function getVerdictBasis() {
+    if (verdictSize === "all") return null;
+    const name =
+      defaultDog && defaultDog.size === verdictSize ? defaultDog.name : tSize(verdictSize);
+    return t("verdictBasis", { name });
+  }
+
+  // `챙길 것`: 의무로 확인된 이동장·유모차와 준비물. 확인되지 않은 조건은 넣지 않는다.
+  const tBring = await getTranslations({ locale: safeLocale, namespace: "places.detail.bring" });
+  const itemsToBring = getItemsToBring(judgmentInput, place.condition?.requiredItems ?? []).map(
+    (item) => {
+      if (item.kind === "carrier") return tBring("carrier", { means: item.means });
+      if (item.kind === "poopBag") return tBring("poopBag");
+      return item.label;
+    },
+  );
 
   const tBeforeYouGo = await getTranslations({
     locale: safeLocale,
@@ -266,7 +296,7 @@ export default async function PlaceDetailPage({
     오래된 확인은 amber로 재확인 필요를 붙인다 — 동반 불가로 읽히지 않게 danger를 쓰지 않는다
     (DESIGN.md §7 Stale verification).
   */
-  const verificationLine = place.latestVerification ? (
+  const verificationText = place.latestVerification ? (
     <span className={cn("inline-flex flex-wrap items-center gap-x-1", showRecheckBadge && "text-warning")}>
       {showRecheckBadge && <History className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />}
       {tCard("verifiedAt")} {place.latestVerification.verifiedAt}
@@ -275,6 +305,19 @@ export default async function PlaceDetailPage({
       {showRecheckBadge && <span>· {tCard("staleBadge")}</span>}
     </span>
   ) : null;
+
+  // 배너 아랫줄(DESIGN §6 Place Detail Page): `챙길 것 · 확인일·확인 방법`. 둘 다 없으면 줄이 없다.
+  const verificationLine =
+    itemsToBring.length > 0 || verificationText ? (
+      <>
+        {itemsToBring.length > 0 && (
+          <span className="block font-semibold text-content">
+            {tBring("label")} · {itemsToBring.join(", ")}
+          </span>
+        )}
+        {verificationText}
+      </>
+    ) : null;
 
   // 공유에는 사용자 좌표가 붙지 않은 정규 경로를 넘긴다.
   const canonicalPath = `/${safeLocale}/places/${place.id}`;
@@ -326,7 +369,7 @@ export default async function PlaceDetailPage({
       />
       {/* 상세도 공통 헤더를 갖는다. 없으면 사용자는 뒤로 가기 말고 이동할 길을 잃는다
           (DESIGN.md §5 Header와 main의 소유 위치). */}
-      <Header searchOrigin={summarizeOrigin(origin)} />
+      <Header searchOrigin={summarizeOrigin(origin)} searchDog={defaultDog} />
 
       {/* 모바일 하단 고정 바만큼 아래 여백을 둔다. */}
       <main id="main-content" tabIndex={-1} className="bg-canvas pb-28 lg:pb-20">
@@ -413,7 +456,12 @@ export default async function PlaceDetailPage({
               )}
 
               {/* 판정 배너 (시안): 첫 화면 안에서 "들어갈 수 있는가"에 먼저 답한다. */}
-              <VisitVerdict status={visitStatus} tone="banner" description={verificationLine} />
+              <VisitVerdict
+                status={visitStatus}
+                tone="banner"
+                basis={verdictBasis}
+                description={verificationLine}
+              />
               {/* 모바일(시안): 칩은 배너 바로 아래. 데스크톱은 행동 카드 안에 있다. */}
               <ConditionChips place={judgmentInput} size="md" className="mt-4 lg:hidden" />
 

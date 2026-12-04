@@ -85,10 +85,30 @@ export function getDefaultSortOption(hasOrigin: boolean): SortOption {
   return hasOrigin ? "distance" : DEFAULT_PLACE_LIST_PARAMS.sortOption;
 }
 
+/**
+ * 주소에 값이 없을 때 쓰는, 화면마다 달라지는 기본값.
+ * - `sortOption`: 기준점이 있으면 거리순(`getDefaultSortOption`).
+ * - `dogSize`: 로그인 사용자의 대표 반려견(처음 등록한 반려견) 크기. 없으면 `all`.
+ *
+ * 기본값이 `all`이 아닐 때 `전체`를 고르면 주소에 `size=all`이 남는다 — 그래야 다시 읽어도 전체다.
+ */
+export type PlaceListDefaults = {
+  sortOption: SortOption;
+  dogSize: DogSizeFilter;
+};
+
+function resolveDefaults(defaults: Partial<PlaceListDefaults>): PlaceListDefaults {
+  return {
+    sortOption: defaults.sortOption ?? DEFAULT_PLACE_LIST_PARAMS.sortOption,
+    dogSize: defaults.dogSize ?? DEFAULT_PLACE_LIST_PARAMS.filters.dogSize,
+  };
+}
+
 export function parsePlaceListParams(
   params: URLSearchParams,
-  defaultSortOption: SortOption = DEFAULT_PLACE_LIST_PARAMS.sortOption,
+  defaults: Partial<PlaceListDefaults> = {},
 ): PlaceListParams {
+  const { sortOption: defaultSortOption, dogSize: defaultDogSize } = resolveDefaults(defaults);
   return {
     category: parseEnumParam<CategoryFilterValue>(
       params.get(PARAM.category),
@@ -110,7 +130,7 @@ export function parsePlaceListParams(
       dogSize: parseEnumParam<DogSizeFilter>(
         params.get(PARAM.dogSize),
         DOG_SIZE_VALUES,
-        DEFAULT_PLACE_LIST_PARAMS.filters.dogSize,
+        defaultDogSize,
       ),
       recent: parseEnumParam<RecentFilter>(
         params.get(PARAM.recent),
@@ -146,8 +166,9 @@ function applyParam(
 export function serializePlaceListParams(
   base: URLSearchParams,
   patch: Partial<PlaceListParams>,
-  defaultSortOption: SortOption = DEFAULT_PLACE_LIST_PARAMS.sortOption,
+  defaults: Partial<PlaceListDefaults> = {},
 ): string {
+  const { sortOption: defaultSortOption, dogSize: defaultDogSize } = resolveDefaults(defaults);
   const params = new URLSearchParams(base.toString());
 
   if (patch.category !== undefined) {
@@ -182,7 +203,7 @@ export function serializePlaceListParams(
     const defaults = DEFAULT_PLACE_LIST_PARAMS.filters;
     applyParam(params, PARAM.indoor, filters.indoor, defaults.indoor);
     applyParam(params, PARAM.carrier, filters.carrier, defaults.carrier);
-    applyParam(params, PARAM.dogSize, filters.dogSize, defaults.dogSize);
+    applyParam(params, PARAM.dogSize, filters.dogSize, defaultDogSize);
     applyParam(params, PARAM.recent, filters.recent, defaults.recent);
   }
 

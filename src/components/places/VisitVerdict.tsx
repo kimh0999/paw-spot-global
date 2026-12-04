@@ -7,10 +7,10 @@ import type { VisitStatus } from "@/lib/places/eligibility";
 import { cn } from "@/lib/utils";
 
 /**
- * 장소 수준의 방문 판정 한 줄.
+ * 방문 판정 한 줄.
  *
- * 반려견 프로필이 함께 걸린 판정은 `EligibilityBanner`·`DogMatchBadge`가 맡는다.
- * 이 컴포넌트는 **누구를 기준으로 한 판정도 아님**을 지키고, 장소 조건만 요약한다.
+ * 기본은 장소 수준의 판정이다. 상세 배너만 `basis`로 판정 기준(대표 반려견 이름이나 고른 크기)을
+ * 함께 말한다 — 기준 없이 크기로 거른 판정을 내놓으면 누구 기준인지 모른다.
  * 색은 상태를 보조할 뿐이라 아이콘과 문장을 항상 함께 낸다 (DESIGN.md §4·§11).
  */
 const statusIcons: Record<VisitStatus, LucideIcon> = {
@@ -40,6 +40,8 @@ interface VisitVerdictProps {
   tone?: "line" | "block" | "banner";
   /** block에서 판정 아래 붙는 설명. 반려견 판정이 있으면 그 문장으로 대체된다. */
   description?: React.ReactNode;
+  /** banner에서 판정 위에 붙는 기준. 예: `콩이 기준`, `중형견 기준`. 없으면 장소 기준이다. */
+  basis?: string | null;
   className?: string;
 }
 
@@ -47,6 +49,7 @@ export default function VisitVerdict({
   status,
   tone = "line",
   description,
+  basis,
   className,
 }: VisitVerdictProps) {
   const t = useTranslations("places.preview.status");
@@ -72,6 +75,7 @@ export default function VisitVerdict({
       <div className={cn("flex items-center gap-4 rounded-card p-5", statusBlock[status], className)}>
         <Icon className="size-8 shrink-0" strokeWidth={2} aria-hidden="true" />
         <div className="min-w-0">
+          {basis && <p className="text-sm font-semibold">{basis}</p>}
           <p className="text-lg font-bold">{t(`${status}.title`)}</p>
           {description && <p className="text-sm text-content-secondary">{description}</p>}
         </div>

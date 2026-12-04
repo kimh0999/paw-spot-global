@@ -10,6 +10,7 @@ import SearchPill from "@/components/search/SearchPill";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { SearchOriginSummary } from "@/components/search/use-search-state";
+import type { DefaultDog } from "@/lib/dogs/queries";
 
 interface HeaderProps {
   /**
@@ -17,6 +18,8 @@ interface HeaderProps {
    * 반려견 관리처럼 탐색과 무관한 화면이다.
    */
   searchOrigin?: SearchOriginSummary;
+  /** 검색 알약 `우리 강아지` 칸의 기본값(대표 반려견). 로그인하지 않았거나 반려견이 없으면 null. */
+  searchDog?: DefaultDog | null;
 }
 
 /**
@@ -25,7 +28,7 @@ interface HeaderProps {
  * md 이상: 로고 · 검색 알약 · 언어 · 메뉴 (80px)
  * md 미만: 로고 · 언어 · 메뉴 (64px) + 한 줄 검색 버튼
  */
-export default function Header({ searchOrigin }: HeaderProps) {
+export default function Header({ searchOrigin, searchDog = null }: HeaderProps) {
   const t = useTranslations("header");
 
   return (
@@ -48,7 +51,7 @@ export default function Header({ searchOrigin }: HeaderProps) {
           <span className="text-lg font-extrabold tracking-tight text-primary">Paw Spot</span>
         </Link>
 
-        {searchOrigin && <SearchPill origin={searchOrigin} />}
+        {searchOrigin && <SearchPill origin={searchOrigin} dog={searchDog} />}
 
         <div className={cn("ml-auto flex shrink-0 items-center gap-2", searchOrigin && "md:ml-0")}>
           <LocaleSwitcher />
@@ -58,7 +61,7 @@ export default function Header({ searchOrigin }: HeaderProps) {
 
       {searchOrigin && (
         <div className="px-6 pb-3 md:hidden">
-          <MobileSearch origin={searchOrigin} />
+          <MobileSearch origin={searchOrigin} dog={searchDog} />
         </div>
       )}
     </header>
