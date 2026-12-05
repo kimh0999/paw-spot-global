@@ -23,9 +23,10 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
   // Next 15부터 params/searchParams는 Promise다. 기존 참조를 그대로 두기 위해 풀어서 같은 이름에 담는다.
   const params = await paramsPromise;
   const safeLocale = isSupportedLocale(params.locale) ? params.locale : "en";
-  const [t, tCard] = await Promise.all([
+  const [t, tCard, tFill] = await Promise.all([
     getTranslations({ locale: safeLocale, namespace: "admin.places" }),
     getTranslations({ locale: safeLocale, namespace: "places.card" }),
+    getTranslations({ locale: safeLocale, namespace: "admin.neighborhoodFill" }),
   ]);
 
   const places = await getAdminPlaces();
@@ -96,9 +97,14 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
           <h1 className="text-2xl font-bold text-content">{t("title")}</h1>
           <p className="mt-1 text-sm text-content-secondary">{t("description")}</p>
         </div>
-        <Button asChild>
-          <Link href="/admin/places/new">{t("addPlace")}</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/admin/neighborhood-fill">{tFill("openLink")}</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/places/new">{t("addPlace")}</Link>
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}

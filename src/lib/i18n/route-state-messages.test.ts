@@ -25,6 +25,7 @@ const REQUIRED_KEYS = [
   "places.map.loading",
   "places.map.error",
   "places.map.noKey",
+  "places.map.authError",
   "places.map.noCoordinates",
   "places.map.myLocation",
 ];
@@ -42,6 +43,13 @@ describe("오류·404·지도 화면 문구", () => {
         );
 
       expect(typeof value === "string" && value.trim(), `${locale}.${key}`).toBeTruthy();
+    }
+  });
+
+  // 공개 지도의 실패 문구는 방문자가 읽는다. 키·결제 같은 운영 지시는 콘솔과 관리자 화면이 맡는다.
+  it.each(Object.entries(bundles))("%s 공개 지도 실패 문구에 운영 지시가 없다", (_locale, bundle) => {
+    for (const key of ["noKey", "authError"] as const) {
+      expect(bundle.places.map[key]).not.toMatch(/API|Google|Cloud|키|key|billing|결제/i);
     }
   });
 });

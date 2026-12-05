@@ -85,10 +85,10 @@
     "map": {
       "loading": "Loading map...",
       "error": "Map failed to load.",
-      "noKey": "Map unavailable. Please check Google Maps API key.",
+      "noKey": "The map isn't available right now.",
       "noCoordinates": "No places with coordinates to show on the map.",
       "myLocation": "Move to my location",
-      "authError": "Google Maps rejected this API key. Check billing and API settings in Google Cloud.",
+      "authError": "The map isn't available right now.",
       "listStillAvailable": "The place list and conditions still work."
     },
     "filters": {
@@ -765,6 +765,45 @@
       "title": "This admin page could not be loaded",
       "description": "Nothing you saved has changed. Try again or go back to the list.",
       "backToList": "Back to place list"
+    },
+    "neighborhoodFill": {
+      "title": "Neighborhood coverage",
+      "description": "Counts places within the radius of a neighborhood, using the same rules as the public pages.",
+      "openLink": "Neighborhood coverage",
+      "neighborhoodLabel": "Neighborhood",
+      "choose": "Choose a neighborhood",
+      "show": "Show",
+      "notFound": "That neighborhood could not be found.",
+      "radius": "{km} km around {name}",
+      "stats": {
+        "public": "Public",
+        "restaurant": "Restaurants",
+        "cafe": "Cafes",
+        "travel": "Walks & trips",
+        "photo": "With a visible photo",
+        "hours": "With opening hours",
+        "recheck": "Needs recheck"
+      },
+      "ofTarget": "Target {target}",
+      "percent": "{percent}%",
+      "belowStandard": {
+        "title": "Public places below the bar",
+        "description": "Fewer than {min} of the core conditions (indoor, size, carrier) are confirmed.",
+        "confirmed": "{count}/3 confirmed",
+        "empty": "None."
+      },
+      "unlisted": {
+        "title": "Places not shown publicly",
+        "description": "Drafts, hidden places, and places saved as public but missing a verification record.",
+        "empty": "None.",
+        "reason": {
+          "noVerification": "No verification",
+          "draft": "Draft",
+          "hidden": "Hidden"
+        }
+      },
+      "edit": "Edit",
+      "distance": "{meters} m"
     },
     "places": {
       "title": "Places",
