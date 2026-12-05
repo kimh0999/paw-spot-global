@@ -863,7 +863,7 @@
         "description": "Click or drag the pin to set coordinates.",
         "loading": "Loading map...",
         "loadFailed": "Map failed to load.",
-        "noKey": "Map unavailable. Please check Google Maps API key.",
+        "noKey": "Map unavailable. Please check the NAVER Maps Client ID (NEXT_PUBLIC_NAVER_MAP_CLIENT_ID).",
         "clickOrDrag": "Click on the map or drag the pin to set location.",
         "invalidCoordinates": "Coordinates are out of the valid Korean range."
       },

@@ -52,6 +52,7 @@ import { getItemsToBring } from "@/lib/places/items-to-bring";
 import { parsePlaceListParams } from "@/lib/places/place-list-params";
 import { groupConsecutiveDays } from "@/lib/places/operating-hours";
 import { hasUsablePhoto } from "@/lib/places/photo";
+import { buildNaverMapPlaceUrl } from "@/lib/maps/naver-map-url";
 import { getPlaceById } from "@/lib/places/queries";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 import { absoluteUrl, alternatesFor } from "@/lib/seo/site";
@@ -198,10 +199,8 @@ export default async function PlaceDetailPage({
     place.latestVerification != null &&
     needsRecheck(place.latestVerification.verifiedAt, new Date());
 
-  const googleMapsUrl =
-    place.location != null
-      ? `https://www.google.com/maps/search/?api=1&query=${place.location.lat},${place.location.lng}`
-      : null;
+  const mapUrl =
+    place.location != null ? buildNaverMapPlaceUrl(place.nameKr, place.address) : null;
 
   // 거리는 기준점(현재 위치 > 내 동네 > 쿠키 동네)이 있을 때만 낸다. 임의의 중심을 만들지 않는다.
   const origin = await getRequestOrigin({
@@ -554,9 +553,9 @@ export default async function PlaceDetailPage({
                 <ConditionChips place={judgmentInput} size="md" className="mt-3 hidden lg:flex" />
                 {/* 모바일에서는 같은 두 버튼이 하단 고정 바에 있다. */}
                 <div className="mt-4 hidden flex-col gap-2 lg:flex">
-                  {googleMapsUrl && (
+                  {mapUrl && (
                     <a
-                      href={googleMapsUrl}
+                      href={mapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={DIRECTIONS_BUTTON_CLASS}
@@ -744,7 +743,7 @@ export default async function PlaceDetailPage({
       </main>
 
       {/* 모바일 하단 고정 바: [전화] 1 : [길찾기] 2. 전화번호가 없으면 길찾기만 전체 폭이다. */}
-      {(googleMapsUrl || place.phone) && (
+      {(mapUrl || place.phone) && (
         <div className="fixed inset-x-0 bottom-0 z-drawer border-t border-border bg-surface px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
           <div className="mx-auto flex max-w-[1120px] gap-2">
             {place.phone && (
@@ -753,9 +752,9 @@ export default async function PlaceDetailPage({
                 {t("actions.call")}
               </a>
             )}
-            {googleMapsUrl && (
+            {mapUrl && (
               <a
-                href={googleMapsUrl}
+                href={mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(DIRECTIONS_BUTTON_CLASS, "flex-[2]")}

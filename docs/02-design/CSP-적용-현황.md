@@ -35,11 +35,11 @@
 
 | 지시어 | 값 | 근거 |
 |---|---|---|
-| `script-src` | `'self' https://maps.googleapis.com` | `@googlemaps/js-api-loader`가 `maps.googleapis.com`에서 스크립트를 붙인다. **`unsafe-inline`·`unsafe-eval`을 넣지 않았다** |
-| `style-src` | `'self' 'unsafe-inline' https://fonts.googleapis.com` | Tailwind·Next·Maps가 인라인 스타일을 쓴다. 스타일 인라인은 스크립트 인라인과 위험이 다르다 |
+| `script-src` | `'self' https://oapi.map.naver.com https://*.map.naver.net` | 네이버 지도 로더(`lib/maps/naver-maps-loader.ts`)가 `oapi.map.naver.com`에서 스크립트를 붙이고, SDK가 인증·지도 스타일을 JSONP로 받는다(2026-12-05 Google에서 교체). **`unsafe-inline`·`unsafe-eval`을 넣지 않았다** |
+| `style-src` | `'self' 'unsafe-inline'` | Tailwind·Next·지도 SDK가 인라인 스타일을 쓴다. 스타일 인라인은 스크립트 인라인과 위험이 다르다 |
 | `img-src` | `'self' data: blob: https:` | 장소 사진(`thumbnailUrl`)이 관리자가 넣는 **외부 주소**라 호스트를 미리 셀 수 없다. 스킴은 `lib/validation/url.ts`가 http/https로 막는다 |
-| `font-src` | `'self' https://fonts.gstatic.com` | `next/font/google`이 빌드 때 내려받아 `/_next/static/media`에서 서빙한다(빌드 CSS에 외부 폰트 URL이 0건). `fonts.gstatic.com`은 Maps가 Roboto를 부를 때만 |
-| `connect-src` | `'self' https://maps.googleapis.com` | 타일·라이브러리 요청 |
+| `font-src` | `'self'` | `next/font/google`이 빌드 때 내려받아 `/_next/static/media`에서 서빙한다(빌드 CSS에 외부 폰트 URL이 0건). Google 지도용 폰트 출처는 지도 교체로 뺐다 |
+| `connect-src` | `'self' https://*.map.naver.com https://*.map.naver.net` | 네이버 지도 타일·설정 요청. **키를 넣은 실제 화면에서 위반 보고로 재확인 필요** |
 | `frame-src`·`form-action` | `+ https://accounts.google.com` | Google OAuth |
 | `frame-ancestors` | `'none'` | 클릭재킹 |
 | `default-src`·`base-uri` | `'self'` / `object-src 'none'` | 나머지는 열지 않는다 |
@@ -153,6 +153,8 @@ Google 관련 네트워크 응답 27건이 **전부 200**이었고 `img-src`·`c
 **지도가 정상 동작할 때의 CSP 적합성은 미확인이다.**
 
 ### 3-5. Google Maps 실동작 — 실패 (외부 설정)
+
+> 2026-12-05 지도를 네이버 지도로 바꿨다. 이 절은 교체 전 Google 지도 기록이다.
 
 | 확인 | 공개 `/ko/places` | 관리자 `/ko/admin/places/new` |
 |---|---|---|

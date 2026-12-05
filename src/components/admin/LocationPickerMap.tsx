@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { importLibrary, setOptions } from "@googlemaps/js-api-loader";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
+import { isSupportedLocale } from "@/lib/i18n/locale";
+import {
+  detachFromMap,
+  loadNaverMaps,
+  onNaverMapsAuthFailure,
+  toLatLngLiteral,
+} from "@/lib/maps/naver-maps-loader";
 import { SERVICE_AREA_CENTER } from "@/lib/places/service-area";
 
 const DEFAULT_ZOOM = 14;
@@ -47,9 +53,12 @@ export function LocationPickerMap({
 }: LocationPickerMapProps) {
   const t = useTranslations("admin.places.locationPicker");
 
+  const rawLocale = useLocale();
+  const localeRef = useRef(isSupportedLocale(rawLocale) ? rawLocale : "en");
+
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<naver.maps.Map | null>(null);
+  const markerRef = useRef<naver.maps.Marker | null>(null);
 
   // Keep latest onChange/disabled in refs so the init effect doesn't need them as deps
   const onChangeRef = useRef(onChange);
@@ -71,7 +80,7 @@ export function LocationPickerMap({
     "loading" | "ready" | "error" | "no-key"
   >("loading");
 
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID;
 
   // Initialize map once — re-runs only if apiKey changes (effectively once)
   useEffect(() => {
@@ -81,23 +90,27 @@ export function LocationPickerMap({
     }
 
     let cancelled = false;
+    // 인증 거부는 로드가 끝난 뒤 콜백으로 온다. 관리자에게는 불러오기 실패로 알린다.
+    let authFailed = false;
+    const unsubscribeAuthFailure = onNaverMapsAuthFailure(() => {
+      authFailed = true;
+      if (!cancelled) setMapState("error");
+    });
 
-    setOptions({ key: apiKey, v: "weekly" });
-
-    Promise.all([importLibrary("maps"), importLibrary("marker")])
-      .then(([{ Map }]) => {
-        if (cancelled || !containerRef.current) return;
+    loadNaverMaps(apiKey, localeRef.current)
+      .then(() => {
+        if (cancelled || authFailed || !containerRef.current) return;
 
         try {
           const center = initialCenterRef.current;
 
-          const map = new Map(containerRef.current, {
+          const map = new naver.maps.Map(containerRef.current, {
             center,
             zoom: DEFAULT_ZOOM,
           });
           mapRef.current = map;
 
-          const marker = new google.maps.Marker({
+          const marker = new naver.maps.Marker({
             position: center,
             map,
             draggable: !disabledRef.current,
@@ -105,27 +118,29 @@ export function LocationPickerMap({
           markerRef.current = marker;
           lastPositionRef.current = center;
 
-          map.addListener("click", (e: google.maps.MapMouseEvent) => {
-            if (disabledRef.current || !e.latLng) return;
-            const newLat = e.latLng.lat();
-            const newLng = e.latLng.lng();
-            marker.setPosition({ lat: newLat, lng: newLng });
-            lastPositionRef.current = { lat: newLat, lng: newLng };
-            onChangeRef.current(newLat, newLng);
+          naver.maps.Event.addListener(map, "click", (e: naver.maps.PointerEvent) => {
+            if (disabledRef.current) return;
+            const next = toLatLngLiteral(e.coord);
+            marker.setPosition(next);
+            lastPositionRef.current = next;
+            onChangeRef.current(next.lat, next.lng);
           });
 
-          // TODO: migrate to AdvancedMarkerElement once NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID is
-          // configured in Google Cloud Console — requires a separate mapId setup task.
-
-          // dragend only — no intermediate updates during drag
-          marker.addListener("dragend", () => {
-            const pos = marker.getPosition();
-            if (!pos) return;
-            const newLat = pos.lat();
-            const newLng = pos.lng();
-            lastPositionRef.current = { lat: newLat, lng: newLng };
-            onChangeRef.current(newLat, newLng);
-          });
+          // 끌기가 끝났을 때만 폼에 넘긴다 — 끄는 도중의 값은 보내지 않는다.
+          // 문서에 마커 dragend가 명시돼 있지 않아 손을 뗀 이벤트(mouseup·touchend)도 함께 받고,
+          // 위치가 실제로 바뀐 경우에만 넘긴다.
+          const commitDraggedPosition = () => {
+            const next = toLatLngLiteral(marker.getPosition());
+            const last = lastPositionRef.current;
+            const isSamePosition =
+              Math.abs(last.lat - next.lat) < 1e-8 && Math.abs(last.lng - next.lng) < 1e-8;
+            if (isSamePosition) return;
+            lastPositionRef.current = next;
+            onChangeRef.current(next.lat, next.lng);
+          };
+          for (const eventName of ["dragend", "mouseup", "touchend"]) {
+            naver.maps.Event.addListener(marker, eventName, commitDraggedPosition);
+          }
 
           setMapState("ready");
         } catch {
@@ -138,7 +153,8 @@ export function LocationPickerMap({
 
     return () => {
       cancelled = true;
-      markerRef.current?.setMap(null);
+      unsubscribeAuthFailure();
+      detachFromMap(markerRef.current);
       markerRef.current = null;
       mapRef.current = null;
     };
