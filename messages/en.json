@@ -809,6 +809,7 @@
         }
       },
       "edit": "Edit",
+      "editPlace": "Edit {name}",
       "distance": "{meters} m"
     },
     "places": {

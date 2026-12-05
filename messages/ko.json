@@ -809,6 +809,7 @@
         }
       },
       "edit": "편집",
+      "editPlace": "{name} 편집",
       "distance": "{meters}m"
     },
     "places": {
