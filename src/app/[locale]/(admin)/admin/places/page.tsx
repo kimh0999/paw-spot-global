@@ -92,12 +92,12 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 space-y-8">
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-content">{t("title")}</h1>
           <p className="mt-1 text-sm text-content-secondary">{t("description")}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
             <Link href="/admin/neighborhood-fill">{tFill("openLink")}</Link>
           </Button>

@@ -780,12 +780,18 @@
         "restaurant": "음식점",
         "cafe": "카페",
         "travel": "산책·여행",
+        "coreConfirmed": "핵심 조건 2개 이상 확인",
         "photo": "사진이 보이는 곳",
         "hours": "운영시간 있음",
         "recheck": "재확인 필요"
       },
       "ofTarget": "목표 {target}",
       "percent": "{percent}%",
+      "publicList": {
+        "title": "반경 안 공개 장소",
+        "description": "공개 화면에 나오는 장소를 가까운 순으로 보여 줍니다.",
+        "empty": "없습니다."
+      },
       "belowStandard": {
         "title": "기준 미달 공개 장소",
         "description": "핵심 조건(실내·크기·이동장) 중 확인된 것이 {min}개 미만입니다.",
