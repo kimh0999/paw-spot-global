@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { isSupportedLocale } from "@/lib/i18n/locale";
+import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
 import {
   FILL_TARGETS,
   MIN_CONFIRMED_CORE_CONDITIONS,
@@ -121,26 +121,31 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
               <p className="text-sm text-content-muted">{t("publicList.empty")}</p>
             ) : (
               <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
-                {data.publicPlaces.map((place) => (
-                  <li key={place.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <span>
-                      <span className="font-medium text-content">{place.nameKr}</span>
-                      <span className="text-content-secondary">
-                        {" · "}
-                        {tCategory(place.category)}
-                        {place.distanceMeters != null && (
-                          <>
-                            {" · "}
-                            {t("distance", { meters: Math.round(place.distanceMeters) })}
-                          </>
-                        )}
+                {data.publicPlaces.map((place) => {
+                  const name = displayPlaceName(place, locale).primary;
+                  return (
+                    <li key={place.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                      <span>
+                        <span className="font-medium text-content">{name}</span>
+                        <span className="text-content-secondary">
+                          {" · "}
+                          {tCategory(place.category)}
+                          {place.distanceMeters != null && (
+                            <>
+                              {" · "}
+                              {t("distance", { meters: Math.round(place.distanceMeters) })}
+                            </>
+                          )}
+                        </span>
                       </span>
-                    </span>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/admin/places/${place.id}/edit`}>{t("edit")}</Link>
-                    </Button>
-                  </li>
-                ))}
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/admin/places/${place.id}/edit`} aria-label={t("editPlace", { name })}>
+                          {t("edit")}
+                        </Link>
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -164,7 +169,9 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
                         {t("belowStandard.confirmed", { count: place.confirmedCoreConditions })}
                       </Badge>
                       <Button variant="outline" size="sm" asChild>
-                        <Link href={`/admin/places/${place.id}/edit`}>{t("edit")}</Link>
+                        <Link href={`/admin/places/${place.id}/edit`} aria-label={t("editPlace", { name: place.nameKr })}>
+                          {t("edit")}
+                        </Link>
                       </Button>
                     </span>
                   </li>
@@ -200,7 +207,9 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
                           {t(`unlisted.reason.${reason}`)}
                         </Badge>
                         <Button variant="outline" size="sm" asChild>
-                          <Link href={`/admin/places/${place.id}/edit`}>{t("edit")}</Link>
+                          <Link href={`/admin/places/${place.id}/edit`} aria-label={t("editPlace", { name: place.nameKr })}>
+                            {t("edit")}
+                          </Link>
                         </Button>
                       </span>
                     </li>
