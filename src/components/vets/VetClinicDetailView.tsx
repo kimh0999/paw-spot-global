@@ -81,7 +81,6 @@ export default async function VetClinicDetailView({
                 name={clinic.nameKr}
                 phone={clinic.phone}
                 address={clinic.address}
-                location={clinic.location}
               />
             </div>
           </div>
@@ -192,7 +191,6 @@ export default async function VetClinicDetailView({
           name={clinic.nameKr}
           phone={clinic.phone}
           address={clinic.address}
-          location={clinic.location}
           size="full"
         />
       </div>

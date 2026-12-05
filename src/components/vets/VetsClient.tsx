@@ -7,6 +7,7 @@ import { LoaderCircle, MapPin, Navigation, Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatUrlCoord } from "@/lib/geo/origin";
+import { buildNaverMapSearchUrl } from "@/lib/maps/naver-map-url";
 import { isOutsideServiceArea } from "@/lib/places/service-area";
 import { VET_DISTRICTS } from "@/lib/vets/constants";
 import {
@@ -16,6 +17,9 @@ import {
 } from "@/lib/vets/filtering";
 import type { VetClinicListItem } from "@/lib/vets/types";
 import VetClinicCard from "./VetClinicCard";
+
+/** 서비스 지역 밖에서 쓰는 외부 검색. 네이버 지도가 지금 보는 위치 근처로 찾는다. */
+const VET_SEARCH_URL = buildNaverMapSearchUrl("동물병원");
 
 /**
  * 병원 목록 화면.
@@ -258,7 +262,7 @@ export default function VetsClient({ clinics, loadFailed = false }: Props) {
           <h2 className="text-sm font-bold text-content">{t("outOfArea.title")}</h2>
           <p className="mt-1 text-xs text-content-secondary">{t("outOfArea.description")}</p>
           <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("animal hospital")}&center=${userLocation?.lat},${userLocation?.lng}`}
+            href={VET_SEARCH_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-3 inline-flex h-11 items-center gap-1.5 rounded-lg border border-border-control bg-surface px-4 text-sm font-semibold text-content outline-none hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring"

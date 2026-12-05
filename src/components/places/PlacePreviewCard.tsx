@@ -20,6 +20,7 @@ import VisitVerdict from "@/components/places/VisitVerdict";
 import { Link } from "@/i18n/navigation";
 import { formatDistance } from "@/lib/geo/distance";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
+import { buildNaverMapPlaceUrl } from "@/lib/maps/naver-map-url";
 import { needsRecheck, verificationMethodKey } from "@/lib/places/display";
 import { displayableAreaRecords, resolveDogAccess } from "@/lib/places/dog-access";
 import {
@@ -196,10 +197,8 @@ export default function PlacePreviewCard({
       ].filter((part): part is string => part != null)
     : [t("card.notChecked")];
 
-  const directionsUrl = place.location
-    ? `https://www.google.com/maps/dir/?api=1&destination=${place.location.lat},${place.location.lng}` +
-      (userLocation ? `&origin=${userLocation.lat},${userLocation.lng}` : "")
-    : null;
+  // 네이버 지도 장소 화면을 연다. 길찾기는 그 화면에서 한 번 더 누른다.
+  const directionsUrl = place.location ? buildNaverMapPlaceUrl(place.nameKr, place.address) : null;
 
   const hasConditionList =
     allowances.length > 0 || conditions.length > 0 || areaLines.length > 0;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
 import { useLocale, useTranslations } from "next-intl";
 import { LoaderCircle, LocateFixed, MapPinned } from "lucide-react";
 
@@ -10,14 +9,12 @@ import {
   SERVICE_AREA_ZOOM,
 } from "@/lib/places/service-area";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
+import {
+  detachFromMap,
+  loadNaverMaps,
+  onNaverMapsAuthFailure,
+} from "@/lib/maps/naver-maps-loader";
 import type { PlaceListItem } from "@/types/place";
-
-declare global {
-  interface Window {
-    /** Maps SDK가 인증·결제 거부 시 부르는 전역 콜백. 이름은 SDK가 정한다. */
-    gm_authFailure?: () => void;
-  }
-}
 
 interface MapPanelProps {
   places: PlaceListItem[];
@@ -79,7 +76,7 @@ function escapeXml(text: string) {
 type PillState = "default" | "hover" | "selected";
 
 /** 이름 말풍선 그림. 아래 가운데가 장소 좌표에 닿는다. */
-function pillIcon(name: string, state: PillState): google.maps.Icon {
+function pillIcon(name: string, state: PillState): naver.maps.ImageIcon {
   const colors = getMarkerColors();
   const width = Math.ceil(measureText(name, colors.fontFamily)) + PILL.paddingX * 2;
   const fill = state === "selected" ? colors.selected : colors.canvas;
@@ -91,8 +88,24 @@ function pillIcon(name: string, state: PillState): google.maps.Icon {
     `</svg>`;
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-    scaledSize: new google.maps.Size(width, PILL.height),
-    anchor: new google.maps.Point(width / 2, PILL.height),
+    size: { width, height: PILL.height },
+    scaledSize: { width, height: PILL.height },
+    anchor: { x: width / 2, y: PILL.height },
+  };
+}
+
+/** 현재 위치 점의 지름(px). 지도 라이브러리에 넘기는 그림이라 숫자로 정한다. */
+const USER_DOT_SIZE = 18;
+
+/** 현재 위치 점. 선택한 장소 마커(브랜드색)와 반드시 구분돼야 해서 별도 토큰을 쓴다. */
+function userLocationIcon(): naver.maps.HtmlIcon {
+  const color = getMarkerColors().userLocation;
+  return {
+    content:
+      `<div style="width:${USER_DOT_SIZE}px;height:${USER_DOT_SIZE}px;border-radius:9999px;` +
+      `background:${color};border:2px solid #ffffff;box-sizing:border-box"></div>`,
+    size: { width: USER_DOT_SIZE, height: USER_DOT_SIZE },
+    anchor: { x: USER_DOT_SIZE / 2, y: USER_DOT_SIZE / 2 },
   };
 }
 
@@ -141,9 +154,9 @@ export default function MapPanel({
   isLocating,
 }: MapPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<Map<string, google.maps.Marker>>(new Map());
-  const userMarkerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<naver.maps.Map | null>(null);
+  const markersRef = useRef<Map<string, naver.maps.Marker>>(new Map());
+  const userMarkerRef = useRef<naver.maps.Marker | null>(null);
 
   // Stable refs so effects don't re-run just because callbacks/values were recreated
   const placesRef = useRef(places);
@@ -169,9 +182,11 @@ export default function MapPanel({
   // 재시도 버튼이 올리는 값. 초기화 effect가 이 값에 의존해 다시 돈다.
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID;
+  // 지도 글자 언어는 스크립트를 처음 붙일 때만 정해진다. locale이 바뀌어도 지도를 다시 만들지 않는다.
+  const localeRef = useRef(locale);
 
-  // Initialize Google Maps once — center priority: userLocation > selectedPlace > first place > service area
+  // Initialize NAVER Maps once — center priority: userLocation > selectedPlace > first place > service area
   useEffect(() => {
     if (!apiKey) {
       setMapState("no-key");
@@ -183,20 +198,17 @@ export default function MapPanel({
     let authFailed = false;
 
     /**
-     * 인증·결제 거부는 Promise로 오지 않는다. Maps SDK는 스크립트를 정상적으로 내려준 뒤
-     * 콘솔에만 이유를 적고(예: BillingNotEnabledMapError) 타일 없는 회색 판을 남긴다.
-     * SDK가 그럴 때 부르는 전역 콜백을 걸어, 설명 없는 회색 화면 대신 사실을 알린다.
+     * 인증 거부(키·등록 도메인)는 Promise로 오지 않는다. SDK는 스크립트를 정상적으로 내려준 뒤
+     * `naver.maps`를 비우고 전역 콜백만 부른다. 그 신호를 받아 설명 없는 빈 판 대신 사실을 알린다.
      * 오류를 가리는 것이 아니라 **무엇이 필요한지 말하는** 처리다.
      */
-    window.gm_authFailure = () => {
+    const unsubscribeAuthFailure = onNaverMapsAuthFailure(() => {
       authFailed = true;
       if (!cancelled) setMapState("auth-error");
-    };
+    });
 
-    setOptions({ key: apiKey, v: "weekly" });
-
-    Promise.all([importLibrary("maps"), importLibrary("marker")])
-      .then(([{ Map }]) => {
+    loadNaverMaps(apiKey, localeRef.current)
+      .then(() => {
         if (cancelled || authFailed || !containerRef.current) return;
         try {
           const view = getInitialView(
@@ -204,7 +216,7 @@ export default function MapPanel({
             selectedPlaceIdRef.current,
             userLocationRef.current,
           );
-          const map = new Map(containerRef.current, {
+          const map = new naver.maps.Map(containerRef.current, {
             center: view.center,
             zoom: view.zoom,
           });
@@ -215,11 +227,12 @@ export default function MapPanel({
         }
       })
       .catch(() => {
-        if (!cancelled) setMapState("error");
+        if (!cancelled && !authFailed) setMapState("error");
       });
 
     return () => {
       cancelled = true;
+      unsubscribeAuthFailure();
     };
   }, [apiKey, loadAttempt]);
 
@@ -227,7 +240,7 @@ export default function MapPanel({
   useEffect(() => {
     if (mapState !== "ready" || !mapRef.current) return;
 
-    markersRef.current.forEach((m) => m.setMap(null));
+    markersRef.current.forEach((m) => detachFromMap(m));
     markersRef.current = new Map();
 
     const map = mapRef.current;
@@ -239,19 +252,19 @@ export default function MapPanel({
         place.id === hoveredPlaceIdRef.current,
       );
       const name = displayPlaceName(place, locale).primary;
-      const marker = new google.maps.Marker({
+      const marker = new naver.maps.Marker({
         position: place.location,
         map,
         icon: pillIcon(name, state),
         zIndex: PILL_Z_INDEX[state],
         title: name,
       });
-      marker.addListener("click", () => onSelectPlaceRef.current(place.id));
+      naver.maps.Event.addListener(marker, "click", () => onSelectPlaceRef.current(place.id));
       markersRef.current.set(place.id, marker);
     });
 
     return () => {
-      markersRef.current.forEach((m) => m.setMap(null));
+      markersRef.current.forEach((m) => detachFromMap(m));
       markersRef.current = new Map();
     };
   }, [places, mapState, locale]);
@@ -271,33 +284,25 @@ export default function MapPanel({
     if (mapState !== "ready" || !mapRef.current) return;
 
     if (!userLocation) {
-      userMarkerRef.current?.setMap(null);
+      detachFromMap(userMarkerRef.current);
       userMarkerRef.current = null;
       return;
     }
 
-    userMarkerRef.current?.setMap(null);
+    detachFromMap(userMarkerRef.current);
     userMarkerRef.current = null;
 
-    const marker = new google.maps.Marker({
+    const marker = new naver.maps.Marker({
       position: userLocation,
       map: mapRef.current,
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 9,
-        // 선택한 장소 마커(브랜드색)와 반드시 구분돼야 해서 별도 토큰을 쓴다.
-        fillColor: getMarkerColors().userLocation,
-        fillOpacity: 1,
-        strokeColor: "#ffffff",
-        strokeWeight: 2,
-      },
+      icon: userLocationIcon(),
       clickable: false,
       zIndex: 1000,
     });
     userMarkerRef.current = marker;
 
     return () => {
-      marker.setMap(null);
+      detachFromMap(marker);
       userMarkerRef.current = null;
     };
   }, [userLocation, mapState]);
@@ -388,7 +393,7 @@ export default function MapPanel({
         </div>
       )}
 
-      {/* My location button — absolute positioned to avoid interfering with Google Maps controls */}
+      {/* My location button — absolute positioned to avoid interfering with map controls */}
       {onRequestUserLocation && (
         <button
           type="button"

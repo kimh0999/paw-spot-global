@@ -17,7 +17,6 @@
     "test:db:down": "node scripts/test-db.mjs down"
   },
   "dependencies": {
-    "@googlemaps/js-api-loader": "^2.0.2",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "class-variance-authority": "^0.7.1",
@@ -38,6 +37,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/navermaps": "^3.10.1",
     "@types/node": "^20",
     "@types/pg": "^8.20.0",
     "@types/react": "^19.2.18",

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Copy, MapPin, Phone } from "lucide-react";
 
+import { buildNaverMapPlaceUrl } from "@/lib/maps/naver-map-url";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,29 +13,17 @@ import { cn } from "@/lib/utils";
  * **로그인도 반려견 등록도 문구 작성도 요구하지 않는다**(계획서 §2-B). 비회원이 목록에서
  * 바로 누를 수 있어야 하므로 이 컴포넌트는 세션을 읽지 않는다.
  *
- * 지도는 Google Maps URLs를 쓴다 — **API 키가 필요 없고** 임베드 설정과 무관하게 열린다.
- * 좌표가 있으면 좌표로, 없으면 이름+주소 검색으로 연다. 좌표가 없다고 이동 수단을 없애지 않는다.
+ * 지도는 네이버 지도 웹 검색을 쓴다 — **API 키가 필요 없고** 임베드 설정과 무관하게 열린다.
+ * 좌표 유무와 관계없이 이름+주소로 찾는다. 좌표가 없다고 이동 수단을 없애지 않는다.
  */
 
 interface Props {
   name: string;
   phone: string;
   address: string;
-  location: { lat: number; lng: number } | null;
   /** 목록 카드는 compact, 상세 하단 바는 full */
   size?: "compact" | "full";
   className?: string;
-}
-
-export function buildMapUrl(
-  name: string,
-  address: string,
-  location: { lat: number; lng: number } | null,
-): string {
-  if (location) {
-    return `https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`;
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`;
 }
 
 /** `tel:` 대상에서 사람이 읽기 위한 문자만 걸러낸다. `+`는 국가번호라 남긴다. */
@@ -46,7 +35,6 @@ export default function VetContactActions({
   name,
   phone,
   address,
-  location,
   size = "compact",
   className,
 }: Props) {
@@ -79,7 +67,7 @@ export default function VetContactActions({
       </a>
 
       <a
-        href={buildMapUrl(name, address, location)}
+        href={buildNaverMapPlaceUrl(name, address)}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(

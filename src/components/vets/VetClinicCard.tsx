@@ -113,7 +113,6 @@ export default function VetClinicCard({ clinic }: Props) {
           name={clinic.nameKr}
           phone={clinic.phone}
           address={clinic.address}
-          location={clinic.location}
         />
       </div>
     </article>
