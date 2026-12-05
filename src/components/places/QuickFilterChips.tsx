@@ -11,6 +11,8 @@ interface QuickFilterChipsProps {
   onChangeFilters: (next: PlaceFilters) => void;
   openNow: boolean;
   onToggleOpenNow: () => void;
+  /** `영업 중` 칩을 그릴지. 운영시간 데이터가 없으면 눌러도 0곳이라 숨긴다. */
+  showOpenNow: boolean;
   /** 칩 줄 맨 앞에 놓을 컨트롤. 목록은 `필터` 버튼을 넣는다(시안). */
   children?: React.ReactNode;
 }
@@ -31,6 +33,7 @@ export default function QuickFilterChips({
   onChangeFilters,
   openNow,
   onToggleOpenNow,
+  showOpenNow,
   children,
 }: QuickFilterChipsProps) {
   const t = useTranslations("places.quickFilters");
@@ -60,7 +63,7 @@ export default function QuickFilterChips({
           carrier: filters.carrier === "not-required" ? "all" : "not-required",
         }),
     },
-    { key: "open", label: t("openNow"), active: openNow, onClick: onToggleOpenNow },
+    showOpenNow && { key: "open", label: t("openNow"), active: openNow, onClick: onToggleOpenNow },
   ].filter((chip) => chip !== false);
 
   return (

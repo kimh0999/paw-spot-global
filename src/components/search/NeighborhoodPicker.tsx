@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { formatUrlCoord } from "@/lib/geo/origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
 import { getNeighborhoodOptions, setNeighborhood } from "@/lib/neighborhoods/actions";
 import type { NeighborhoodOption } from "@/lib/neighborhoods/queries";
@@ -91,8 +92,8 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         replaceParams((params) => {
-          params.set("lat", coords.latitude.toFixed(6));
-          params.set("lng", coords.longitude.toFixed(6));
+          params.set("lat", formatUrlCoord(coords.latitude));
+          params.set("lng", formatUrlCoord(coords.longitude));
         });
         setOpen(false);
       },

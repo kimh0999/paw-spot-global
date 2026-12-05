@@ -146,6 +146,8 @@ export default function PlacesClient({
     window.history.pushState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
   }, []);
   const toggleOpenNow = useCallback(() => writeOpenNow(!openNow), [openNow, writeOpenNow]);
+  // 운영시간이 있는 장소가 하나도 없으면 `영업 중`은 늘 0곳이다. 켜진 상태로 들어왔을 때만 끌 수 있게 남긴다.
+  const canFilterOpenNow = openNow || initialPlaces.some((place) => place.hours != null);
   const {
     isLocating,
     locationDenied,
@@ -560,6 +562,7 @@ export default function PlacesClient({
               onChangeFilters={setFilters}
               openNow={openNow}
               onToggleOpenNow={toggleOpenNow}
+              showOpenNow={canFilterOpenNow}
             >
               <button
                 type="button"

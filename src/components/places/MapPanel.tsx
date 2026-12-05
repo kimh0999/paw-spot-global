@@ -179,6 +179,8 @@ export default function MapPanel({
     }
 
     let cancelled = false;
+    // 거부 콜백이 라이브러리 로드보다 먼저 올 수 있다. 그 뒤 `ready`로 덮어쓰지 않게 기억한다.
+    let authFailed = false;
 
     /**
      * 인증·결제 거부는 Promise로 오지 않는다. Maps SDK는 스크립트를 정상적으로 내려준 뒤
@@ -187,6 +189,7 @@ export default function MapPanel({
      * 오류를 가리는 것이 아니라 **무엇이 필요한지 말하는** 처리다.
      */
     window.gm_authFailure = () => {
+      authFailed = true;
       if (!cancelled) setMapState("auth-error");
     };
 
@@ -194,7 +197,7 @@ export default function MapPanel({
 
     Promise.all([importLibrary("maps"), importLibrary("marker")])
       .then(([{ Map }]) => {
-        if (cancelled || !containerRef.current) return;
+        if (cancelled || authFailed || !containerRef.current) return;
         try {
           const view = getInitialView(
             placesRef.current,

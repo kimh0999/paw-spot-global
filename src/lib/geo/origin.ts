@@ -67,6 +67,14 @@ function parseCoordValue(value: string | undefined, min: number, max: number): n
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
+/** 주소에 싣는 좌표 소수 자릿수. 3자리 ≈ 100m — km 단위 거리에는 충분하고, 공유·기록된 링크로 집 위치가 드러나지 않는다. */
+const URL_COORD_DECIMALS = 3;
+
+/** 현재 위치를 주소(`lat`·`lng`)에 쓸 때 쓰는 값. 기기 좌표를 그대로 싣지 않는다. */
+export function formatUrlCoord(value: number): string {
+  return value.toFixed(URL_COORD_DECIMALS);
+}
+
 /** 주소의 `lat`·`lng`. 둘 다 범위 안의 숫자일 때만 좌표다. */
 export function parseUrlCoord(lat: string | undefined, lng: string | undefined): { lat: number; lng: number } | null {
   const parsedLat = parseCoordValue(lat, -90, 90);
