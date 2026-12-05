@@ -30,3 +30,4 @@ global/.obsidian/workspace.json
 
 # 격리 브라우저 확인용 빌드 산출물
 /.next-test/
+/.next-verify/
