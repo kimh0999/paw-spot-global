@@ -6,9 +6,7 @@ import { useTranslations } from "next-intl";
 import {
   Compass,
   LayoutList,
-  LoaderCircle,
   MapIcon,
-  Navigation,
   PawPrint,
   Search,
   SlidersHorizontal,
@@ -20,24 +18,30 @@ import FilterModal from "@/components/places/FilterModal";
 import MapPanel from "@/components/places/MapPanel";
 import PlaceCard from "@/components/places/PlaceCard";
 import PlacePreviewCard from "@/components/places/PlacePreviewCard";
+import QuickFilterChips from "@/components/places/QuickFilterChips";
 import SortDropdown from "@/components/places/SortDropdown";
 import { usePlaceListState } from "@/components/places/hooks/usePlaceListState";
 import { useUserLocationQuery } from "@/components/places/hooks/useUserLocationQuery";
 import { DOG_MATCH_FILTER_ENABLED } from "@/lib/dogs/constants";
 import { filterPlaces } from "@/lib/places/filtering";
+import { getOpenStatus } from "@/lib/places/operating-hours";
+import { getDefaultSortOption } from "@/lib/places/place-list-params";
 import {
   matchDogsToPlace,
   type DogMatchResult,
   type MatchableDog,
 } from "@/lib/dogs/matching";
 import { stripDogSelectionFromUrl } from "@/lib/dogs/selection";
+import { comitativeParticle } from "@/lib/i18n/korean-particle";
 import { toDogSizeFilter } from "@/lib/places/eligibility";
 import {
   isOutsideServiceArea,
   resolveListEmptyReason,
 } from "@/lib/places/service-area";
 import { cn } from "@/lib/utils";
-import type { CategoryFilterValue, PlaceFilters, PlaceListItem } from "@/types/place";
+import type { SearchOriginSummary } from "@/components/search/use-search-state";
+import type { DefaultDog } from "@/lib/dogs/queries";
+import type { PlaceFilters, PlaceListItem } from "@/types/place";
 
 interface PlacesClientProps {
   initialPlaces: PlaceListItem[];
@@ -47,6 +51,19 @@ interface PlacesClientProps {
   matchDogs?: MatchableDog[];
   /** 확인되지 않은 dogId가 섞여 있었는지. URL을 조용히 정리하는 데 쓴다. */
   hasStaleDogSelection?: boolean;
+  /** 거리 기준점(동네·현재 위치) 요약. 헤더 검색과 정렬 기본값에 쓴다. */
+  searchOrigin: SearchOriginSummary;
+  /** 대표 반려견. 주소에 크기가 없을 때 이 크기로 거른다. */
+  defaultDog?: DefaultDog | null;
+}
+
+/** `영업 중` 빠른 필터의 주소 표현. 기존 필터 모델과 따로 둔다 — 시각에 따라 결과가 바뀌는 조건이다. */
+const OPEN_NOW_PARAM = "open";
+const OPEN_NOW_VALUE = "now";
+
+/** 운영시간을 모르는 곳은 영업 중으로 치지 않는다 — 확인된 것만 보여 준다(§2.3). */
+function isOpenNow(place: PlaceListItem, at: Date) {
+  return getOpenStatus(place.hours, at).kind === "open";
 }
 
 // 모바일 Bottom Sheet 단계: 결과 수만 → 목록 → 선택한 장소 요약
@@ -68,8 +85,11 @@ export default function PlacesClient({
   favoritePlaceIds,
   matchDogs,
   hasStaleDogSelection = false,
+  searchOrigin,
+  defaultDog = null,
 }: PlacesClientProps) {
   const t = useTranslations("places");
+  const tSize = useTranslations("search.dog.size");
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -79,17 +99,9 @@ export default function PlacesClient({
   const previewDogSize =
     selectedDogs.length === 1 ? toDogSizeFilter(selectedDogs[0].size) : "all";
 
-  const CATEGORIES: { value: CategoryFilterValue; label: string }[] = [
-    { value: "all", label: t("filters.category.all") },
-    { value: "cafe", label: t("filters.category.cafe") },
-    { value: "restaurant", label: t("filters.category.restaurant") },
-    { value: "travel", label: t("filters.category.travel") },
-  ];
-
   const [referenceDate] = useState(() => new Date());
   const {
     selectedCategory,
-    setSelectedCategory,
     searchQuery,
     setSearchQuery,
     filters,
@@ -105,7 +117,14 @@ export default function PlacesClient({
     resetConditions,
     handlePlaceSelect,
     clearSelectedPlace,
-  } = usePlaceListState({ initialPlaces, referenceDate });
+  } = usePlaceListState({
+    initialPlaces,
+    referenceDate,
+    defaults: {
+      sortOption: getDefaultSortOption(searchOrigin.kind !== "none"),
+      dogSize: defaultDog?.size ?? "all",
+    },
+  });
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   /**
    * 드로어를 열 때마다 바뀌는 값. `FilterModal`의 `key`로 써서 다시 마운트시키면
@@ -117,6 +136,18 @@ export default function PlacesClient({
     setIsFilterOpen(true);
   }, []);
   const [isSheetListOpen, setIsSheetListOpen] = useState(false);
+  const openNow = searchParams.get(OPEN_NOW_PARAM) === OPEN_NOW_VALUE;
+  /** 다른 목록 조건과 같이 서버를 다시 부르지 않고 주소만 바꾼다(`usePlaceListState`). */
+  const writeOpenNow = useCallback((next: boolean) => {
+    const params = new URLSearchParams(window.location.search);
+    if (next) params.set(OPEN_NOW_PARAM, OPEN_NOW_VALUE);
+    else params.delete(OPEN_NOW_PARAM);
+    const query = params.toString();
+    window.history.pushState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
+  }, []);
+  const toggleOpenNow = useCallback(() => writeOpenNow(!openNow), [openNow, writeOpenNow]);
+  // 운영시간이 있는 장소가 하나도 없으면 `영업 중`은 늘 0곳이다. 켜진 상태로 들어왔을 때만 끌 수 있게 남긴다.
+  const canFilterOpenNow = openNow || initialPlaces.some((place) => place.hours != null);
   const {
     isLocating,
     locationDenied,
@@ -229,12 +260,15 @@ export default function PlacesClient({
 
   // 맞춤 필터가 꺼져 있으면 목록은 그대로 두고 배지만 붙인다.
   // 크기 정보가 없는 장소가 많은 동안 목록에서 사라지는 편이 더 나쁘기 때문이다.
-  const visiblePlaces =
+  const dogFilteredPlaces =
     DOG_MATCH_FILTER_ENABLED && selectedDogs.length > 0
       ? filteredAndSorted.filter(
           (place) => dogMatchByPlaceId.get(place.id)?.status !== "MISMATCH",
         )
       : filteredAndSorted;
+  const visiblePlaces = openNow
+    ? dogFilteredPlaces.filter((place) => isOpenNow(place, referenceDate))
+    : dogFilteredPlaces;
 
   /**
    * 임시 선택으로 셌을 때 남는 장소 수.
@@ -245,13 +279,16 @@ export default function PlacesClient({
    */
   const countFor = useCallback(
     (next: PlaceFilters) => {
-      const filtered = filterPlaces({
+      const conditionFiltered = filterPlaces({
         places: initialPlaces,
         selectedCategory,
         searchQuery,
         filters: next,
         referenceDate,
       });
+      const filtered = openNow
+        ? conditionFiltered.filter((place) => isOpenNow(place, referenceDate))
+        : conditionFiltered;
       if (!DOG_MATCH_FILTER_ENABLED || selectedDogs.length === 0) return filtered.length;
       return filtered.filter(
         (place) => dogMatchByPlaceId.get(place.id)?.status !== "MISMATCH",
@@ -264,6 +301,7 @@ export default function PlacesClient({
       referenceDate,
       selectedDogs.length,
       dogMatchByPlaceId,
+      openNow,
     ],
   );
 
@@ -304,6 +342,7 @@ export default function PlacesClient({
 
   // 결과 수를 줄이는 조건. 정렬·위치는 결과 수를 바꾸지 않으므로 세지 않는다.
   const hasNarrowedConditions =
+    openNow ||
     activeFilterCount > 0 ||
     selectedCategory !== "all" ||
     searchQuery.trim() !== "";
@@ -329,7 +368,10 @@ export default function PlacesClient({
         icon: PawPrint,
         message: t("list.empty"),
         actionLabel: t("list.resetFilters"),
-        onAction: resetConditions,
+        onAction: () => {
+          writeOpenNow(false);
+          resetConditions();
+        },
       };
     }
 
@@ -357,13 +399,34 @@ export default function PlacesClient({
     />
   ) : null;
 
+  // 목록 머리 문구 (시안): 기준점 이름과, 크기를 골랐으면 그 크기.
+  const originLabel =
+    searchOrigin.kind === "neighborhood" && searchOrigin.label
+      ? t("list.heading.around", { place: searchOrigin.label })
+      : searchOrigin.kind === "current"
+        ? t("list.heading.aroundMe")
+        : null;
+  const listTitle = getListTitle();
+
+  /** 목록 머리 제목: 대표 반려견 크기 그대로면 이름으로, 고른 크기면 크기로, 아니면 기본 문구. */
+  function getListTitle() {
+    if (filters.dogSize === "all") return t("list.heading.title");
+    if (defaultDog && defaultDog.size === filters.dogSize) {
+      return t("list.heading.titleWithDog", {
+        name: defaultDog.name,
+        particle: comitativeParticle(defaultDog.name),
+      });
+    }
+    return t("list.heading.titleWithSize", { size: tSize(filters.dogSize) });
+  }
+
   /** 목록 위쪽 컨트롤·배너는 모바일에서 `results` 단계에서만 보인다. */
   const listOnlyFlex = sheetState === "results" ? "flex" : "hidden";
   const listOnlyBlock = sheetState === "results" ? "block" : "hidden";
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-surface">
-      <Header />
+      <Header searchOrigin={searchOrigin} searchDog={defaultDog} />
 
       <main id="main-content" tabIndex={-1} className="relative flex min-h-0 flex-1">
         {/*
@@ -379,7 +442,7 @@ export default function PlacesClient({
             SHEET_HEIGHT[sheetState],
             // lg에서는 컬럼이 되지만 `relative`는 유지한다 — 선택한 장소 패널이 이 컬럼
             // 안에만 덮여야 하고, 기준이 없으면 화면 전체를 덮는다.
-            "lg:relative lg:inset-auto lg:z-auto lg:h-auto lg:w-[400px] lg:shrink-0 lg:rounded-none lg:border-r lg:border-t-0 lg:pb-0 lg:shadow-none lg:transition-none xl:w-[440px]",
+            "lg:relative lg:inset-auto lg:z-auto lg:h-auto lg:w-[420px] lg:shrink-0 lg:rounded-none lg:border-r lg:border-t-0 lg:pb-0 lg:shadow-none lg:transition-none",
           )}
         >
           {/*
@@ -403,12 +466,7 @@ export default function PlacesClient({
             동시에 가려진 카드가 Tab 순서와 스크린리더에서 빠진다 — 덮인 목록으로 포커스가
             들어가면 사용자는 보이지 않는 곳을 조작하게 된다.
           */}
-          <div
-            className={cn(
-              "flex min-h-0 flex-1 flex-col",
-              selectedPlace && "lg:invisible",
-            )}
-          >
+          <div className="flex min-h-0 flex-1 flex-col">
           {/* 시트 손잡이 — 모바일에서 끌어올릴 영역임을 알리는 장식 */}
           <span
             className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong lg:hidden"
@@ -453,13 +511,34 @@ export default function PlacesClient({
             {previewCard}
           </div>
 
-          {/* 검색 · 카테고리 · 위치 · 필터 */}
+          {/*
+            목록 머리 (시안): `{동네} 주변` → `{크기}과 갈 수 있는 곳 N` → [필터][빠른 필터].
+            카테고리는 헤더의 `어디로?`, 내 위치는 지도 버튼이 맡는다.
+          */}
           <div
             className={cn(
-              "shrink-0 flex-col gap-2 border-b border-border px-4 pb-3 pt-1 lg:flex lg:pt-4",
+              "shrink-0 flex-col gap-3 border-b border-border px-4 pb-3 pt-1 lg:flex lg:pt-4",
               listOnlyFlex,
             )}
           >
+            <div className="hidden items-start justify-between gap-2 lg:flex">
+              <div className="min-w-0">
+                {/* 대전 단독 공개 기간에는 기준점이 없으면 서비스 범위를 알린다. 조용한 정보라 경고 색을 쓰지 않는다. */}
+                <p className="truncate text-sm text-content-muted">
+                  {originLabel ?? t("list.serviceArea.notice")}
+                </p>
+                <h2 className="text-lg font-bold text-content">
+                  {listTitle}{" "}
+                  <span className="text-primary">{visiblePlaces.length}</span>
+                </h2>
+              </div>
+              <SortDropdown
+                value={sortOption}
+                onChange={setSortOption}
+                hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind !== "none"}
+              />
+            </div>
+
             {/* 입력과 동시에 필터링되므로 별도 검색 버튼을 두지 않는다 */}
             <div className="relative">
               <Search
@@ -478,58 +557,19 @@ export default function PlacesClient({
               />
             </div>
 
-            <div className="-mx-4 overflow-x-auto px-4">
-              <div className="flex w-max gap-1.5">
-                {CATEGORIES.map(({ value, label }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setSelectedCategory(value)}
-                    aria-pressed={selectedCategory === value}
-                    className={cn(
-                      controlChipClass,
-                      selectedCategory === value
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border-control bg-surface text-content hover:bg-surface-subtle",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleMyLocation}
-                disabled={isLocating}
-                aria-pressed={hasLocationInUrl}
-                className={cn(
-                  controlChipClass,
-                  hasLocationInUrl
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "border-border-control bg-surface text-content hover:bg-surface-subtle",
-                  isLocating && "cursor-not-allowed opacity-60",
-                )}
-              >
-                {isLocating ? (
-                  <LoaderCircle
-                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Navigation className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                )}
-                {t("list.myLocation")}
-              </button>
-
+            <QuickFilterChips
+              filters={filters}
+              onChangeFilters={setFilters}
+              openNow={openNow}
+              onToggleOpenNow={toggleOpenNow}
+              showOpenNow={canFilterOpenNow}
+            >
               <button
                 type="button"
                 onClick={openFilters}
                 className={cn(
                   controlChipClass,
+                  "rounded-full",
                   activeFilterCount > 0
                     ? "border-primary bg-primary-soft text-primary"
                     : "border-border-control bg-surface text-content hover:bg-surface-subtle",
@@ -543,6 +583,15 @@ export default function PlacesClient({
                   </span>
                 )}
               </button>
+            </QuickFilterChips>
+
+            {/* 모바일 시트에서는 머리 대신 이 줄에 정렬을 둔다. */}
+            <div className="flex justify-end lg:hidden">
+              <SortDropdown
+                value={sortOption}
+                onChange={setSortOption}
+                hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind !== "none"}
+              />
             </div>
           </div>
 
@@ -620,33 +669,6 @@ export default function PlacesClient({
             </div>
           )}
 
-          {/* 결과 수와 정렬은 서로를 설명하므로 같은 줄에 둔다. 모바일 결과 수는 시트 헤더에 이미 있다. */}
-          <div
-            className={cn(
-              "shrink-0 items-center justify-between gap-2 px-4 py-2 lg:flex",
-              listOnlyFlex,
-            )}
-          >
-            <div className="hidden min-w-0 lg:block">
-              <p className="text-sm font-bold text-content">
-                {t("list.resultCount", { count: visiblePlaces.length })}
-              </p>
-              {/* 대전 단독 공개 기간 동안의 상시 안내. 조용한 정보라 경고 색을 쓰지 않는다. */}
-              {!outOfServiceArea && (
-                <p className="truncate text-xs text-content-secondary">
-                  {t("list.serviceArea.notice")}
-                </p>
-              )}
-            </div>
-            <div className="ml-auto">
-              <SortDropdown
-                value={sortOption}
-                onChange={setSortOption}
-                hasLocation={userLocation != null || hasLocationInUrl}
-              />
-            </div>
-          </div>
-
           {/* 장소 목록 — 패널 안에서만 독립적으로 스크롤한다 */}
           <div
             className={cn("min-h-0 flex-1 overflow-y-auto lg:block", listOnlyBlock)}
@@ -670,7 +692,6 @@ export default function PlacesClient({
                       place={place}
                       referenceDate={referenceDate}
                       onClick={() => handlePlaceSelect(place.id)}
-                      variant="list"
                       isSelected={selectedPlaceId === place.id}
                       dogMatch={getDogMatch(place.id)}
                     />
@@ -700,13 +721,6 @@ export default function PlacesClient({
 
           </div>
 
-          {/* 데스크톱에서 선택한 장소는 목록 컬럼을 덮는다. 목록은 그대로 남아 있어
-              닫으면 스크롤 위치까지 원래대로 돌아온다. */}
-          {selectedPlace && (
-            <div className="absolute inset-0 z-10 hidden bg-surface lg:block">
-              {previewCard}
-            </div>
-          )}
         </section>
 
         {/* 지도 — 남은 너비를 모두 쓰고, 선택이 바뀌어도 재마운트하지 않는다 */}

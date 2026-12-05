@@ -1,52 +1,39 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useSession, signOut } from "next-auth/react";
-import { Heart, MapPin, PawPrint, Stethoscope } from "lucide-react";
 
 import PawSpotMark from "@/components/brand/PawSpotMark";
-import { Link, usePathname } from "@/i18n/navigation";
+import HeaderMenu from "@/components/HeaderMenu";
 import LocaleSwitcher from "@/components/i18n/LocaleSwitcher";
+import MobileSearch from "@/components/search/MobileSearch";
+import SearchPill from "@/components/search/SearchPill";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import type { SearchOriginSummary } from "@/components/search/use-search-state";
+import type { DefaultDog } from "@/lib/dogs/queries";
 
-interface NavItem {
-  href: string;
-  labelKey: "places" | "myDog" | "favorites" | "vets";
-  /** 현재 위치 판정에 쓰는 경로 접두사. */
-  match: string;
+interface HeaderProps {
+  /**
+   * 검색 알약에 보여 줄 기준점. 넘기지 않으면 검색 알약을 그리지 않는다 —
+   * 반려견 관리처럼 탐색과 무관한 화면이다.
+   */
+  searchOrigin?: SearchOriginSummary;
+  /** 검색 알약 `우리 강아지` 칸의 기본값(대표 반려견). 로그인하지 않았거나 반려견이 없으면 null. */
+  searchDog?: DefaultDog | null;
 }
 
-/** 하단 탭 아이콘. 항목이 늘 때 중첩 삼항이 길어지지 않게 표로 둔다. */
-const NAV_ICONS = {
-  places: MapPin,
-  myDog: PawPrint,
-  favorites: Heart,
-  vets: Stethoscope,
-} as const;
-
-const NAV_ITEMS: NavItem[] = [
-  { href: "/places", labelKey: "places", match: "/places" },
-  { href: "/profile/dogs", labelKey: "myDog", match: "/profile/dogs" },
-  { href: "/favorites", labelKey: "favorites", match: "/favorites" },
-  // 동물병원 P0가 열리면서 "준비 중" 비활성 항목을 실제 진입점으로 바꿨다.
-  { href: "/vets", labelKey: "vets", match: "/vets" },
-];
-
-export default function Header() {
+/**
+ * 공통 헤더 (DESIGN.md v3.0 §5 Global Header).
+ *
+ * md 이상: 로고 · 검색 알약 · 언어 · 메뉴 (80px)
+ * md 미만: 로고 · 언어 · 메뉴 (64px) + 한 줄 검색 버튼
+ */
+export default function Header({ searchOrigin, searchDog = null }: HeaderProps) {
   const t = useTranslations("header");
-  const { data: session, status } = useSession();
-  const pathname = usePathname();
-
-  const isAuthenticated = status === "authenticated" && !!session?.user;
-
-  function isCurrent(match: string) {
-    return pathname === match || pathname.startsWith(`${match}/`);
-  }
 
   return (
-    <header className="sticky top-0 z-header border-b border-border bg-surface">
-      {/* 페이지의 첫 초점. 평소에는 숨어 있다가 Tab 한 번에 드러나고,
-          누르면 헤더 링크 전부를 건너뛰어 본문으로 간다. */}
+    <header className="sticky top-0 z-header border-b border-border bg-canvas">
+      {/* 페이지의 첫 초점. 평소에는 숨어 있다가 Tab 한 번에 드러나고, 누르면 본문으로 간다. */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2.5 focus:z-header focus:inline-flex focus:h-11 focus:items-center focus:rounded-full focus:bg-primary focus:px-4 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -54,98 +41,29 @@ export default function Header() {
         {t("skipToContent")}
       </a>
 
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-6 md:h-20 lg:px-10">
         <Link
           href="/"
           className="flex h-11 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {/* 로고는 아이콘이 아니다. 핀 안에 발자국을 넣은 서비스 고유 마크를 쓴다. */}
           <PawSpotMark className="h-7 w-7 shrink-0 text-primary" />
-          <span className="text-base font-bold tracking-tight text-content">
-            Paw Spot
-          </span>
+          <span className="text-lg font-extrabold tracking-tight text-primary">Paw Spot</span>
         </Link>
 
-        {/* 데스크톱 주 내비게이션. 현재 위치는 색과 밑줄 두 가지로 표시한다. */}
-        <nav aria-label={t("primaryNav")} className="hidden md:block">
-          <ul className="flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              const current = isCurrent(item.match);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={current ? "page" : undefined}
-                    className={cn(
-                      "relative flex h-11 items-center rounded-md px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                      current
-                        ? "text-content after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-primary"
-                        : "text-content-secondary hover:bg-surface-subtle hover:text-content",
-                    )}
-                  >
-                    {t(item.labelKey)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {searchOrigin && <SearchPill origin={searchOrigin} dog={searchDog} />}
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {isAuthenticated ? (
-            <>
-              <span className="hidden max-w-[9rem] truncate text-sm text-content-secondary lg:inline">
-                {session.user?.name ?? session.user?.email}
-              </span>
-              <button
-                type="button"
-                onClick={() => signOut()}
-                className="flex h-11 items-center rounded-md px-2 text-sm font-medium text-content-secondary outline-none transition-colors hover:bg-surface-subtle hover:text-content focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {t("logout")}
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="flex h-11 items-center rounded-md px-2 text-sm font-medium text-content-secondary outline-none transition-colors hover:bg-surface-subtle hover:text-content focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {t("login")}
-            </Link>
-          )}
+        <div className={cn("ml-auto flex shrink-0 items-center gap-2", searchOrigin && "md:ml-0")}>
           <LocaleSwitcher />
+          <HeaderMenu />
         </div>
       </div>
 
-      {/* 모바일 내비게이션. 좁은 폭에서 메뉴 전체가 사라지면 로고 말고는 이동할 길이 없다. */}
-      <nav
-        aria-label={t("primaryNav")}
-        className="border-t border-border bg-surface md:hidden"
-      >
-        <ul className="flex items-stretch">
-          {NAV_ITEMS.map((item) => {
-            const current = isCurrent(item.match);
-            const Icon = NAV_ICONS[item.labelKey];
-            return (
-              <li key={item.href} className="flex-1">
-                <Link
-                  href={item.href}
-                  aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-12 w-full items-center justify-center gap-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    current
-                      ? "text-primary after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-primary"
-                      : "text-content-secondary",
-                  )}
-                >
-                  <Icon size={16} strokeWidth={2} aria-hidden="true" />
-                  {t(item.labelKey)}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {searchOrigin && (
+        <div className="px-6 pb-3 md:hidden">
+          <MobileSearch origin={searchOrigin} dog={searchDog} />
+        </div>
+      )}
     </header>
   );
 }

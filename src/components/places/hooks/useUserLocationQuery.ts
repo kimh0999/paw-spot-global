@@ -3,6 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { formatUrlCoord } from "@/lib/geo/origin";
+
 export function useUserLocationQuery() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -32,8 +34,8 @@ export function useUserLocationQuery() {
         setLocationBlocked(false);
         const { latitude, longitude } = position.coords;
         const params = new URLSearchParams(searchParams.toString());
-        params.set("lat", String(latitude));
-        params.set("lng", String(longitude));
+        params.set("lat", formatUrlCoord(latitude));
+        params.set("lng", formatUrlCoord(longitude));
         params.set("sort", "distance");
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
       },

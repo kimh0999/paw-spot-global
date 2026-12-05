@@ -11,6 +11,7 @@ import {
   DEFAULT_PLACE_LIST_PARAMS,
   parsePlaceListParams,
   serializePlaceListParams,
+  type PlaceListDefaults,
   type PlaceListParams,
 } from "@/lib/places/place-list-params";
 import type {
@@ -26,6 +27,8 @@ const SEARCH_URL_DEBOUNCE_MS = 300;
 type UsePlaceListStateOptions = {
   initialPlaces: PlaceListItem[];
   referenceDate: Date;
+  /** 주소에 값이 없을 때 쓰는 정렬·크기. 읽기와 쓰기가 같은 값을 써야 한다(`PlaceListDefaults`). */
+  defaults: PlaceListDefaults;
 };
 
 /**
@@ -41,10 +44,12 @@ type UsePlaceListStateOptions = {
 function writePlaceListParams(
   patch: Partial<PlaceListParams>,
   mode: "push" | "replace",
+  defaults: PlaceListDefaults,
 ): void {
   const query = serializePlaceListParams(
     new URLSearchParams(window.location.search),
     patch,
+    defaults,
   );
   const url = query
     ? `${window.location.pathname}?${query}`
@@ -57,14 +62,20 @@ function writePlaceListParams(
 export function usePlaceListState({
   initialPlaces,
   referenceDate,
+  defaults: { sortOption: defaultSortOption, dogSize: defaultDogSize },
 }: UsePlaceListStateOptions) {
   const searchParams = useSearchParams();
+  // 부모가 렌더마다 새 객체를 넘겨도 콜백·메모가 다시 만들어지지 않게 원시값으로 다시 묶는다.
+  const defaults = useMemo<PlaceListDefaults>(
+    () => ({ sortOption: defaultSortOption, dogSize: defaultDogSize }),
+    [defaultSortOption, defaultDogSize],
+  );
 
   // 주소가 목록 조건의 단일 출처다. 같은 값을 state로 복사하지 않으므로
   // 뒤로가기·앞으로가기가 그대로 화면에 반영되고, 되돌릴 state가 없어 서로 밀어내지 않는다.
   const urlParams = useMemo(
-    () => parsePlaceListParams(new URLSearchParams(searchParams.toString())),
-    [searchParams],
+    () => parsePlaceListParams(new URLSearchParams(searchParams.toString()), defaults),
+    [searchParams, defaults],
   );
   const { category: selectedCategory, filters, sortOption } = urlParams;
 
@@ -86,23 +97,23 @@ export function usePlaceListState({
     if (trimmedQuery === syncedQuery.current) return;
     const timer = setTimeout(() => {
       syncedQuery.current = trimmedQuery;
-      writePlaceListParams({ searchQuery: trimmedQuery }, "replace");
+      writePlaceListParams({ searchQuery: trimmedQuery }, "replace", defaults);
     }, SEARCH_URL_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [trimmedQuery]);
+  }, [trimmedQuery, defaults]);
 
   // 카테고리·정렬·필터는 사용자가 되돌아오고 싶어 할 선택이라 히스토리에 남긴다.
   const setSelectedCategory = useCallback((category: CategoryFilterValue) => {
-    writePlaceListParams({ category }, "push");
-  }, []);
+    writePlaceListParams({ category }, "push", defaults);
+  }, [defaults]);
 
   const setFilters = useCallback((next: PlaceFilters) => {
-    writePlaceListParams({ filters: next }, "push");
-  }, []);
+    writePlaceListParams({ filters: next }, "push", defaults);
+  }, [defaults]);
 
   const setSortOption = useCallback((next: SortOption) => {
-    writePlaceListParams({ sortOption: next }, "push");
-  }, []);
+    writePlaceListParams({ sortOption: next }, "push", defaults);
+  }, [defaults]);
 
   /**
    * 빈 화면에서 결과를 되살리는 버튼용 (D-11).
@@ -123,8 +134,9 @@ export function usePlaceListState({
         filters: DEFAULT_PLACE_LIST_PARAMS.filters,
       },
       "push",
+      defaults,
     );
-  }, []);
+  }, [defaults]);
 
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);

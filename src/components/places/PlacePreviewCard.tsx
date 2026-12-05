@@ -13,7 +13,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import ConditionChips from "@/components/places/ConditionChips";
 import FavoriteButton from "@/components/places/FavoriteButton";
+import { usePlaceDetailHref } from "@/components/places/hooks/usePlaceDetailHref";
 import VisitVerdict from "@/components/places/VisitVerdict";
 import { Link } from "@/i18n/navigation";
 import { formatDistance } from "@/lib/geo/distance";
@@ -132,6 +134,8 @@ export default function PlacePreviewCard({
   dogSize = "all",
   dogName = null,
 }: PlacePreviewCardProps) {
+  // 상세에서도 거리·판정 크기가 이어지게 위치와 고른 크기를 함께 싣는다.
+  const detailHref = usePlaceDetailHref(place.id, userLocation);
   const t = useTranslations("places");
   const rawLocale = useLocale();
   const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
@@ -251,6 +255,8 @@ export default function PlacePreviewCard({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <VisitVerdict status={status} tone="block" description={statusDescription} />
+        {/* 카드·행과 같은 칩 셋을 판정 아래에 둔다(DESIGN.md §6 Place Preview). 자세한 문장은 아래 절이 말한다. */}
+        <ConditionChips place={place} size="md" className="mt-3" />
 
         <p
           className={cn(
@@ -323,11 +329,7 @@ export default function PlacePreviewCard({
         {/* 상세에서도 거리를 보여주려면 위치가 필요하다. 목록이 이미 알고 있는 값을
             그대로 실어 보낸다. 위치가 없으면 붙이지 않고, 상세는 거리를 생략한다. */}
         <Link
-          href={
-            userLocation
-              ? `/places/${place.id}?lat=${userLocation.lat}&lng=${userLocation.lng}`
-              : `/places/${place.id}`
-          }
+          href={detailHref}
           className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {t("preview.viewDetails")}

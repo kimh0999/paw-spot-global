@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { LoaderCircle, LocateFixed, MapPinned } from "lucide-react";
 
 import {
   SERVICE_AREA_CENTER,
   SERVICE_AREA_ZOOM,
 } from "@/lib/places/service-area";
+import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
 import type { PlaceListItem } from "@/types/place";
 
 declare global {
@@ -30,51 +31,77 @@ interface MapPanelProps {
 
 const DEFAULT_ZOOM = 14;
 
-// Map pin drawn as an SVG path so we can recolour per state without recreating markers.
-// Colours come from the design tokens: selected = primary, hover = primary-hover, default = unknown grey.
-const PIN_PATH =
-  "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z";
-
+// 장소 마커는 시안의 **이름 말풍선**이다(DESIGN.md v3.0 §5 Places). 핀만으로는 어디인지 모른다.
+// 색은 디자인 토큰에서 읽는다: 선택 = primary 채움, hover = 진한 테두리, 기본 = 흰 바탕.
 // Tokens are read once on the client; the palette is light-mode only (DESIGN.md §4).
 let markerColors: {
-  default: string;
-  hover: string;
+  canvas: string;
+  text: string;
+  border: string;
   selected: string;
+  onSelected: string;
   userLocation: string;
+  fontFamily: string;
 } | null = null;
 
 function getMarkerColors() {
   if (!markerColors) {
     const root = getComputedStyle(document.documentElement);
     markerColors = {
-      default: root.getPropertyValue("--color-unknown").trim(),
-      hover: root.getPropertyValue("--color-text").trim(),
+      canvas: root.getPropertyValue("--color-canvas").trim(),
+      text: root.getPropertyValue("--color-text").trim(),
+      border: root.getPropertyValue("--color-border-strong").trim(),
       selected: root.getPropertyValue("--color-primary").trim(),
+      onSelected: root.getPropertyValue("--color-on-primary").trim(),
       userLocation: root.getPropertyValue("--color-user-location").trim(),
+      fontFamily: getComputedStyle(document.body).fontFamily,
     };
   }
   return markerColors;
 }
 
-function pinIcon(color: string, scale: number): google.maps.Symbol {
+/** 지도 라이브러리에 넘기는 그림이라 CSS 토큰 대신 숫자로 정한다. 단위는 px. */
+const PILL = { fontSize: 12, paddingX: 12, height: 28, radius: 14, borderWidth: 1 } as const;
+
+let measureContext: CanvasRenderingContext2D | null = null;
+
+function measureText(text: string, fontFamily: string) {
+  measureContext ??= document.createElement("canvas").getContext("2d");
+  if (!measureContext) return text.length * PILL.fontSize;
+  measureContext.font = `700 ${PILL.fontSize}px ${fontFamily}`;
+  return measureContext.measureText(text).width;
+}
+
+function escapeXml(text: string) {
+  return text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+type PillState = "default" | "hover" | "selected";
+
+/** 이름 말풍선 그림. 아래 가운데가 장소 좌표에 닿는다. */
+function pillIcon(name: string, state: PillState): google.maps.Icon {
+  const colors = getMarkerColors();
+  const width = Math.ceil(measureText(name, colors.fontFamily)) + PILL.paddingX * 2;
+  const fill = state === "selected" ? colors.selected : colors.canvas;
+  const textColor = state === "selected" ? colors.onSelected : colors.text;
+  const stroke = state === "default" ? colors.border : state === "hover" ? colors.text : colors.selected;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${PILL.height}">` +
+    `<rect x="0.5" y="0.5" width="${width - 1}" height="${PILL.height - 1}" rx="${PILL.radius}" fill="${fill}" stroke="${stroke}" stroke-width="${PILL.borderWidth}"/>` +
+    `<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="${escapeXml(colors.fontFamily)}" font-size="${PILL.fontSize}" font-weight="700" fill="${textColor}">${escapeXml(name)}</text>` +
+    `</svg>`;
   return {
-    path: PIN_PATH,
-    fillColor: color,
-    fillOpacity: 1,
-    strokeColor: "#ffffff",
-    strokeWeight: 1.5,
-    scale,
-    anchor: new google.maps.Point(12, 22),
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+    scaledSize: new google.maps.Size(width, PILL.height),
+    anchor: new google.maps.Point(width / 2, PILL.height),
   };
 }
 
-type MarkerVisual = { icon: google.maps.Symbol; zIndex: number };
+const PILL_Z_INDEX: Record<PillState, number> = { default: 1, hover: 500, selected: 1000 };
 
-function markerVisual(isSelected: boolean, isHovered: boolean): MarkerVisual {
-  const colors = getMarkerColors();
-  if (isSelected) return { icon: pinIcon(colors.selected, 1.9), zIndex: 1000 };
-  if (isHovered) return { icon: pinIcon(colors.hover, 1.7), zIndex: 500 };
-  return { icon: pinIcon(colors.default, 1.4), zIndex: 1 };
+function pillState(isSelected: boolean, isHovered: boolean): PillState {
+  if (isSelected) return "selected";
+  if (isHovered) return "hover";
+  return "default";
 }
 
 type MapView = { center: { lat: number; lng: number }; zoom: number };
@@ -132,6 +159,8 @@ export default function MapPanel({
   userLocationRef.current = userLocation;
 
   const t = useTranslations("places.map");
+  const rawLocale = useLocale();
+  const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
   const tCommon = useTranslations("common");
 
   const [mapState, setMapState] = useState<
@@ -150,6 +179,8 @@ export default function MapPanel({
     }
 
     let cancelled = false;
+    // 거부 콜백이 라이브러리 로드보다 먼저 올 수 있다. 그 뒤 `ready`로 덮어쓰지 않게 기억한다.
+    let authFailed = false;
 
     /**
      * 인증·결제 거부는 Promise로 오지 않는다. Maps SDK는 스크립트를 정상적으로 내려준 뒤
@@ -158,6 +189,7 @@ export default function MapPanel({
      * 오류를 가리는 것이 아니라 **무엇이 필요한지 말하는** 처리다.
      */
     window.gm_authFailure = () => {
+      authFailed = true;
       if (!cancelled) setMapState("auth-error");
     };
 
@@ -165,7 +197,7 @@ export default function MapPanel({
 
     Promise.all([importLibrary("maps"), importLibrary("marker")])
       .then(([{ Map }]) => {
-        if (cancelled || !containerRef.current) return;
+        if (cancelled || authFailed || !containerRef.current) return;
         try {
           const view = getInitialView(
             placesRef.current,
@@ -202,15 +234,17 @@ export default function MapPanel({
 
     places.forEach((place) => {
       if (!place.location) return;
-      const visual = markerVisual(
+      const state = pillState(
         place.id === selectedPlaceIdRef.current,
         place.id === hoveredPlaceIdRef.current,
       );
+      const name = displayPlaceName(place, locale).primary;
       const marker = new google.maps.Marker({
         position: place.location,
         map,
-        icon: visual.icon,
-        zIndex: visual.zIndex,
+        icon: pillIcon(name, state),
+        zIndex: PILL_Z_INDEX[state],
+        title: name,
       });
       marker.addListener("click", () => onSelectPlaceRef.current(place.id));
       markersRef.current.set(place.id, marker);
@@ -220,15 +254,15 @@ export default function MapPanel({
       markersRef.current.forEach((m) => m.setMap(null));
       markersRef.current = new Map();
     };
-  }, [places, mapState]);
+  }, [places, mapState, locale]);
 
   // Restyle only the affected markers when selection/hover changes — no marker rebuild
   useEffect(() => {
     if (mapState !== "ready") return;
     markersRef.current.forEach((marker, id) => {
-      const visual = markerVisual(id === selectedPlaceId, id === hoveredPlaceId);
-      marker.setIcon(visual.icon);
-      marker.setZIndex(visual.zIndex);
+      const state = pillState(id === selectedPlaceId, id === hoveredPlaceId);
+      marker.setIcon(pillIcon(marker.getTitle() ?? "", state));
+      marker.setZIndex(PILL_Z_INDEX[state]);
     });
   }, [selectedPlaceId, hoveredPlaceId, mapState, places]);
 

@@ -1,3 +1,5 @@
+import { formatUrlCoord } from "@/lib/geo/origin";
+
 type Router = { push: (url: string) => void };
 
 export function navigateToNearbyPlaces(
@@ -14,7 +16,7 @@ export function navigateToNearbyPlaces(
     ({ coords }) => {
       onEnd();
       router.push(
-        `/places?lat=${coords.latitude}&lng=${coords.longitude}&sort=distance`,
+        `/places?lat=${formatUrlCoord(coords.latitude)}&lng=${formatUrlCoord(coords.longitude)}&sort=distance`,
       );
     },
     () => {

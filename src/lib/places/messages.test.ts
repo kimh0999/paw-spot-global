@@ -16,11 +16,19 @@ import ko from "../../../messages/ko.json";
  * 런타임에서도 같은 결과가 나온다.
  */
 
-/** `means`를 받는 세 표면. 같은 문장을 쓰지만 키가 따로다. */
-const SURFACES = [
-  { label: "카드", namespace: "places.card.carrierStroller", keys: ["requiredIndoor", "requiredAlways"] },
+/** `means`를 받는 문장 표면. 같은 문장을 쓰지만 키가 따로다. */
+const SENTENCE_SURFACES = [
   { label: "미리보기", namespace: "places.preview.conditions", keys: ["carrierIndoor", "carrierAlways"] },
   { label: "상세", namespace: "places.detail.beforeYouGo.carrier", keys: ["required_indoor", "required_always"] },
+] as const;
+
+/**
+ * 칩은 짧은 문구라 문장 표면과 같은 글을 쓰지 않는다(DESIGN.md v3.0 §6 Condition Chips).
+ * 그래도 수단 분기와 `unspecified` 규칙은 똑같이 지킨다.
+ */
+const SURFACES = [
+  { label: "칩", namespace: "places.chips.carrierStroller", keys: ["requiredIndoor", "requiredAlways"] },
+  ...SENTENCE_SURFACES,
 ] as const;
 
 const MEANS: CarrierMeansKey[] = ["carrier", "crate", "stroller", "unspecified"];
@@ -78,13 +86,13 @@ describe("이동장 조건 문구 — means 분기", () => {
     }
   });
 
-  /** 세 표면이 같은 문장을 말해야 한다 — 한 곳만 고치면 장소가 화면마다 달리 읽힌다. */
+  /** 문장 표면은 같은 문장을 말해야 한다 — 한 곳만 고치면 장소가 화면마다 달리 읽힌다. */
   it.each(["carrier", "crate", "stroller", "unspecified"] as CarrierMeansKey[])(
-    "%s — 카드·미리보기·상세가 같은 문장을 쓴다",
+    "%s — 미리보기·상세가 같은 문장을 쓴다",
     (means) => {
       for (const [locale, messages] of Object.entries(BUNDLES)) {
         for (const slot of [0, 1] as const) {
-          const rendered = SURFACES.map(({ namespace, keys }) =>
+          const rendered = SENTENCE_SURFACES.map(({ namespace, keys }) =>
             createTranslator({ locale, messages, namespace })(keys[slot], { means }),
           );
           expect(new Set(rendered).size, `${locale} · slot ${slot} · ${means}`).toBe(1);

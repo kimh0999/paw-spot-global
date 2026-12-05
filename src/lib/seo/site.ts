@@ -101,7 +101,7 @@ export function absoluteUrl(locale: SupportedLocale, path = "/"): string {
  * 정본으로 가리키면 안 된다. `languages`에는 실제로 존재하는 locale만 넣는다
  * (`SUPPORTED_LOCALES` = en·ko). 없는 번역 URL은 등록하지 않는다.
  *
- * `x-default`는 `DEFAULT_LOCALE`(en)을 가리킨다 — 협상 실패 시 서버가 내는 것과 같다.
+ * `x-default`는 `DEFAULT_LOCALE`(ko)을 가리킨다 — 협상 실패 시 서버가 내는 것과 같다.
  */
 export function alternatesFor(locale: SupportedLocale, path = "/") {
   const languages: Record<string, string> = {};

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_PLACE_LIST_PARAMS,
+  getDefaultSortOption,
   parsePlaceListParams,
   serializePlaceListParams,
 } from "@/lib/places/place-list-params";
@@ -152,5 +153,72 @@ describe("serializePlaceListParams", () => {
       sortOption: "indoor-first",
     };
     expect(parse(serialize("", state))).toEqual(state);
+  });
+});
+
+/** 설계 §5-2: 기준점이 있으면 거리순이 기본값이다. 홈(가까운 순)에서 넘어와도 순서가 바뀌지 않는다. */
+describe("정렬 기본값 — 기준점", () => {
+  it("기준점이 있으면 거리순, 없으면 최근 확인순", () => {
+    expect(getDefaultSortOption(true)).toBe("distance");
+    expect(getDefaultSortOption(false)).toBe("recent");
+  });
+
+  it("주소에 정렬이 없으면 넘겨받은 기본값을 쓴다", () => {
+    expect(parsePlaceListParams(new URLSearchParams(""), { sortOption: "distance" }).sortOption).toBe("distance");
+  });
+
+  it("거리순이 기본일 때 최근 확인순을 고르면 주소에 남고, 다시 읽어도 최근 확인순이다", () => {
+    const query = serializePlaceListParams(new URLSearchParams(""), { sortOption: "recent" }, { sortOption: "distance" });
+    expect(query).toBe("sort=recent");
+    expect(parsePlaceListParams(new URLSearchParams(query), { sortOption: "distance" }).sortOption).toBe("recent");
+  });
+
+  it("기본값인 거리순을 고르면 주소에서 빠진다", () => {
+    const query = serializePlaceListParams(
+      new URLSearchParams("sort=recent"),
+      { sortOption: "distance" },
+      { sortOption: "distance" },
+    );
+    expect(query).toBe("");
+  });
+});
+
+/** 대표 반려견(처음 등록한 반려견)의 크기가 기본값이다. `전체`는 주소에 남겨야 고를 수 있다. */
+describe("크기 기본값 — 대표 반려견", () => {
+  const defaults = { dogSize: "medium" } as const;
+  const baseFilters = parsePlaceListParams(new URLSearchParams("")).filters;
+
+  it("주소에 크기가 없으면 대표 반려견 크기를 쓴다", () => {
+    expect(parsePlaceListParams(new URLSearchParams(""), defaults).filters.dogSize).toBe("medium");
+  });
+
+  it("주소의 크기가 대표 반려견보다 우선한다", () => {
+    expect(parsePlaceListParams(new URLSearchParams("size=large"), defaults).filters.dogSize).toBe("large");
+  });
+
+  it("전체를 고르면 size=all이 남고, 다시 읽어도 전체다", () => {
+    const query = serializePlaceListParams(
+      new URLSearchParams(""),
+      { filters: { ...baseFilters, dogSize: "all" } },
+      defaults,
+    );
+    expect(query).toBe("size=all");
+    expect(parsePlaceListParams(new URLSearchParams(query), defaults).filters.dogSize).toBe("all");
+  });
+
+  it("대표 반려견 크기를 고르면 주소에서 빠진다", () => {
+    const query = serializePlaceListParams(
+      new URLSearchParams("size=all"),
+      { filters: { ...baseFilters, dogSize: "medium" } },
+      defaults,
+    );
+    expect(query).toBe("");
+  });
+
+  it("반려견이 없으면 지금처럼 전체가 기본이고 주소에 남지 않는다", () => {
+    const query = serializePlaceListParams(new URLSearchParams("size=small"), {
+      filters: { ...baseFilters, dogSize: "all" },
+    });
+    expect(query).toBe("");
   });
 });

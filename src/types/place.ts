@@ -51,6 +51,8 @@ export interface PlaceListItem {
   caution: string | null;
   latestVerifiedAt: string | null;
   verificationMethod: string | null;
+  /** 요일별 운영시간. 영업 상태 배지와 `영업 중` 필터가 쓴다. 없거나 깨졌으면 null이다. */
+  hours: OperatingHours | null;
 }
 
 export interface CategoryPlacesResult {

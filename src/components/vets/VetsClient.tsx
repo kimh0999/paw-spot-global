@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { LoaderCircle, MapPin, Navigation, Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { formatUrlCoord } from "@/lib/geo/origin";
 import { isOutsideServiceArea } from "@/lib/places/service-area";
 import { VET_DISTRICTS } from "@/lib/vets/constants";
 import {
@@ -77,8 +78,8 @@ export default function VetsClient({ clinics, loadFailed = false }: Props) {
         setIsLocating(false);
         setLocationDenied(false);
         write({
-          lat: String(position.coords.latitude),
-          lng: String(position.coords.longitude),
+          lat: formatUrlCoord(position.coords.latitude),
+          lng: formatUrlCoord(position.coords.longitude),
           sort: "distance",
         });
       },

@@ -49,6 +49,7 @@ function place(overrides: Partial<PlaceListItem> = {}): PlaceListItem {
     caution: null,
     latestVerifiedAt: null,
     verificationMethod: null,
+    hours: null,
     ...overrides,
   };
 }

@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db/prisma";
+import { isWithinRadius } from "@/lib/geo/origin";
 import { HOME_CATEGORY_PLACE_LIMIT, MVP_PLACE_CATEGORIES } from "@/lib/places/constants";
 import {
   imageAttributionStatus,
@@ -31,6 +32,8 @@ export interface GetPlacesOptions {
   lat?: number;
   lng?: number;
   sort?: string;
+  /** 기준점(lat·lng)에서 이 거리 안의 장소만 남긴다. 기준점이 없으면 무시한다. */
+  radiusMeters?: number;
 }
 
 export function mapIndoorPolicy(indoor: string): PlaceListItem["indoor"] {
@@ -144,6 +147,7 @@ export const placeListSelect = {
   address: true,
   phone: true,
   thumbnailUrl: true,
+  hours: true,
   // 출처 표시가 필요한 이미지를 근거 없이 내보내지 않기 위해 목록에서도 함께 읽는다(D-22).
   imageAttribution: { select: imageAttributionSelect },
   condition: {
@@ -292,6 +296,7 @@ export function toPlaceListItem(row: RawPlace, coord?: CoordQueryRow): PlaceList
     verificationMethod: latestVerification
       ? mapVerificationMethod(String(latestVerification.method))
       : null,
+    hours: readOperatingHours(row.hours).value,
   };
 }
 
@@ -460,7 +465,7 @@ export async function getPlaceById(id: string): Promise<PlaceDetail | null> {
 }
 
 export async function getPlaces(options: GetPlacesOptions = {}): Promise<PlaceListItem[]> {
-  const { lat, lng, sort } = options;
+  const { lat, lng, sort, radiusMeters } = options;
 
   const [rows, coords] = await Promise.all([
     findPlaces(),
@@ -468,7 +473,12 @@ export async function getPlaces(options: GetPlacesOptions = {}): Promise<PlaceLi
   ]);
 
   const coordMap = new Map(coords.map((c) => [c.id, c]));
-  const items = rows.map((row) => toPlaceListItem(row, coordMap.get(row.id)));
+  const allItems = rows.map((row) => toPlaceListItem(row, coordMap.get(row.id)));
+  // 거리는 SQL에서 이미 계산했다. 장소 수가 적어 메모리에서 거른다(수백 곳을 넘으면 ST_DWithin으로).
+  const items =
+    radiusMeters != null && lat != null && lng != null
+      ? allItems.filter((item) => isWithinRadius(item.distanceMeters, radiusMeters))
+      : allItems;
 
   if (sort === "distance" && lat != null && lng != null) {
     return items.sort(

@@ -24,6 +24,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: "음료 주문 필수",
     latestVerifiedAt: "2026.05.20",
     verificationMethod: "DM",
+    hours: null,
   },
   {
     id: "mock-2",
@@ -46,6 +47,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: "의자 위 반려견 금지",
     latestVerifiedAt: "2026.05.20",
     verificationMethod: "DM",
+    hours: null,
   },
   {
     id: "mock-3",
@@ -68,6 +70,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: null,
     latestVerifiedAt: "2026.05.18",
     verificationMethod: "Phone",
+    hours: null,
   },
   {
     id: "mock-4",
@@ -90,6 +93,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: null,
     latestVerifiedAt: "2026.05.16",
     verificationMethod: "Website",
+    hours: null,
   },
   {
     id: "mock-5",
@@ -112,6 +116,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: "식사 시간 외 입장 제한",
     latestVerifiedAt: "2026.05.15",
     verificationMethod: "On-site",
+    hours: null,
   },
   {
     id: "mock-6",
@@ -134,6 +139,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: null,
     latestVerifiedAt: "2026.05.14",
     verificationMethod: "Phone",
+    hours: null,
   },
   {
     id: "mock-7",
@@ -156,6 +162,7 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: "배변봉투 지참",
     latestVerifiedAt: "2026.05.14",
     verificationMethod: "On-site",
+    hours: null,
   },
   {
     id: "mock-8",
@@ -178,5 +185,6 @@ export const MOCK_PLACES: PlaceListItem[] = [
     caution: null,
     latestVerifiedAt: "2026.05.12",
     verificationMethod: "Website",
+    hours: null,
   },
 ];

@@ -118,8 +118,28 @@ model User {
   locale    String   @default("en")
   createdAt DateTime @default(now())
 
+  /// 사용자가 고른 동네. 거리 기준점이 된다. 비로그인은 쿠키에 같은 id를 둔다.
+  neighborhoodId String?
+  neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: SetNull)
+
   dogs      Dog[]
   favorites Favorite[]
+}
+
+/// 동네(시·구·동)와 그 중심 좌표. 특정 지역에 묶지 않는다 — 시드 데이터만 넣으면 어디서든 동작한다.
+model Neighborhood {
+  id      String  @id @default(cuid())
+  sido    String
+  sigungu String
+  dong    String
+  /// 영어 UI 표기. 없으면 한국어 이름을 그대로 쓴다(기계 음차하지 않는다).
+  nameEn  String?
+  center  Unsupported("geography(Point, 4326)")
+
+  users     User[]
+  createdAt DateTime @default(now())
+
+  @@unique([sido, sigungu, dong])
 }
 
 model Place {

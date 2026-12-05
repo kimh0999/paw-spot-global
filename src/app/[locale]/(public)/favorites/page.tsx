@@ -43,7 +43,7 @@ export default async function FavoritesPage({ params: paramsPromise }: Favorites
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6"
+        className="mx-auto max-w-[1440px] px-6 py-8 lg:px-10"
       >
         <h1 className="text-2xl font-bold text-content">{t("title")}</h1>
         {places.length > 0 && (

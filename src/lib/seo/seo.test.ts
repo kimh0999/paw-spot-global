@@ -15,7 +15,7 @@ describe("alternatesFor", () => {
     expect(languages).toEqual({
       en: "/en/places",
       ko: "/ko/places",
-      "x-default": "/en/places",
+      "x-default": "/ko/places",
     });
   });
 
