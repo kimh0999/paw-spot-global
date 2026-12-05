@@ -780,12 +780,18 @@
         "restaurant": "Restaurants",
         "cafe": "Cafes",
         "travel": "Walks & trips",
+        "coreConfirmed": "2+ core conditions confirmed",
         "photo": "With a visible photo",
         "hours": "With opening hours",
         "recheck": "Needs recheck"
       },
       "ofTarget": "Target {target}",
       "percent": "{percent}%",
+      "publicList": {
+        "title": "Public places in the radius",
+        "description": "Places shown on the public screen, nearest first.",
+        "empty": "None."
+      },
       "belowStandard": {
         "title": "Public places below the bar",
         "description": "Fewer than {min} of the core conditions (indoor, size, carrier) are confirmed.",

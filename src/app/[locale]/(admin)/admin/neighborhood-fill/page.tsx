@@ -95,6 +95,8 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
               </div>
             ))}
             {[
+              // 공개 기준(핵심 3조건 중 2개 이상 확인)을 넘은 공개 장소. 목표는 100%다.
+              { key: "coreConfirmed", value: summary.publicCount - summary.belowStandard.length },
               { key: "photo", value: summary.withPhoto },
               { key: "hours", value: summary.withHours },
               { key: "recheck", value: summary.needsRecheck },
@@ -108,6 +110,40 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
               </div>
             ))}
           </div>
+
+          {/* 반경 안 공개 장소 전체. 경계 근처 장소가 3km 안에 들어왔는지 이름으로 확인한다. */}
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg font-semibold text-content">{t("publicList.title")}</h2>
+              <p className="text-sm text-content-secondary">{t("publicList.description")}</p>
+            </div>
+            {data.publicPlaces.length === 0 ? (
+              <p className="text-sm text-content-muted">{t("publicList.empty")}</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+                {data.publicPlaces.map((place) => (
+                  <li key={place.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                    <span>
+                      <span className="font-medium text-content">{place.nameKr}</span>
+                      <span className="text-content-secondary">
+                        {" · "}
+                        {tCategory(place.category)}
+                        {place.distanceMeters != null && (
+                          <>
+                            {" · "}
+                            {t("distance", { meters: Math.round(place.distanceMeters) })}
+                          </>
+                        )}
+                      </span>
+                    </span>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/admin/places/${place.id}/edit`}>{t("edit")}</Link>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           <section className="space-y-3">
             <div>
