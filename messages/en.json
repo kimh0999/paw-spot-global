@@ -727,7 +727,8 @@
       "menuLabel": "Open menu for {name}",
       "edit": "Edit",
       "delete": "Delete",
-      "viewPlacesFor": "Find places for {name}"
+      "viewPlacesFor": "Find places for {name}",
+      "openMonthly": "See {name}'s records"
     },
     "delete": {
       "title": "Delete this dog?",
@@ -774,7 +775,56 @@
         "DOG_LIMIT_REACHED": "You can register up to 10 dogs.",
         "NOT_FOUND": "This dog could not be updated.",
         "VALIDATION_FAILED": "Check the details you entered.",
-        "INTERNAL_ERROR": "Something did not go through. Try again."
+        "INTERNAL_ERROR": "Something did not go through. Try again.",
+        "birthDate": "Check the date.",
+        "adoptedAt": "Check the date.",
+        "datesOrder": "The adoption date can't be before the birthday."
+      },
+      "birthDate": "Birthday (optional)",
+      "adoptedAt": "Adoption date (optional)",
+      "datesHint": "If you don't know the birthday, the adoption date is enough."
+    },
+    "age": {
+      "months": "{months} mo",
+      "years": "{years} yr",
+      "yearsMonths": "{years} yr {months} mo",
+      "durationYears": "{years} yr",
+      "durationYearsMonths": "{years} yr {months} mo",
+      "underMonth": "Under 1 month",
+      "together": "Together for {duration}"
+    },
+    "monthly": {
+      "back": "My dogs",
+      "monthNav": "Change month",
+      "titleThisMonth": "{name} this month",
+      "titleMonth": "{name} in {month}",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "firsts": "First visits this month",
+      "firstsMonth": "First visits in {month}",
+      "stamp": {
+        "cafe": "First café",
+        "restaurant": "First restaurant",
+        "travel": "First walk or trip"
+      },
+      "firstsEmpty": "No first visits this month. Try somewhere new to earn a stamp.",
+      "visits": "Places visited · {count}",
+      "visitsEmpty": "No visits recorded this month.",
+      "findPlaces": "Find places",
+      "delete": {
+        "button": "Delete",
+        "buttonLabel": "Delete visit to {place}",
+        "title": "Delete this visit?",
+        "alsoOthers": "It will also disappear from {names}'s records.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "deleting": "Deleting...",
+        "done": "Visit deleted.",
+        "errors": {
+          "AUTH_REQUIRED": "Please log in and try again.",
+          "NOT_FOUND": "This record was already deleted or can't be found.",
+          "FAILED": "Couldn't delete. Please try again shortly."
+        }
       }
     }
   },

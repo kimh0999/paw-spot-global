@@ -1,12 +1,19 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import {
   UserAuthorizationError,
   requireUserAction,
 } from "@/lib/auth/current-user";
 import { prisma } from "@/lib/db/prisma";
 import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
-import { parseVisitInput, toDateColumn } from "@/lib/visits/validation";
+import { toDateColumn } from "@/lib/dates/service-day";
+import { parseVisitInput } from "@/lib/visits/validation";
+
+export type DeleteVisitResult =
+  | { status: "deleted" }
+  | { status: "error"; code: "AUTH_REQUIRED" | "NOT_FOUND" };
 
 export type SaveVisitResult =
   | { status: "saved" }
@@ -67,4 +74,29 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
   });
 
   return { status: "saved" };
+}
+
+/**
+ * 방문 기록 한 건을 통째로 지운다(E9). 함께 간 다른 반려견 화면에서도 사라진다.
+ * 본인 기록만 — 남의 기록과 없는 id는 같은 NOT_FOUND다. 반려견 연결은 cascade로 함께 지워진다.
+ */
+export async function deleteVisit(visitId: unknown): Promise<DeleteVisitResult> {
+  let user;
+  try {
+    user = await requireUserAction();
+  } catch (caught) {
+    if (caught instanceof UserAuthorizationError) return { status: "error", code: "AUTH_REQUIRED" };
+    throw caught;
+  }
+
+  if (typeof visitId !== "string" || visitId.trim() === "") {
+    return { status: "error", code: "NOT_FOUND" };
+  }
+
+  const { count } = await prisma.placeVisit.deleteMany({ where: { id: visitId, userId: user.id } });
+  if (count === 0) return { status: "error", code: "NOT_FOUND" };
+
+  // 반려견별 화면은 동적 경로라 경로 패턴으로 한 번에 갱신한다. 도장은 다음 렌더에서 다시 계산된다.
+  revalidatePath("/[locale]/(detail)/profile/dogs/[id]", "page");
+  return { status: "deleted" };
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { parseVisitInput, todayInServiceZone } from "./validation";
+import { todayInServiceZone } from "@/lib/dates/service-day";
+
+import { parseVisitInput } from "./validation";
 
 // 2026-12-06 23:30 UTC = 한국 2026-12-07 08:30
 const NOW = new Date("2026-12-06T23:30:00.000Z");

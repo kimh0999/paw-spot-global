@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import BreedCombobox from "@/components/dogs/BreedCombobox";
+import DogDateFields from "@/components/dogs/DogDateFields";
 import { DOG_SIZES, type DogSize } from "@/lib/constants";
 import { BREED_CODE_OTHER } from "@/lib/dogs/breeds";
 import { createDog, updateDog } from "@/lib/dogs/actions";
@@ -192,6 +193,14 @@ export default function DogForm({ mode, dog, onResult, onCancel }: DogFormProps)
             )}
           </div>
         )}
+
+        <DogDateFields
+          birthDate={dog?.birthDate ?? null}
+          adoptedAt={dog?.adoptedAt ?? null}
+          fieldErrors={fieldErrors}
+          labelClassName={fieldLabelClass}
+          inputClassName={inputClass}
+        />
 
         {formError && (
           <p

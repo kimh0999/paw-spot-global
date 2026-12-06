@@ -37,7 +37,7 @@ import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { matchDogsToPlace } from "@/lib/dogs/matching";
 import { getDefaultDog, getUserDogs, getUserDogsByIds } from "@/lib/dogs/queries";
-import { todayInServiceZone } from "@/lib/visits/validation";
+import { todayInServiceZone } from "@/lib/dates/service-day";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { formatDistance, haversineDistance } from "@/lib/geo/distance";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";

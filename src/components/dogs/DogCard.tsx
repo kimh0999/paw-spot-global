@@ -43,7 +43,16 @@ export default function DogCard({ dog, onEdit, onDelete }: DogCardProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-content">{dog.name}</h3>
+            <h3 className="truncate text-base font-bold text-content">
+              {/* "이번 달 {이름}" 화면으로 들어간다. 채움 버튼(장소 보기)은 그대로 하나다 — DESIGN.md §3.5. */}
+              <Link
+                href={`/profile/dogs/${dog.id}`}
+                aria-label={t("card.openMonthly", { name: dog.name })}
+                className="rounded-sm underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {dog.name}
+              </Link>
+            </h3>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-content-secondary">
               <span className="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-content">
                 {sizeLabels[dog.size]}

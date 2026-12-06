@@ -122,6 +122,8 @@ describe("등록 한도", () => {
         size: "SMALL",
         breedCode: null,
         breedCustom: null,
+        birthDate: null,
+        adoptedAt: null,
         userId: OWNER.id,
       },
     });
@@ -159,5 +161,24 @@ describe("입력 검증", () => {
     expect(dog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ breedCode: "poodle", breedCustom: null }),
     });
+  });
+
+  it("생일·입양일은 날짜 열로, 빈 값은 null로 저장한다", async () => {
+    await createDog(initialDogFormState, dogForm({ birthDate: "2025-03-01", adoptedAt: "" }));
+    expect(dog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        birthDate: new Date("2025-03-01T00:00:00.000Z"),
+        adoptedAt: null,
+      }),
+    });
+  });
+
+  it("입양일이 생일보다 빠르면 저장하지 않는다", async () => {
+    const state = await updateDog(
+      initialDogFormState,
+      dogForm({ dogId: DOG_ID, birthDate: "2025-03-01", adoptedAt: "2025-02-01" }),
+    );
+    expect(state.status === "error" && state.fieldErrors?.adoptedAt).toBe("dates_order");
+    expect(dog.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -10,12 +10,14 @@ const { db, tx } = vi.hoisted(() => {
   const db = {
     place: { findFirst: vi.fn() },
     dog: { findMany: vi.fn() },
+    placeVisit: { deleteMany: vi.fn() },
     placeCorrection: { create: vi.fn(), findFirst: vi.fn() },
     $transaction: vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
   };
   return { db, tx };
 });
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/auth/current-user", () => {
   class UserAuthorizationError extends Error {
@@ -28,8 +30,8 @@ vi.mock("@/lib/auth/current-user", () => {
 });
 
 import { UserAuthorizationError, requireUserAction } from "@/lib/auth/current-user";
-import { saveVisit } from "@/lib/visits/actions";
-import { todayInServiceZone } from "@/lib/visits/validation";
+import { deleteVisit, saveVisit } from "@/lib/visits/actions";
+import { todayInServiceZone } from "@/lib/dates/service-day";
 
 const requireUserActionMock = vi.mocked(requireUserAction);
 const USER = { id: "user_1", email: "a@b.c", name: null, image: null, role: "USER" as const };
@@ -105,5 +107,25 @@ describe("saveVisit", () => {
   it("방문 기록은 수정 제안을 만들지 않는다", async () => {
     await saveVisit(input);
     expect(db.placeCorrection.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteVisit", () => {
+  it("본인 기록만 지운다", async () => {
+    db.placeVisit.deleteMany.mockResolvedValue({ count: 1 });
+    expect(await deleteVisit("visit_1")).toEqual({ status: "deleted" });
+    expect(db.placeVisit.deleteMany).toHaveBeenCalledWith({ where: { id: "visit_1", userId: "user_1" } });
+  });
+
+  it("남의 기록·없는 id는 NOT_FOUND", async () => {
+    db.placeVisit.deleteMany.mockResolvedValue({ count: 0 });
+    expect(await deleteVisit("visit_x")).toEqual({ status: "error", code: "NOT_FOUND" });
+    expect(await deleteVisit("")).toEqual({ status: "error", code: "NOT_FOUND" });
+  });
+
+  it("비로그인이면 지우지 않는다", async () => {
+    requireUserActionMock.mockRejectedValue(new UserAuthorizationError("AUTH_REQUIRED"));
+    expect(await deleteVisit("visit_1")).toEqual({ status: "error", code: "AUTH_REQUIRED" });
+    expect(db.placeVisit.deleteMany).not.toHaveBeenCalled();
   });
 });

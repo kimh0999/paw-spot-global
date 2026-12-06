@@ -19,7 +19,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { saveVisit } from "@/lib/visits/actions";
-import { todayInServiceZone } from "@/lib/visits/validation";
+import { todayInServiceZone } from "@/lib/dates/service-day";
 
 interface VisitRecordDialogProps {
   placeId: string;
