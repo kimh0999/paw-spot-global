@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import HomeEmptyState from "@/components/home/HomeEmptyState";
 import HomeFilterBar from "@/components/home/HomeFilterBar";
 import HomePlaceSection from "@/components/home/HomePlaceSection";
+import ShareButton from "@/components/places/ShareButton";
 import ChooseNeighborhoodButton from "@/components/search/ChooseNeighborhoodButton";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
@@ -12,10 +13,13 @@ import { getDefaultDog } from "@/lib/dogs/queries";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { DEFAULT_RADIUS_METERS, parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
+import { NEIGHBORHOOD_URL_PARAM } from "@/lib/neighborhoods/cookie";
 import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
 import { selectHomeSections } from "@/lib/places/home-sections";
-import { parsePlaceListParams } from "@/lib/places/place-list-params";
+import { DEFAULT_PLACE_LIST_PARAMS, parsePlaceListParams } from "@/lib/places/place-list-params";
 import { getPlaces } from "@/lib/places/queries";
+import { parseListShareConditions, toListShareQuery, toUrlSearchParams } from "@/lib/seo/list-share";
+import { describeListShare } from "@/lib/seo/list-share-description";
 import { publicPageMetadata } from "@/lib/seo/page-metadata";
 
 /**
@@ -25,19 +29,28 @@ import { publicPageMetadata } from "@/lib/seo/page-metadata";
  */
 export async function generateMetadata({
   params: paramsPromise,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { locale } = await paramsPromise;
   if (!isSupportedLocale(locale)) return {};
-  const t = await getTranslations({ locale, namespace: "seo" });
+  const [t, share] = await Promise.all([
+    getTranslations({ locale, namespace: "seo" }),
+    searchParams.then((raw) =>
+      describeListShare(locale, parseListShareConditions(toUrlSearchParams(raw))),
+    ),
+  ]);
 
+  // 공유 링크(`?n=…&size=…`)면 조건을 제목·설명·미리보기 이미지에 담는다.
   return publicPageMetadata({
     locale,
     path: "/",
-    title: t("home.title"),
-    description: t("home.description"),
+    title: share.title ?? t("home.title"),
+    description: share.title ? t("share.description", { title: share.title }) : t("home.description"),
     siteName: t("siteName"),
+    shareQuery: toListShareQuery(share.conditions),
   });
 }
 
@@ -77,6 +90,7 @@ export default async function Home({ params, searchParams }: HomeProps) {
   const origin = await getRequestOrigin({
     user,
     urlCoord: parseUrlCoord(query.lat, query.lng),
+    urlNeighborhoodId: query[NEIGHBORHOOD_URL_PARAM] ?? null,
     locale,
   });
   const hasOrigin = origin.kind !== "none";
@@ -100,6 +114,17 @@ export default async function Home({ params, searchParams }: HomeProps) {
   });
 
   const hasConditions = category !== "all" || filters.dogSize !== "all";
+  // 공유 링크: 홈이 실제로 거른 조건(카테고리·크기)과 동네만 싣는다. 현재 위치 좌표는 싣지 않는다.
+  const shareConditions = {
+    neighborhoodId: origin.kind === "neighborhood" ? origin.neighborhood.id : null,
+    category,
+    filters: { ...DEFAULT_PLACE_LIST_PARAMS.filters, dogSize: filters.dogSize },
+  };
+  const [share, tShare] = await Promise.all([
+    describeListShare(locale, shareConditions),
+    getTranslations("seo"),
+  ]);
+  const shareQuery = toListShareQuery(shareConditions);
   // 조건 풀기: 대표 반려견이 있으면 `size=all`을 남겨야 크기 조건이 실제로 풀린다.
   const clearedQuery = {
     ...Object.fromEntries(
@@ -178,6 +203,14 @@ export default async function Home({ params, searchParams }: HomeProps) {
           id="home-nearby"
           title={nearbyTitle()}
           subtitle={renderNearbySubtitle()}
+          action={
+            <ShareButton
+              path={`/${locale}${shareQuery ? `?${shareQuery}` : ""}`}
+              title={share.title ?? tShare("home.title")}
+              label={tShare("share.shareList")}
+              className="shrink-0"
+            />
+          }
           places={nearby}
           favoritePlaceIds={favoritePlaceIds}
           referenceDate={referenceDate}

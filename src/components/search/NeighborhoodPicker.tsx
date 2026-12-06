@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { formatUrlCoord } from "@/lib/geo/origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
 import { getNeighborhoodOptions, setNeighborhood } from "@/lib/neighborhoods/actions";
+import { NEIGHBORHOOD_URL_PARAM } from "@/lib/neighborhoods/cookie";
 import type { NeighborhoodOption } from "@/lib/neighborhoods/queries";
 
 type LoadState =
@@ -78,9 +79,11 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
         setNotice("saveFailed");
         return;
       }
+      // 공유 링크의 동네(`?n=`)는 저장된 동네보다 앞서므로 함께 지운다. 남기면 고른 동네가 안 먹는다.
       replaceParams((params) => {
         params.delete("lat");
         params.delete("lng");
+        params.delete(NEIGHBORHOOD_URL_PARAM);
       });
       router.refresh();
       setOpen(false);

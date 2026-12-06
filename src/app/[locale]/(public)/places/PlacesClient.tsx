@@ -19,6 +19,7 @@ import MapPanel from "@/components/places/MapPanel";
 import PlaceCard from "@/components/places/PlaceCard";
 import PlacePreviewCard from "@/components/places/PlacePreviewCard";
 import QuickFilterChips from "@/components/places/QuickFilterChips";
+import ShareButton from "@/components/places/ShareButton";
 import SortDropdown from "@/components/places/SortDropdown";
 import { usePlaceListState } from "@/components/places/hooks/usePlaceListState";
 import { useUserLocationQuery } from "@/components/places/hooks/useUserLocationQuery";
@@ -26,6 +27,7 @@ import { DOG_MATCH_FILTER_ENABLED } from "@/lib/dogs/constants";
 import { filterPlaces } from "@/lib/places/filtering";
 import { getOpenStatus } from "@/lib/places/operating-hours";
 import { getDefaultSortOption } from "@/lib/places/place-list-params";
+import { toListShareQuery } from "@/lib/seo/list-share";
 import {
   matchDogsToPlace,
   type DogMatchResult,
@@ -89,6 +91,7 @@ export default function PlacesClient({
   defaultDog = null,
 }: PlacesClientProps) {
   const t = useTranslations("places");
+  const tSeo = useTranslations("seo");
   const tSize = useTranslations("search.dog.size");
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -407,6 +410,29 @@ export default function PlacesClient({
         ? t("list.heading.aroundMe")
         : null;
   const listTitle = getListTitle();
+  // 공유 링크: 지금 고른 동네·필터만 싣는다. 현재 위치(`lat`·`lng`)와 반려견 선택은 빠진다.
+  const shareQuery = toListShareQuery({
+    neighborhoodId: searchOrigin.neighborhoodId,
+    category: selectedCategory,
+    filters,
+  });
+  // 공유 문구에는 반려견 이름과 `내 주변`을 넣지 않는다 — 이름은 받는 사람과 무관하고, 링크에 위치가 없다.
+  const shareTitle = [
+    searchOrigin.kind === "neighborhood" ? originLabel : null,
+    filters.dogSize === "all"
+      ? t("list.heading.title")
+      : t("list.heading.titleWithSize", { size: tSize(filters.dogSize) }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const listShareButton = (
+    <ShareButton
+      path={shareQuery ? `${pathname}?${shareQuery}` : pathname}
+      title={shareTitle}
+      label={tSeo("share.shareList")}
+      className="shrink-0"
+    />
+  );
 
   /** 목록 머리 제목: 대표 반려견 크기 그대로면 이름으로, 고른 크기면 크기로, 아니면 기본 문구. */
   function getListTitle() {
@@ -483,22 +509,25 @@ export default function PlacesClient({
             <p className="text-sm font-bold text-content">
               {t("list.resultCount", { count: visiblePlaces.length })}
             </p>
-            <button
-              type="button"
-              onClick={() => setIsSheetListOpen((prev) => !prev)}
-              aria-expanded={isSheetListOpen}
-              className={cn(
-                controlChipClass,
-                "border-border-control bg-surface font-semibold text-content hover:bg-surface-subtle",
-              )}
-            >
-              {isSheetListOpen ? (
-                <MapIcon size={16} strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <LayoutList size={16} strokeWidth={2} aria-hidden="true" />
-              )}
-              {isSheetListOpen ? t("sheet.showMap") : t("sheet.showList")}
-            </button>
+            <div className="flex items-center gap-2">
+              {listShareButton}
+              <button
+                type="button"
+                onClick={() => setIsSheetListOpen((prev) => !prev)}
+                aria-expanded={isSheetListOpen}
+                className={cn(
+                  controlChipClass,
+                  "border-border-control bg-surface font-semibold text-content hover:bg-surface-subtle",
+                )}
+              >
+                {isSheetListOpen ? (
+                  <MapIcon size={16} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <LayoutList size={16} strokeWidth={2} aria-hidden="true" />
+                )}
+                {isSheetListOpen ? t("sheet.showMap") : t("sheet.showList")}
+              </button>
+            </div>
           </div>
 
           {/* 선택한 장소 요약 — 모바일에서는 시트 안에 표시 */}
@@ -532,11 +561,14 @@ export default function PlacesClient({
                   <span className="text-primary">{visiblePlaces.length}</span>
                 </h2>
               </div>
-              <SortDropdown
-                value={sortOption}
-                onChange={setSortOption}
-                hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind !== "none"}
-              />
+              <div className="flex shrink-0 items-center gap-2">
+                {listShareButton}
+                <SortDropdown
+                  value={sortOption}
+                  onChange={setSortOption}
+                  hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind !== "none"}
+                />
+              </div>
             </div>
 
             {/* 입력과 동시에 필터링되므로 별도 검색 버튼을 두지 않는다 */}

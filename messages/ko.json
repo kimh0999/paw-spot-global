@@ -1115,6 +1115,18 @@
     },
     "vetDetail": {
       "description": "{name}({district}) — 진료시간과 연락처를 확인하세요."
+    },
+    "share": {
+      "subjectAll": "반려견 동반 장소",
+      "size": "{size} 입장 가능",
+      "indoor": "실내 가능",
+      "outdoor": "실외·테라스만",
+      "partialArea": "일부 구역만",
+      "noCarrier": "이동장 없이 가능",
+      "recent": "최근 90일 확인",
+      "description": "{title}. 방문 전에 실내 동반·이동장·크기 조건을 확인하세요.",
+      "tagline": "확인한 조건만 보여드려요",
+      "shareList": "이 목록 공유"
     }
   },
   "search": {

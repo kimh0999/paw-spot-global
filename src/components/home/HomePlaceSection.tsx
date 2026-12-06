@@ -12,6 +12,8 @@ interface HomePlaceSectionProps {
   referenceDate: Date;
   /** 카드 대신 보여 줄 빈 상태. `places`가 비었을 때만 쓴다. */
   empty?: React.ReactNode;
+  /** 제목 오른쪽의 동작(예: 공유 버튼). */
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -24,6 +26,7 @@ export default function HomePlaceSection({
   favoritePlaceIds,
   referenceDate,
   empty,
+  action,
   className,
 }: HomePlaceSectionProps) {
   const headingId = `${id}-title`;
@@ -31,9 +34,12 @@ export default function HomePlaceSection({
 
   return (
     <section aria-labelledby={headingId} className={cn("mt-8", className)}>
-      <h2 id={headingId} className="text-2xl font-bold text-content">
-        {title}
-      </h2>
+      <div className="flex items-start justify-between gap-3">
+        <h2 id={headingId} className="text-2xl font-bold text-content">
+          {title}
+        </h2>
+        {action}
+      </div>
       <div className="mt-1 text-sm text-content-muted" aria-live="polite">
         {subtitle}
       </div>

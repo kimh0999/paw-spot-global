@@ -1115,6 +1115,18 @@
     },
     "vetDetail": {
       "description": "{name} ({district}) — check opening hours and contact details."
+    },
+    "share": {
+      "subjectAll": "Dog-friendly places",
+      "size": "{size} dogs welcome",
+      "indoor": "Indoor OK",
+      "outdoor": "Outdoor / terrace only",
+      "partialArea": "Partial area only",
+      "noCarrier": "No carrier needed",
+      "recent": "Verified in the last 90 days",
+      "description": "{title}. Check indoor access, carrier and size rules before you go.",
+      "tagline": "Only verified conditions",
+      "shareList": "Share this list"
     }
   },
   "search": {

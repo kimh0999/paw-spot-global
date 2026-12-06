@@ -6,9 +6,12 @@ import { getDefaultDog, getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
+import { NEIGHBORHOOD_URL_PARAM } from "@/lib/neighborhoods/cookie";
 import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
 import { getPlaces } from "@/lib/places/queries";
 import { isSupportedLocale } from "@/lib/i18n/locale";
+import { parseListShareConditions, toListShareQuery, toUrlSearchParams } from "@/lib/seo/list-share";
+import { describeListShare } from "@/lib/seo/list-share-description";
 import { publicPageMetadata } from "@/lib/seo/page-metadata";
 import PlacesClient from "./PlacesClient";
 
@@ -19,19 +22,28 @@ import PlacesClient from "./PlacesClient";
  */
 export async function generateMetadata({
   params: paramsPromise,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { locale } = await paramsPromise;
   if (!isSupportedLocale(locale)) return {};
-  const t = await getTranslations({ locale, namespace: "seo" });
+  const [t, share] = await Promise.all([
+    getTranslations({ locale, namespace: "seo" }),
+    searchParams.then((raw) =>
+      describeListShare(locale, parseListShareConditions(toUrlSearchParams(raw))),
+    ),
+  ]);
 
+  // 공유 링크(`?n=…&size=…`)면 조건을 제목·설명·미리보기 이미지에 담는다.
   return publicPageMetadata({
     locale,
     path: "/places",
-    title: t("places.title"),
-    description: t("places.description"),
+    title: share.title ?? t("places.title"),
+    description: share.title ? t("share.description", { title: share.title }) : t("places.description"),
     siteName: t("siteName"),
+    shareQuery: toListShareQuery(share.conditions),
   });
 }
 
@@ -46,6 +58,8 @@ interface PlacesPageProps {
     dogId?: string;
     dogIds?: string;
     match?: string;
+    /** 공유 링크의 동네(`NEIGHBORHOOD_URL_PARAM`). */
+    n?: string;
   }>;
 }
 
@@ -62,7 +76,12 @@ export default async function PlacesPage({
 
   const user = await getCurrentUser();
   // 거리 기준점: 현재 위치 > 내 동네 > 쿠키 동네. 목록은 반경으로 자르지 않고 거리만 붙인다.
-  const origin = await getRequestOrigin({ user, urlCoord: userLocation, locale });
+  const origin = await getRequestOrigin({
+    user,
+    urlCoord: userLocation,
+    urlNeighborhoodId: searchParams[NEIGHBORHOOD_URL_PARAM] ?? null,
+    locale,
+  });
   const hasOrigin = origin.kind !== "none";
   const places = await getPlaces({
     lat: hasOrigin ? origin.lat : undefined,

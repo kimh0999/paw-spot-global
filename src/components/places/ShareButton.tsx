@@ -8,15 +8,20 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 interface ShareButtonProps {
-  /** 공유할 정규 경로. 예: `/ko/places/abc`. 쿼리를 붙이지 않는다. */
+  /**
+   * 공유할 경로. 예: `/ko/places/abc`. 현재 주소의 쿼리를 그대로 붙이지 않는다 —
+   * 목록은 `toListShareQuery`로 걸러 낸 조건만 붙인다.
+   */
   path: string;
-  /** 공유 카드에 뜰 제목. 장소명을 넘긴다. */
+  /** 공유 카드에 뜰 제목. 장소명이나 목록 조건을 넘긴다. */
   title: string;
+  /** 버튼 글자. 없으면 `공유`. */
+  label?: string;
   className?: string;
 }
 
 /**
- * 장소 상세를 공유한다.
+ * 장소 상세·목록을 공유한다.
  *
  * **현재 주소를 그대로 공유하지 않는다.** 목록에서 들어오면 주소에 `lat`·`lng`(사용자의
  * 실제 좌표)가 붙어 있는데, 그대로 공유하면 받는 사람에게 공유자의 위치가 넘어간다.
@@ -24,7 +29,7 @@ interface ShareButtonProps {
  *
  * `navigator.share`가 있으면 OS 공유 시트를, 없으면 클립보드에 복사하고 토스트로 알린다.
  */
-export default function ShareButton({ path, title, className }: ShareButtonProps) {
+export default function ShareButton({ path, title, label, className }: ShareButtonProps) {
   const t = useTranslations("places.detail.actions");
   const [isSharing, setIsSharing] = useState(false);
 
@@ -61,7 +66,7 @@ export default function ShareButton({ path, title, className }: ShareButtonProps
       )}
     >
       <Share2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-      {t("share")}
+      {label ?? t("share")}
     </button>
   );
 }
