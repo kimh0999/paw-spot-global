@@ -1,8 +1,9 @@
 /**
  * 거리를 잴 기준점.
  *
- * 우선순위: **현재 위치(URL 좌표) > 로그인 사용자의 동네 > 쿠키에 저장한 동네 > 없음.**
+ * 우선순위: **현재 위치(URL 좌표) > 주소의 동네(`?n=`) > 로그인 사용자의 동네 > 쿠키에 저장한 동네 > 없음.**
  * 사용자가 "내 위치"를 눌렀다면 그 순간의 의도가 저장된 동네보다 앞선다.
+ * 주소의 동네는 공유 링크에서 온다 — 받은 사람이 보낸 사람과 같은 동네 목록을 보게 한다.
  * 기준점이 없으면 거리를 표시하지 않는다(DESIGN §3.4) — 임의의 중심을 만들지 않는다.
  */
 
@@ -21,18 +22,21 @@ export type Origin =
 
 export interface OriginSources {
   urlCoord: { lat: number; lng: number } | null;
+  /** 공유 링크의 `?n=`. 저장된 동네보다 앞서지만 현재 위치보다는 뒤다. */
+  urlNeighborhood?: NeighborhoodPoint | null;
   userNeighborhood: NeighborhoodPoint | null;
   cookieNeighborhood: NeighborhoodPoint | null;
 }
 
 export function resolveOrigin({
   urlCoord,
+  urlNeighborhood = null,
   userNeighborhood,
   cookieNeighborhood,
 }: OriginSources): Origin {
   if (urlCoord) return { kind: "current", lat: urlCoord.lat, lng: urlCoord.lng };
 
-  const neighborhood = userNeighborhood ?? cookieNeighborhood;
+  const neighborhood = urlNeighborhood ?? userNeighborhood ?? cookieNeighborhood;
   if (neighborhood) {
     return { kind: "neighborhood", lat: neighborhood.lat, lng: neighborhood.lng, neighborhood };
   }
@@ -52,12 +56,15 @@ export interface OriginSummary {
   kind: Origin["kind"];
   /** 동네 이름. `neighborhood`일 때만 있다. */
   label: string | null;
+  /** 동네 id. `neighborhood`일 때만 있다. 목록 공유 링크(`?n=`)에 싣는다. */
+  neighborhoodId: string | null;
 }
 
 export function summarizeOrigin(origin: Origin): OriginSummary {
   return {
     kind: origin.kind,
     label: origin.kind === "neighborhood" ? origin.neighborhood.label : null,
+    neighborhoodId: origin.kind === "neighborhood" ? origin.neighborhood.id : null,
   };
 }
 

@@ -14,9 +14,18 @@ export function publicPageMetadata(params: {
   title: string;
   description: string;
   siteName: string;
+  /**
+   * 공유 조건 쿼리(`toListShareQuery`). OG URL과 미리보기 이미지에만 붙는다.
+   * canonical·hreflang은 조건 없는 경로 그대로다 — 조건 조합마다 검색 정본이 생기지 않게.
+   */
+  shareQuery?: string;
 }): Metadata {
-  const { locale, path, title, description, siteName } = params;
-  const url = absoluteUrl(locale, path);
+  const { locale, path, title, description, siteName, shareQuery = "" } = params;
+  const url = absoluteUrl(locale, path) + (shareQuery ? `?${shareQuery}` : "");
+  const imageQuery = new URLSearchParams(shareQuery);
+  imageQuery.set("locale", locale);
+  // 상대 주소다. 루트 layout의 `metadataBase`가 절대 주소로 바꾼다.
+  const image = { url: `/api/og?${imageQuery.toString()}`, width: 1200, height: 630, alt: title };
 
   return {
     title,
@@ -29,8 +38,14 @@ export function publicPageMetadata(params: {
       url,
       title: `${title} · ${siteName}`,
       description,
+      images: [image],
     },
-    twitter: { card: "summary", title: `${title} · ${siteName}`, description },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} · ${siteName}`,
+      description,
+      images: [image],
+    },
   };
 }
 

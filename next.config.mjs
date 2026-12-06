@@ -47,6 +47,10 @@ const nextConfig = {
   // `.next`를 공유하면 이미 떠 있는 서버의 캐시를 서로 덮어쓴다.
   //   NEXT_DIST_DIR=.next-test DATABASE_URL=<격리 DB> npx next dev -p 3100
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // 공유 미리보기 이미지(`app/api/og`)가 실행 중에 읽는 한글 폰트. 코드에서 import하지 않아 추적에 안 잡힌다.
+  outputFileTracingIncludes: {
+    "/api/og": ["./src/assets/fonts/**/*"],
+  },
   turbopack: {
     resolveAlias: {
       "tw-animate-css": "./node_modules/tw-animate-css/dist/tw-animate.css",

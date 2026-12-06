@@ -31,6 +31,23 @@ describe("resolveOrigin", () => {
     ).toEqual({ kind: "neighborhood", lat: 36.42, lng: 127.39, neighborhood: yongsan });
   });
 
+  it("주소의 동네(공유 링크)가 저장된 동네보다 앞선다", () => {
+    expect(
+      resolveOrigin({
+        urlCoord: null,
+        urlNeighborhood: yongsan,
+        userNeighborhood: bongmyeong,
+        cookieNeighborhood: bongmyeong,
+      }),
+    ).toEqual({ kind: "neighborhood", lat: 36.42, lng: 127.39, neighborhood: yongsan });
+  });
+
+  it("현재 위치는 주소의 동네보다도 앞선다", () => {
+    expect(
+      resolveOrigin({ urlCoord: here, urlNeighborhood: yongsan, userNeighborhood: null, cookieNeighborhood: null }),
+    ).toEqual({ kind: "current", ...here });
+  });
+
   it("아무것도 없으면 기준점을 만들지 않는다", () => {
     expect(
       resolveOrigin({ urlCoord: null, userNeighborhood: null, cookieNeighborhood: null }),
