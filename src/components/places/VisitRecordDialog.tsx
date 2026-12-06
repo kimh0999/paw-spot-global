@@ -1,0 +1,161 @@
+"use client";
+
+import { useId, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useSession } from "next-auth/react";
+import { CalendarCheck } from "lucide-react";
+import { toast } from "sonner";
+
+import { useLoginRedirect } from "@/components/places/hooks/useLoginRedirect";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { saveVisit } from "@/lib/visits/actions";
+import { todayInServiceZone } from "@/lib/visits/validation";
+
+interface VisitRecordDialogProps {
+  placeId: string;
+  /** 로그인한 사용자의 반려견. 비로그인·미등록이면 빈 배열이다. */
+  dogs: { id: string; name: string }[];
+  className?: string;
+}
+
+type ErrorCode = "AUTH_REQUIRED" | "NOT_FOUND" | "INVALID_INPUT" | "INVALID_DATE" | "FAILED";
+
+/**
+ * `방문 기록 남기기` — 개인 외출 기록. 장소 정보가 맞았는지 **묻지 않는다**(설계서 §3-1).
+ * 기록은 본인만 본다. 반려견이 없어도 날짜만으로 저장한다(E3).
+ */
+export default function VisitRecordDialog({ placeId, dogs, className }: VisitRecordDialogProps) {
+  const t = useTranslations("places.detail.visit");
+  const { status } = useSession();
+  const redirectToLogin = useLoginRedirect();
+  const dateId = useId();
+  const today = todayInServiceZone(new Date());
+
+  const [open, setOpen] = useState(false);
+  // 한 마리뿐이면 그 반려견과 간 것으로 먼저 골라 둔다. 여러 마리면 사용자가 고른다.
+  const [selectedDogIds, setSelectedDogIds] = useState<string[]>(dogs.length === 1 ? [dogs[0].id] : []);
+  const [visitedOn, setVisitedOn] = useState(today);
+  const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  function handleTriggerClick() {
+    if (status !== "authenticated") {
+      redirectToLogin();
+      return;
+    }
+    setErrorCode(null);
+    setOpen(true);
+  }
+
+  function toggleDog(dogId: string) {
+    setSelectedDogIds((prev) =>
+      prev.includes(dogId) ? prev.filter((id) => id !== dogId) : [...prev, dogId],
+    );
+  }
+
+  function submitVisit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      try {
+        const result = await saveVisit({ placeId, visitedOn, dogIds: selectedDogIds });
+        if (result.status === "saved") {
+          toast.success(t("saved"));
+          setOpen(false);
+          return;
+        }
+        if (result.code === "AUTH_REQUIRED") {
+          redirectToLogin();
+          return;
+        }
+        setErrorCode(result.code);
+      } catch {
+        setErrorCode("FAILED");
+      }
+    });
+  }
+
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={handleTriggerClick} className={cn("h-12 text-base font-semibold", className)}>
+        <CalendarCheck className="size-4" aria-hidden="true" />
+        {t("button")}
+      </Button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("title")}</DialogTitle>
+            <DialogDescription>{t("privacy")}</DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={submitVisit} className="space-y-5">
+            <fieldset>
+              <legend className="text-sm font-semibold text-content">{t("who")}</legend>
+              {dogs.length === 0 ? (
+                <p className="mt-2 text-sm text-content-secondary">
+                  {t("noDogs")}{" "}
+                  <Link href="/profile/dogs" className="font-semibold text-primary underline-offset-2 hover:underline">
+                    {t("addDog")}
+                  </Link>
+                </p>
+              ) : (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {dogs.map((dog) => (
+                    <li key={dog.id}>
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border-control px-3 text-sm text-content has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+                        <input
+                          type="checkbox"
+                          checked={selectedDogIds.includes(dog.id)}
+                          onChange={() => toggleDog(dog.id)}
+                          className="size-4 accent-primary"
+                        />
+                        {dog.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </fieldset>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={dateId} className="text-sm font-semibold text-content">
+                {t("when")}
+              </label>
+              <input
+                id={dateId}
+                type="date"
+                required
+                value={visitedOn}
+                max={today}
+                onChange={(event) => setVisitedOn(event.target.value)}
+                className="h-11 rounded-lg border border-border-control bg-surface px-3 text-sm text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            {errorCode && (
+              <p role="alert" className="text-sm text-danger">
+                {t(`errors.${errorCode}`)}
+              </p>
+            )}
+
+            <DialogFooter>
+              <Button type="submit" disabled={isPending} className="h-11 w-full text-base font-semibold">
+                {isPending ? t("saving") : t("save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

@@ -363,17 +363,17 @@
         "callInquiry": "Call to ask about dogs"
       },
       "beforeYouGo": {
-        "title": "All conditions",
+        "title": "Bringing your dog",
         "subtitle": "Can I bring my dog here?",
         "noCondition": "Condition information is not available yet.",
         "checkWithStore": "Check with store",
         "indoor": {
-          "label": "Dog access",
-          "allowed": "Indoor access allowed",
-          "outdoor_only": "Outdoor area only",
-          "partial_area": "Partial indoor area",
+          "label": "Indoor access",
+          "allowed": "Indoors: anywhere",
+          "outdoor_only": "Terrace or outdoor seating only",
+          "partial_area": "Indoors: designated areas only",
           "not_allowed": "Dogs not allowed",
-          "unknown": "Dog access unconfirmed",
+          "unknown": "Indoor access unconfirmed",
           "indoorBlockedOutdoorUnconfirmed": "No indoor access · Outdoor access unconfirmed",
           "conflict": "Conflicting dog access information"
         },
@@ -569,7 +569,7 @@
         "copied": "Copied!"
       },
       "disclaimer": "Store policies may change. Please confirm with the store before your visit.",
-      "seeAllConditions": "See all conditions",
+      "seeAllConditions": "See full dog access guide",
       "about": {
         "title": "About this place",
         "koreanSource": "Shown in Korean — no English description has been confirmed."
@@ -591,6 +591,65 @@
         "label": "Bring",
         "carrier": "{means, select, carrier {a carrier} crate {a crate} stroller {a stroller} other {a carrier or stroller}}",
         "poopBag": "poop bags"
+      },
+      "visit": {
+        "button": "Log a visit",
+        "title": "Log a visit",
+        "who": "Who came with you?",
+        "noDogs": "You have no dogs registered. You can still log the visit.",
+        "addDog": "Add a dog",
+        "when": "When did you go?",
+        "privacy": "Only you can see your visits.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Visit logged.",
+        "errors": {
+          "AUTH_REQUIRED": "Please sign in.",
+          "NOT_FOUND": "We couldn't find this place.",
+          "INVALID_DATE": "Pick today or an earlier date.",
+          "INVALID_INPUT": "Please check your input.",
+          "FAILED": "Couldn't save. Please try again shortly."
+        }
+      },
+      "correction": {
+        "link": "Suggest a correction",
+        "title": "Suggest a correction",
+        "question": "What was different?",
+        "hint": "Only pick what you were actually told. Anything you leave unchecked stays as it is.",
+        "valueQuestion": "What were you told?",
+        "items": {
+          "indoor": "Indoor access",
+          "maxDogSize": "Dog size",
+          "carrierStrollerPolicy": "Carrier or stroller"
+        },
+        "indoorHelp": {
+          "ALLOWED": "Your dog can be anywhere indoors",
+          "PARTIAL_AREA": "Only in designated indoor seats or areas",
+          "OUTDOOR_ONLY": "Dogs can't go inside",
+          "NOT_ALLOWED": "Dogs aren't allowed indoors or outdoors"
+        },
+        "maxDogSize": {
+          "SMALL": "Up to small",
+          "MEDIUM": "Up to medium",
+          "LARGE": "Large dogs OK"
+        },
+        "carrierStrollerPolicy": {
+          "NOT_REQUIRED": "Not needed",
+          "REQUIRED_INDOOR": "Needed indoors only",
+          "REQUIRED_ALWAYS": "Always needed"
+        },
+        "note": "We review suggestions before updating. The place info won't change right away.",
+        "submit": "Send",
+        "submitting": "Sending…",
+        "sent": "Thanks! We'll review it before updating.",
+        "errors": {
+          "AUTH_REQUIRED": "Please sign in.",
+          "NOT_FOUND": "We couldn't find this place.",
+          "NOTHING_SELECTED": "Pick what was different and what you were told.",
+          "ALREADY_SUBMITTED": "You already sent a suggestion for this place in the last 24 hours.",
+          "INVALID_INPUT": "Please check your input.",
+          "FAILED": "Couldn't send. Please try again shortly."
+        }
       }
     },
     "chips": {
@@ -834,10 +893,10 @@
       "placeName": "Place",
       "indoor": {
         "label": "Indoor",
-        "ALLOWED": "Indoor allowed",
-        "OUTDOOR_ONLY": "Outdoor only",
-        "PARTIAL_AREA": "Partial area",
-        "NOT_ALLOWED": "Not allowed",
+        "ALLOWED": "Indoors: anywhere",
+        "OUTDOOR_ONLY": "Terrace or outdoor seating only",
+        "PARTIAL_AREA": "Indoors: designated areas only",
+        "NOT_ALLOWED": "Dogs not allowed",
         "UNKNOWN": "Check required"
       },
       "carrier": {
@@ -976,6 +1035,28 @@
           "imageAttributionInvalidLicenseType": "The license value is not valid.",
           "imageAttributionInvalidCreatedYear": "Year created must be between 1800 and 2200."
         }
+      }
+    },
+    "corrections": {
+      "title": "Place correction suggestions",
+      "description": "Suggestions from users. Place conditions are not changed automatically. Review and edit the place, then mark it done.",
+      "openLink": "Correction queue",
+      "empty": "No suggestions to review.",
+      "submittedAt": "Sent",
+      "item": "Item",
+      "current": "Current",
+      "proposed": "Suggested",
+      "unknown": "Unconfirmed",
+      "notSet": "No conditions",
+      "editPlace": "Edit place",
+      "markDone": "Mark done",
+      "marking": "Working…",
+      "done": "Marked as done.",
+      "errors": {
+        "AUTH_REQUIRED": "Please sign in.",
+        "FORBIDDEN": "Admins only.",
+        "NOT_FOUND": "Already handled or not found.",
+        "FAILED": "Couldn't update. Please try again."
       }
     }
   },

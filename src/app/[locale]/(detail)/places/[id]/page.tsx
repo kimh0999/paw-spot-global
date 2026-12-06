@@ -28,13 +28,15 @@ import Header from "@/components/Header";
 import JsonLd from "@/components/seo/JsonLd";
 import OpenStatus from "@/components/places/OpenStatus";
 import PlaceLocationMap from "@/components/places/PlaceLocationMap";
+import PlaceCorrectionDialog from "@/components/places/PlaceCorrectionDialog";
 import PlaceThumb from "@/components/places/PlaceThumb";
 import ShareButton from "@/components/places/ShareButton";
+import VisitRecordDialog from "@/components/places/VisitRecordDialog";
 import VisitVerdict from "@/components/places/VisitVerdict";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { matchDogsToPlace } from "@/lib/dogs/matching";
-import { getDefaultDog, getUserDogsByIds } from "@/lib/dogs/queries";
+import { getDefaultDog, getUserDogs, getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { formatDistance, haversineDistance } from "@/lib/geo/distance";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
@@ -168,6 +170,10 @@ export default async function PlaceDetailPage({
     : [];
   const favoritePlaceIds = user ? await getFavoritePlaceIds(user.id) : [];
   const isFavorite = favoritePlaceIds.includes(place.id);
+  // `방문 기록 남기기`의 "누구와 함께 갔나요?" 선택지. 이름과 id만 넘긴다.
+  const visitDogs = user
+    ? (await getUserDogs(user.id)).map((dog) => ({ id: dog.id, name: dog.name }))
+    : [];
 
   const dogMatch = matchDogsToPlace(selectedDogs, {
     indoor: place.condition?.indoor ?? null,
@@ -463,6 +469,8 @@ export default async function PlaceDetailPage({
               />
               {/* 모바일(시안): 칩은 배너 바로 아래. 데스크톱은 행동 카드 안에 있다. */}
               <ConditionChips place={judgmentInput} size="md" className="mt-4 lg:hidden" />
+              {/* 주 버튼 `방문 기록 남기기` — 모바일은 판정 바로 아래, 데스크톱은 행동 카드 안. */}
+              <VisitRecordDialog placeId={place.id} dogs={visitDogs} className="mt-4 w-full lg:hidden" />
 
               {/*
                 방문 전 확인할 것 2×2. 아래 전체 표와 **같은 함수·같은 문구**를 쓰므로
@@ -519,7 +527,10 @@ export default async function PlaceDetailPage({
                 </section>
               )}
 
-              <BeforeYouGoCard condition={place.condition} locale={safeLocale} />
+              <BeforeYouGoCard condition={place.condition} locale={safeLocale}>
+                {/* `반려견 동반 안내` 맨 아래. 방문 기록과 따로 보낸다(설계서 §3-2). */}
+                <PlaceCorrectionDialog placeId={place.id} />
+              </BeforeYouGoCard>
 
               {/* Phase 2: 이웃 후기 섹션이 여기 들어온다(시안의 NeighborReviews). 후기 기능 전까지 그리지 않는다. */}
 
@@ -571,6 +582,7 @@ export default async function PlaceDetailPage({
                     </a>
                   )}
                 </div>
+                <VisitRecordDialog placeId={place.id} dogs={visitDogs} className="mt-2 hidden w-full lg:flex" />
               </div>
               <AsideBlock title={t("hours.title")}>
                 {place.hours ? (
