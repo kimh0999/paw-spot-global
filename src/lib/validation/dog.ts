@@ -44,7 +44,14 @@ export const dogInputSchema = z
       }
     }
     // 문자열 비교로 충분하다 — 같은 `YYYY-MM-DD` 형식이다.
-    if (data.birthDate && data.adoptedAt && data.adoptedAt < data.birthDate) {
+    // 순서는 두 날짜가 모두 받을 수 있는 값일 때만 본다 — 잘못된 생일 때문에 멀쩡한 입양일에 오류가 붙지 않게.
+    const { birthDate, adoptedAt } = data;
+    const bothAcceptable =
+      birthDate !== null &&
+      adoptedAt !== null &&
+      isAcceptableDogDate(birthDate) &&
+      isAcceptableDogDate(adoptedAt);
+    if (bothAcceptable && adoptedAt < birthDate) {
       ctx.addIssue({ code: "custom", path: ["adoptedAt"], message: "dates_order" });
     }
 

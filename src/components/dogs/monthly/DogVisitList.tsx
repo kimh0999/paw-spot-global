@@ -1,13 +1,14 @@
 import { getTranslations } from "next-intl/server";
 
 import DeleteVisitButton from "@/components/dogs/monthly/DeleteVisitButton";
+import { VISITS_HEADING_ID } from "@/components/dogs/monthly/ids";
 import CategoryIcon from "@/components/places/CategoryIcon";
 import PlaceThumb from "@/components/places/PlaceThumb";
 import { Link } from "@/i18n/navigation";
 import { toDateColumn } from "@/lib/dates/service-day";
-import type { SupportedLocale } from "@/lib/constants";
 import { displayPlaceName } from "@/lib/i18n/locale";
 import { mapCategory } from "@/lib/places/queries";
+import type { SupportedLocale } from "@/lib/constants";
 import type { DogVisit } from "@/lib/visits/queries";
 
 interface DogVisitListProps {
@@ -24,8 +25,8 @@ export default async function DogVisitList({ visits, locale }: DogVisitListProps
   const dayFormat = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" });
 
   return (
-    <section aria-labelledby="dog-visits-title">
-      <h2 id="dog-visits-title" className="text-lg font-bold text-content">
+    <section aria-labelledby={VISITS_HEADING_ID}>
+      <h2 id={VISITS_HEADING_ID} tabIndex={-1} className="text-lg font-bold text-content outline-none">
         {t("visits", { count: visits.length })}
       </h2>
       {visits.length === 0 ? (

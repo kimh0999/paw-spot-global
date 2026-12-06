@@ -3,10 +3,10 @@ import { getTranslations } from "next-intl/server";
 import CategoryIcon from "@/components/places/CategoryIcon";
 import { Link } from "@/i18n/navigation";
 import { toDateColumn } from "@/lib/dates/service-day";
-import type { MonthView, StampCategory } from "@/lib/dogs/monthly";
-import type { SupportedLocale } from "@/lib/constants";
 import { displayPlaceName } from "@/lib/i18n/locale";
 import { mapCategory } from "@/lib/places/queries";
+import type { SupportedLocale } from "@/lib/constants";
+import type { MonthView, StampCategory } from "@/lib/dogs/monthly";
 import type { DogVisit } from "@/lib/visits/queries";
 
 interface FirstStampsProps {

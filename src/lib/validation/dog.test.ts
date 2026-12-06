@@ -104,4 +104,10 @@ describe("dogInputSchema — 생일·입양일 (E7)", () => {
     ]);
     expect(issuesOf({ birthDate: "2025-05-01", adoptedAt: "2025-05-01" })).toEqual([]);
   });
+
+  it("잘못된 생일 때문에 멀쩡한 입양일에 순서 오류를 붙이지 않는다", () => {
+    expect(issuesOf({ birthDate: "2027-01-01", adoptedAt: "2026-06-01" })).toEqual([
+      "birthDate:invalid_date",
+    ]);
+  });
 });

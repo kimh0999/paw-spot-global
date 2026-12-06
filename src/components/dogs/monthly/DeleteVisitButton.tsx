@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { VISITS_HEADING_ID } from "@/components/dogs/monthly/ids";
 import { deleteVisit } from "@/lib/visits/actions";
 
 interface DeleteVisitButtonProps {
@@ -69,10 +70,13 @@ export default function DeleteVisitButton({ visitId, placeName, otherDogNames }:
         <DialogContent
           className="sm:max-w-sm"
           onCloseAutoFocus={(event) => {
-            // 지워지면 버튼도 사라진다. 남아 있을 때만 초점을 돌려준다.
-            if (!triggerRef.current?.isConnected) return;
             event.preventDefault();
-            triggerRef.current.focus();
+            // 지워지면 버튼도 사라진다. 그때는 목록 제목으로 초점을 옮겨 문서 처음으로 튀지 않게 한다.
+            if (triggerRef.current?.isConnected) {
+              triggerRef.current.focus();
+              return;
+            }
+            document.getElementById(VISITS_HEADING_ID)?.focus();
           }}
         >
           <DialogHeader>

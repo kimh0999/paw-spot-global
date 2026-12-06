@@ -39,7 +39,9 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
   const [{ locale: rawLocale, id }, query] = await Promise.all([params, searchParams]);
   const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
 
-  const user = await requireUser(locale, `/${locale}/profile/dogs/${id}`);
+  // 로그인 뒤에도 보던 달로 돌아오게 한다. 형식만 거르고 범위는 아래 parseMonthParam이 정한다.
+  const monthQuery = typeof query.month === "string" && /^\d{4}-\d{2}$/.test(query.month) ? `?month=${query.month}` : "";
+  const user = await requireUser(locale, `/${locale}/profile/dogs/${id}${monthQuery}`);
   const dog = await getOwnedDog(user.id, id);
   if (!dog) notFound();
 

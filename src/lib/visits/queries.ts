@@ -2,9 +2,9 @@ import type { Category } from "@prisma/client";
 
 import { fromDateColumn } from "@/lib/dates/service-day";
 import { prisma } from "@/lib/db/prisma";
-import type { MonthlyVisit } from "@/lib/dogs/monthly";
 import { publicImageFields, type ImageAttributionDisplay } from "@/lib/places/image-attribution";
 import { imageAttributionSelect, isPublicPlace } from "@/lib/places/queries";
+import type { MonthlyVisit } from "@/lib/dogs/monthly";
 
 export interface DogVisit extends MonthlyVisit {
   category: Category;
