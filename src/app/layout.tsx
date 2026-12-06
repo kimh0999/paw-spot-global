@@ -5,6 +5,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { siteOrigin } from "@/lib/seo/site";
 import { Toaster } from "@/components/ui/sonner";
+import SiteAnalytics from "@/components/analytics/SiteAnalytics";
 
 // 라틴은 Inter, 한글은 Noto Sans KR이 맡는다. 한 벌만 쓰면 한쪽 언어가 시스템 기본
 // 폰트로 떨어져 같은 화면에서 자간·굵기가 어긋난다 (DESIGN.md §4 Typography).
@@ -45,6 +46,7 @@ export default async function RootLayout({
       <body>
         {children}
         <Toaster />
+        <SiteAnalytics />
       </body>
     </html>
   );
