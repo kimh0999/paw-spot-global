@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { CalendarCheck } from "lucide-react";
@@ -19,6 +19,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { saveVisit } from "@/lib/visits/actions";
+import { todayInServiceZone } from "@/lib/visits/validation";
 
 interface VisitRecordDialogProps {
   placeId: string;
@@ -46,22 +47,33 @@ export default function VisitRecordDialog({ placeId, dogs, today, className }: V
   const initialDogIds = dogs.length === 1 ? [dogs[0].id] : [];
   const [selectedDogIds, setSelectedDogIds] = useState<string[]>(initialDogIds);
   const [visitedOn, setVisitedOn] = useState(today);
+  /** 날짜 칸의 상한. 열 때 정한다 — 페이지를 연 채 자정이 지나도 새 날을 고를 수 있게. */
+  const [maxDay, setMaxDay] = useState(today);
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   function handleTriggerClick() {
+    // 세션을 읽는 중이면 버튼이 막혀 있다. 저장 중에 다시 열면 앞 요청이 새 폼을 닫아 버린다.
+    if (status === "loading" || isPending) return;
     if (status !== "authenticated") {
       redirectToLogin();
       return;
     }
+    // 서버가 준 오늘과 기기 오늘 중 늦은 날. 기기 시계가 늦어도 서버 날짜는 고를 수 있고,
+    // 페이지를 연 채 자정이 지나면 기기 날짜로 넘어간다(앞선 시계는 서버가 INVALID_DATE로 거절한다).
+    const clientToday = todayInServiceZone(new Date());
+    const openDay = clientToday > today ? clientToday : today;
     // 열 때마다 처음 상태로 — 지난번 날짜가 남아 있으면 그날 기록의 반려견을 모르고 덮어쓴다.
-    setVisitedOn(today);
+    setMaxDay(openDay);
+    setVisitedOn(openDay);
     setSelectedDogIds(initialDogIds);
     setErrorCode(null);
     setOpen(true);
   }
 
   function toggleDog(dogId: string) {
+    setErrorCode(null);
     setSelectedDogIds((prev) =>
       prev.includes(dogId) ? prev.filter((id) => id !== dogId) : [...prev, dogId],
     );
@@ -69,6 +81,7 @@ export default function VisitRecordDialog({ placeId, dogs, today, className }: V
 
   function submitVisit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setErrorCode(null);
     startTransition(async () => {
       try {
         const result = await saveVisit({ placeId, visitedOn, dogIds: selectedDogIds });
@@ -90,13 +103,26 @@ export default function VisitRecordDialog({ placeId, dogs, today, className }: V
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={handleTriggerClick} className={cn("h-12 text-base font-semibold", className)}>
+      <Button
+        ref={triggerRef}
+        type="button"
+        variant="outline"
+        onClick={handleTriggerClick}
+        disabled={status === "loading"}
+        className={cn("h-12 text-base font-semibold", className)}>
         <CalendarCheck className="size-4" aria-hidden="true" />
         {t("button")}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        {/* 여는 버튼이 DialogTrigger가 아니라 닫힐 때 초점을 직접 돌려준다. */}
+        <DialogContent
+          className="sm:max-w-md"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>{t("privacy")}</DialogDescription>
@@ -140,8 +166,11 @@ export default function VisitRecordDialog({ placeId, dogs, today, className }: V
                 type="date"
                 required
                 value={visitedOn}
-                max={today}
-                onChange={(event) => setVisitedOn(event.target.value)}
+                max={maxDay}
+                onChange={(event) => {
+                  setErrorCode(null);
+                  setVisitedOn(event.target.value);
+                }}
                 className="h-11 rounded-lg border border-border-control bg-surface px-3 text-sm text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
