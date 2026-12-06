@@ -122,8 +122,10 @@ model User {
   neighborhoodId String?
   neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: SetNull)
 
-  dogs      Dog[]
-  favorites Favorite[]
+  dogs        Dog[]
+  favorites   Favorite[]
+  visits      PlaceVisit[]
+  corrections PlaceCorrection[]
 }
 
 /// 동네(시·구·동)와 그 중심 좌표. 특정 지역에 묶지 않는다 — 시드 데이터만 넣으면 어디서든 동작한다.
@@ -189,6 +191,8 @@ model Place {
   imageAttribution PlaceImageAttribution?
   verifications    Verification[]
   favorites        Favorite[]
+  visits           PlaceVisit[]
+  corrections      PlaceCorrection[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -300,8 +304,13 @@ model Dog {
   breed       String?
   breedCode   String?
   breedCustom String?
+  /// 생일·입양일. 둘 다 선택. "함께한 지 N개월"·나이 표시에 쓴다.
+  birthDate   DateTime? @db.Date
+  adoptedAt   DateTime? @db.Date
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  visits PlaceVisitDog[]
 }
 
 model Favorite {
@@ -314,6 +323,59 @@ model Favorite {
 
   @@unique([userId, placeId])
   @@index([userId])
+}
+
+/// `방문 기록 남기기` 한 번. 반려견 외출 기록이며 **본인만 본다.**
+/// 장소 정보의 정확도 집계에 쓰지 않는다 — 그 일은 `PlaceCorrection`만 한다.
+model PlaceVisit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  visitedOn DateTime @db.Date
+
+  /// 0행이면 반려견 없이 남긴 기록이다(E3).
+  dogs PlaceVisitDog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, placeId, visitedOn])
+  @@index([userId, visitedOn])
+}
+
+/// 방문 ↔ 반려견. 두 마리를 함께 데려간 집. 반려견을 지우면 연결만 지워지고 방문은 남는다.
+model PlaceVisitDog {
+  visitId String
+  visit   PlaceVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  dogId   String
+  dog     Dog        @relation(fields: [dogId], references: [id], onDelete: Cascade)
+
+  @@id([visitId, dogId])
+  @@index([dogId])
+}
+
+/// `장소 정보 수정 제안` 한 번. 사용자가 고른 항목의 **실제 안내받은 값**만 담는다.
+/// 방문 기록과 연결하지 않는다. 관리자 재확인 대기열 = `recheckedAt`이 NULL인 행.
+model PlaceCorrection {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placeId String
+  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  /// 고른 항목만 채운다. 하나 이상 있어야 한다(DB CHECK).
+  indoor                IndoorPolicy?
+  maxDogSize            MaxDogSize?
+  carrierStrollerPolicy CarrierStrollerPolicy?
+
+  /// 관리자가 확인한 시각. 조건을 고쳤는지는 `PlaceCondition`·`Verification`에 남는다.
+  recheckedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([placeId])
+  @@index([recheckedAt])
 }
 
 // ─────────────────────────────────────────────────────────────
