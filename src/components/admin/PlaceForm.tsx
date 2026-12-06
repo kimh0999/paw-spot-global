@@ -143,9 +143,10 @@ const SOURCE_LANGUAGE_LABELS: Record<string, string> = {
 };
 
 const INDOOR_LABELS: Record<string, string> = {
-  ALLOWED: "실내 가능",
-  OUTDOOR_ONLY: "실외/테라스만 가능",
-  PARTIAL_AREA: "일부 구역만 가능",
+  // 장소 상세·수정 제안과 같은 문구다(설계서 반려견-성장-기록 §3-4). `PARTIAL_AREA`는 **실내** 일부 구역이다.
+  ALLOWED: "실내 전체 가능",
+  OUTDOOR_ONLY: "테라스·야외석만 가능",
+  PARTIAL_AREA: "실내 일부 구역만 가능",
   NOT_ALLOWED: "동반 불가",
   UNKNOWN: "확인 필요",
 };

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { countOpenCorrections } from "@/lib/corrections/queries";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
 import { getAdminPlaces, mapCategory } from "@/lib/places/queries";
 import type { AdminPlaceRow } from "@/lib/places/queries";
@@ -23,10 +24,12 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
   // Next 15부터 params/searchParams는 Promise다. 기존 참조를 그대로 두기 위해 풀어서 같은 이름에 담는다.
   const params = await paramsPromise;
   const safeLocale = isSupportedLocale(params.locale) ? params.locale : "en";
-  const [t, tCard, tFill] = await Promise.all([
+  const [t, tCard, tFill, tCorrections, openCorrectionCount] = await Promise.all([
     getTranslations({ locale: safeLocale, namespace: "admin.places" }),
     getTranslations({ locale: safeLocale, namespace: "places.card" }),
     getTranslations({ locale: safeLocale, namespace: "admin.neighborhoodFill" }),
+    getTranslations({ locale: safeLocale, namespace: "admin.corrections" }),
+    countOpenCorrections(),
   ]);
 
   const places = await getAdminPlaces();
@@ -100,6 +103,11 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
             <Link href="/admin/neighborhood-fill">{tFill("openLink")}</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/admin/corrections">
+              {tCorrections("openLink")} ({openCorrectionCount})
+            </Link>
           </Button>
           <Button asChild>
             <Link href="/admin/places/new">{t("addPlace")}</Link>

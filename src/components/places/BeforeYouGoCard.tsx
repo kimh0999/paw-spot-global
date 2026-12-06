@@ -19,6 +19,8 @@ import type { PlaceDetail } from "@/types/place";
 interface Props {
   condition: PlaceDetail["condition"];
   locale: string;
+  /** 섹션 맨 아래에 붙는 행동(예: `장소 정보 수정 제안`). 섹션 안에 두어 화면 낭독기에서도 이 섹션에 속하게 한다. */
+  children?: React.ReactNode;
 }
 
 /** 내용이 있을 때만 나타나는 항목 목록. 긴 안내문 대신 짧은 줄로 나눠 보여준다. */
@@ -44,7 +46,7 @@ function PolicyBlock({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-export default async function BeforeYouGoCard({ condition, locale }: Props) {
+export default async function BeforeYouGoCard({ condition, locale, children }: Props) {
   const t = await getTranslations({
     locale,
     namespace: "places.detail.beforeYouGo",
@@ -182,6 +184,7 @@ export default async function BeforeYouGoCard({ condition, locale }: Props) {
           )}
         </>
       )}
+      {children && <div className="mt-3">{children}</div>}
     </section>
   );
 }

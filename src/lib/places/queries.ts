@@ -180,7 +180,7 @@ export const placeListSelect = {
  * 공개한다. 검증 이력이 없는 장소는 조회에서 빠질 뿐이며, 공개 상태를 유지하려고 임시
  * 확인일을 만들어 넣지 않는다.
  */
-const PUBLIC_PLACE_WHERE = {
+export const PUBLIC_PLACE_WHERE = {
   visibility: "VISIBLE",
   verifications: { some: {} },
 } as const satisfies Prisma.PlaceWhereInput;
