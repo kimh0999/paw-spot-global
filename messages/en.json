@@ -808,6 +808,7 @@
         "travel": "First walk or trip"
       },
       "firstsEmpty": "No first visits this month. Try somewhere new to earn a stamp.",
+      "firstsEmptyMonth": "No first visits in {month}.",
       "visits": "Places visited · {count}",
       "visitsEmpty": "No visits recorded this month.",
       "findPlaces": "Find places",

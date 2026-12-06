@@ -12,6 +12,8 @@ import type { DogVisit } from "@/lib/visits/queries";
 interface FirstStampsProps {
   firsts: MonthView<DogVisit>["firsts"];
   title: string;
+  /** 빈 상태 문구도 제목처럼 보는 달을 따른다. */
+  emptyText: string;
   locale: SupportedLocale;
 }
 
@@ -22,7 +24,7 @@ const STAMP_LABEL_KEY: Record<StampCategory, string> = {
 };
 
 /** 이 달에 생긴 "처음" 도장(설계서 §9-1). 아이콘은 장식이고 뜻은 글자가 나른다. */
-export default async function FirstStamps({ firsts, title, locale }: FirstStampsProps) {
+export default async function FirstStamps({ firsts, title, emptyText, locale }: FirstStampsProps) {
   const t = await getTranslations({ locale, namespace: "dogs.monthly" });
   const dayFormat = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" });
 
@@ -32,7 +34,7 @@ export default async function FirstStamps({ firsts, title, locale }: FirstStamps
         {title}
       </h2>
       {firsts.length === 0 ? (
-        <p className="mt-2 text-sm text-content-secondary">{t("firstsEmpty")}</p>
+        <p className="mt-2 text-sm text-content-secondary">{emptyText}</p>
       ) : (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {firsts.map(({ category, visit }) => {

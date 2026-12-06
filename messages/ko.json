@@ -808,6 +808,7 @@
         "travel": "첫 산책·여행지"
       },
       "firstsEmpty": "이번 달 처음 간 곳이 없어요. 새로운 곳에 가면 여기에 도장이 찍혀요.",
+      "firstsEmptyMonth": "{month}에는 처음 간 곳이 없어요.",
       "visits": "다녀온 곳 · {count}곳",
       "visitsEmpty": "이 달에 남긴 방문 기록이 없어요.",
       "findPlaces": "장소 찾기",

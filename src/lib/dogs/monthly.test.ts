@@ -31,6 +31,9 @@ describe("ageParts", () => {
     expect(ageParts("2026-01-31", "2026-02-28")).toEqual({ years: 0, months: 1 });
     expect(ageParts("2026-01-31", "2026-02-27")).toBe("underMonth");
     expect(ageParts("2024-01-31", "2024-02-29")).toEqual({ years: 0, months: 1 });
+    // 2/29 생일은 평년 2/28에 한 살을 채운다.
+    expect(ageParts("2024-02-29", "2025-02-28")).toEqual({ years: 1, months: 0 });
+    expect(ageParts("2024-02-29", "2025-02-27")).toEqual({ years: 0, months: 11 });
   });
 
   it("한 달이 안 되면 underMonth, 미래면 null", () => {

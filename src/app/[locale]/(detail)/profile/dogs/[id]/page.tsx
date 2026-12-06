@@ -114,6 +114,7 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
         <FirstStamps
           firsts={view.firsts}
           title={isThisMonth ? t("firsts") : t("firstsMonth", { month: monthLabel })}
+          emptyText={isThisMonth ? t("firstsEmpty") : t("firstsEmptyMonth", { month: monthLabel })}
           locale={locale}
         />
         <DogVisitList visits={view.visits} locale={locale} />
