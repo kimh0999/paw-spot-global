@@ -19,12 +19,13 @@ import {
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { saveVisit } from "@/lib/visits/actions";
-import { todayInServiceZone } from "@/lib/visits/validation";
 
 interface VisitRecordDialogProps {
   placeId: string;
   /** 로그인한 사용자의 반려견. 비로그인·미등록이면 빈 배열이다. */
   dogs: { id: string; name: string }[];
+  /** 한국 기준 오늘(`YYYY-MM-DD`). 서버가 정한다 — 기기 시계가 틀려도 서버가 받는 날짜와 같다. */
+  today: string;
   className?: string;
 }
 
@@ -34,16 +35,16 @@ type ErrorCode = "AUTH_REQUIRED" | "NOT_FOUND" | "INVALID_INPUT" | "INVALID_DATE
  * `방문 기록 남기기` — 개인 외출 기록. 장소 정보가 맞았는지 **묻지 않는다**(설계서 §3-1).
  * 기록은 본인만 본다. 반려견이 없어도 날짜만으로 저장한다(E3).
  */
-export default function VisitRecordDialog({ placeId, dogs, className }: VisitRecordDialogProps) {
+export default function VisitRecordDialog({ placeId, dogs, today, className }: VisitRecordDialogProps) {
   const t = useTranslations("places.detail.visit");
   const { status } = useSession();
   const redirectToLogin = useLoginRedirect();
   const dateId = useId();
-  const today = todayInServiceZone(new Date());
 
   const [open, setOpen] = useState(false);
   // 한 마리뿐이면 그 반려견과 간 것으로 먼저 골라 둔다. 여러 마리면 사용자가 고른다.
-  const [selectedDogIds, setSelectedDogIds] = useState<string[]>(dogs.length === 1 ? [dogs[0].id] : []);
+  const initialDogIds = dogs.length === 1 ? [dogs[0].id] : [];
+  const [selectedDogIds, setSelectedDogIds] = useState<string[]>(initialDogIds);
   const [visitedOn, setVisitedOn] = useState(today);
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -53,6 +54,9 @@ export default function VisitRecordDialog({ placeId, dogs, className }: VisitRec
       redirectToLogin();
       return;
     }
+    // 열 때마다 처음 상태로 — 지난번 날짜가 남아 있으면 그날 기록의 반려견을 모르고 덮어쓴다.
+    setVisitedOn(today);
+    setSelectedDogIds(initialDogIds);
     setErrorCode(null);
     setOpen(true);
   }

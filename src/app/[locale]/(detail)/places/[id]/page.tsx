@@ -37,6 +37,7 @@ import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { matchDogsToPlace } from "@/lib/dogs/matching";
 import { getDefaultDog, getUserDogs, getUserDogsByIds } from "@/lib/dogs/queries";
+import { todayInServiceZone } from "@/lib/visits/validation";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { formatDistance, haversineDistance } from "@/lib/geo/distance";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
@@ -174,6 +175,8 @@ export default async function PlaceDetailPage({
   const visitDogs = user
     ? (await getUserDogs(user.id)).map((dog) => ({ id: dog.id, name: dog.name }))
     : [];
+  // 방문 날짜의 기본값·상한. 서버가 받는 "오늘"과 같게 서버에서 정한다.
+  const visitToday = todayInServiceZone(new Date());
 
   const dogMatch = matchDogsToPlace(selectedDogs, {
     indoor: place.condition?.indoor ?? null,
@@ -470,7 +473,7 @@ export default async function PlaceDetailPage({
               {/* 모바일(시안): 칩은 배너 바로 아래. 데스크톱은 행동 카드 안에 있다. */}
               <ConditionChips place={judgmentInput} size="md" className="mt-4 lg:hidden" />
               {/* 주 버튼 `방문 기록 남기기` — 모바일은 판정 바로 아래, 데스크톱은 행동 카드 안. */}
-              <VisitRecordDialog placeId={place.id} dogs={visitDogs} className="mt-4 w-full lg:hidden" />
+              <VisitRecordDialog placeId={place.id} dogs={visitDogs} today={visitToday} className="mt-4 w-full lg:hidden" />
 
               {/*
                 방문 전 확인할 것 2×2. 아래 전체 표와 **같은 함수·같은 문구**를 쓰므로
@@ -582,7 +585,7 @@ export default async function PlaceDetailPage({
                     </a>
                   )}
                 </div>
-                <VisitRecordDialog placeId={place.id} dogs={visitDogs} className="mt-2 hidden w-full lg:flex" />
+                <VisitRecordDialog placeId={place.id} dogs={visitDogs} today={visitToday} className="mt-2 hidden w-full lg:flex" />
               </div>
               <AsideBlock title={t("hours.title")}>
                 {place.hours ? (

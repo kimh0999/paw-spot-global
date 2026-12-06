@@ -5,6 +5,7 @@ const { db, tx } = vi.hoisted(() => {
   const tx = {
     placeVisit: { upsert: vi.fn() },
     placeVisitDog: { deleteMany: vi.fn(), createMany: vi.fn() },
+    $executeRaw: vi.fn(),
   };
   const db = {
     place: { findFirst: vi.fn() },
@@ -54,7 +55,9 @@ describe("saveVisit", () => {
     db.place.findFirst.mockResolvedValue(null);
     expect(await saveVisit(input)).toEqual({ status: "error", code: "NOT_FOUND" });
     expect(db.place.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "place_1", visibility: "VISIBLE" } }),
+      expect.objectContaining({
+        where: { id: "place_1", visibility: "VISIBLE", verifications: { some: {} } },
+      }),
     );
   });
 
@@ -82,6 +85,15 @@ describe("saveVisit", () => {
       }),
     );
     expect(tx.placeVisitDog.deleteMany).toHaveBeenCalledWith({ where: { visitId: "visit_1" } });
+  });
+
+  it("같은 사용자·장소 잠금을 걸고 나서 저장한다 — 겹친 요청이 충돌로 실패하지 않게", async () => {
+    await saveVisit(input);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$executeRaw.mock.calls[0][1]).toBe("place-visit:user_1:place_1");
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.placeVisit.upsert.mock.invocationCallOrder[0],
+    );
   });
 
   it("반려견 없이도 저장한다 (E3)", async () => {

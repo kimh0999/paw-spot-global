@@ -10,6 +10,7 @@ import { AdminAuthorizationError, requireAdminAction } from "@/lib/auth/require-
 import { SUPPORTED_LOCALES } from "@/lib/constants";
 import { CORRECTION_COOLDOWN_MS, parseCorrectionInput } from "@/lib/corrections/validation";
 import { prisma } from "@/lib/db/prisma";
+import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 
 export type SubmitCorrectionResult =
   | { status: "sent" }
@@ -49,7 +50,7 @@ export async function submitCorrection(raw: unknown): Promise<SubmitCorrectionRe
   const { placeId, ...values } = parsed.data;
 
   const place = await prisma.place.findFirst({
-    where: { id: placeId, visibility: "VISIBLE" },
+    where: { id: placeId, ...PUBLIC_PLACE_WHERE },
     select: { id: true },
   });
   if (!place) return { status: "error", code: "NOT_FOUND" };

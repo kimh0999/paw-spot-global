@@ -5,6 +5,7 @@ import {
   requireUserAction,
 } from "@/lib/auth/current-user";
 import { prisma } from "@/lib/db/prisma";
+import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 import { parseVisitInput, toDateColumn } from "@/lib/visits/validation";
 
 export type SaveVisitResult =
@@ -16,7 +17,9 @@ export type SaveVisitResult =
  *
  * - 같은 사용자·장소·날짜는 한 행이다. 다시 저장하면 함께 간 반려견만 바꾼다.
  * - 반려견은 **이 사용자의 것만** 연결한다. 남의 반려견·지워진 id는 조용히 빠진다.
- * - 공개(`VISIBLE`) 장소에만 남긴다. 상세 화면이 공개 장소만 보이기 때문이다.
+ * - 공개 장소(`PUBLIC_PLACE_WHERE` — 목록·상세와 같은 조건)에만 남긴다.
+ * - 같은 사용자·장소의 저장은 잠금으로 한 줄로 세운다. 더블클릭·탭 두 개로 요청이 겹쳐도
+ *   유니크 충돌로 "저장 실패"가 뜨지 않는다.
  */
 export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
   let user;
@@ -32,7 +35,7 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
   const { placeId, visitedOn, dogIds } = parsed.data;
 
   const place = await prisma.place.findFirst({
-    where: { id: placeId, visibility: "VISIBLE" },
+    where: { id: placeId, ...PUBLIC_PLACE_WHERE },
     select: { id: true },
   });
   if (!place) return { status: "error", code: "NOT_FOUND" };
@@ -46,6 +49,7 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
         });
 
   await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-visit:${user.id}:${placeId}`}))`;
     const visit = await tx.placeVisit.upsert({
       where: {
         userId_placeId_visitedOn: { userId: user.id, placeId, visitedOn: toDateColumn(visitedOn) },
