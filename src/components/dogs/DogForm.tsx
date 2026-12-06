@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { startTransition, useActionState, useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
 import BreedCombobox from "@/components/dogs/BreedCombobox";
+import DogDateFields from "@/components/dogs/DogDateFields";
 import { DOG_SIZES, type DogSize } from "@/lib/constants";
 import { BREED_CODE_OTHER } from "@/lib/dogs/breeds";
 import { createDog, updateDog } from "@/lib/dogs/actions";
@@ -25,17 +25,18 @@ const inputClass =
   "h-11 w-full rounded-lg border bg-surface px-3 text-sm text-content outline-none focus:border-primary focus:ring-2 focus:ring-ring";
 
 function SubmitBar({
+  pending,
   submitLabel,
   savingLabel,
   cancelLabel,
   onCancel,
 }: {
+  pending: boolean;
   submitLabel: string;
   savingLabel: string;
   cancelLabel: string;
   onCancel: () => void;
 }) {
-  const { pending } = useFormStatus();
 
   return (
     <div className="sticky bottom-0 -mx-4 mt-6 flex gap-2 border-t border-border bg-surface px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
@@ -60,7 +61,7 @@ function SubmitBar({
 
 export default function DogForm({ mode, dog, onResult, onCancel }: DogFormProps) {
   const t = useTranslations("dogs.form");
-  const [state, formAction] = useActionState(
+  const [state, formAction, pending] = useActionState(
     mode === "create" ? createDog : updateDog,
     initialDogFormState,
   );
@@ -87,6 +88,14 @@ export default function DogForm({ mode, dog, onResult, onCancel }: DogFormProps)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
+  // `<form action>`을 쓰면 React 19가 액션 뒤에 폼을 초기화해, 검증 오류 때 입력한 값이 사라진다.
+  // 직접 액션을 불러 입력을 남긴다. 성공하면 부모가 대화상자를 닫는다.
+  function submitDogForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
   const sizeLabels: Record<DogSize, string> = {
     SMALL: t("sizeOptions.small"),
     MEDIUM: t("sizeOptions.medium"),
@@ -94,7 +103,7 @@ export default function DogForm({ mode, dog, onResult, onCancel }: DogFormProps)
   };
 
   return (
-    <form action={formAction} className="flex min-h-0 flex-1 flex-col">
+    <form onSubmit={submitDogForm} className="flex min-h-0 flex-1 flex-col">
       {mode === "edit" && dog && <input type="hidden" name="dogId" value={dog.id} />}
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
@@ -193,6 +202,14 @@ export default function DogForm({ mode, dog, onResult, onCancel }: DogFormProps)
           </div>
         )}
 
+        <DogDateFields
+          birthDate={dog?.birthDate ?? null}
+          adoptedAt={dog?.adoptedAt ?? null}
+          fieldErrors={fieldErrors}
+          labelClassName={fieldLabelClass}
+          inputClassName={inputClass}
+        />
+
         {formError && (
           <p
             role="alert"
@@ -204,6 +221,7 @@ export default function DogForm({ mode, dog, onResult, onCancel }: DogFormProps)
       </div>
 
       <SubmitBar
+        pending={pending}
         submitLabel={mode === "create" ? t("submitCreate") : t("submitUpdate")}
         savingLabel={t("saving")}
         cancelLabel={t("cancel")}

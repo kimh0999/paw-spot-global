@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dogInputSchema } from "@/lib/validation/dog";
 
@@ -67,5 +67,47 @@ describe("dogInputSchema", () => {
 
   it("크기는 등록된 값만 받는다", () => {
     expect(dogInputSchema.safeParse({ ...base, size: "HUGE" }).success).toBe(false);
+  });
+});
+
+describe("dogInputSchema — 생일·입양일 (E7)", () => {
+  // 2026-12-06 23:30 UTC = 한국 2026-12-07 08:30
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T23:30:00.000Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  function issuesOf(input: Record<string, unknown>) {
+    const parsed = dogInputSchema.safeParse({ ...base, ...input });
+    return parsed.success ? [] : parsed.error.issues.map((i) => `${String(i.path[0])}:${i.message}`);
+  }
+
+  it("둘 다 비우면 null로 저장한다", () => {
+    const parsed = dogInputSchema.safeParse({ ...base, birthDate: "", adoptedAt: null });
+    expect(parsed.success && [parsed.data.birthDate, parsed.data.adoptedAt]).toEqual([null, null]);
+  });
+
+  it("한국 기준 오늘과 1990-01-01까지 받는다", () => {
+    expect(issuesOf({ birthDate: "1990-01-01", adoptedAt: "2026-12-07" })).toEqual([]);
+  });
+
+  it("미래·없는 날짜·너무 이른 날짜·형식 오류는 거부한다", () => {
+    for (const value of ["2026-12-08", "2026-02-30", "1989-12-31", "2026/12/01"]) {
+      expect(issuesOf({ birthDate: value })).toEqual(["birthDate:invalid_date"]);
+    }
+  });
+
+  it("입양일이 생일보다 빠르면 adoptedAt에 순서 오류", () => {
+    expect(issuesOf({ birthDate: "2025-05-01", adoptedAt: "2025-04-30" })).toEqual([
+      "adoptedAt:dates_order",
+    ]);
+    expect(issuesOf({ birthDate: "2025-05-01", adoptedAt: "2025-05-01" })).toEqual([]);
+  });
+
+  it("잘못된 생일 때문에 멀쩡한 입양일에 순서 오류를 붙이지 않는다", () => {
+    expect(issuesOf({ birthDate: "2027-01-01", adoptedAt: "2026-06-01" })).toEqual([
+      "birthDate:invalid_date",
+    ]);
   });
 });

@@ -1,6 +1,9 @@
 /** 한 사용자가 등록할 수 있는 반려견 수. Server Action에서도 같은 값으로 막는다. */
 export const MAX_DOGS_PER_USER = 10;
 
+/** 생일·입양일로 받는 가장 이른 날짜(E7). 이보다 이르면 입력 실수로 본다. */
+export const EARLIEST_DOG_DATE = "1990-01-01";
+
 /**
  * 장소 목록에서 조건이 맞지 않는 장소를 감추는 "맞춤 필터"를 켤지 여부.
  *

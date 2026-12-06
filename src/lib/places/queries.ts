@@ -126,7 +126,7 @@ function toNumberOrNull(v: unknown): number | null {
 }
 
 /** 출처 판정에 필요한 최소 컬럼. 목록·상세·관리자가 같은 묶음을 읽는다(D-22). */
-const imageAttributionSelect = {
+export const imageAttributionSelect = {
   imageUrl: true,
   provider: true,
   copyrightHolder: true,
@@ -184,6 +184,16 @@ export const PUBLIC_PLACE_WHERE = {
   visibility: "VISIBLE",
   verifications: { some: {} },
 } as const satisfies Prisma.PlaceWhereInput;
+
+/**
+ * 이미 읽은 행에 `PUBLIC_PLACE_WHERE`와 같은 규칙을 적용한다. 관계 조건을 쓸 수 없는 조회
+ * (`findUnique`, 다른 모델에서 따라온 장소)가 조건을 따로 적지 않도록 여기 한 곳에 둔다.
+ */
+export function isPublicPlace(
+  place: { visibility: string; verifications: readonly unknown[] } | null | undefined,
+): boolean {
+  return place != null && place.visibility === "VISIBLE" && place.verifications.length > 0;
+}
 
 /**
  * sitemap에 실을 장소.
@@ -389,12 +399,7 @@ export async function getPlaceById(id: string): Promise<PlaceDetail | null> {
   });
 
   // `findUnique`는 관계 조건을 받지 못하므로, 이미 조회한 검증 이력으로 같은 규칙을 적용한다.
-  const isPublic =
-    place != null &&
-    place.visibility === "VISIBLE" &&
-    place.verifications.length > 0;
-
-  if (!isPublic) return null;
+  if (!place || !isPublicPlace(place)) return null;
 
   const descriptionParking = await readDescriptionParking(place.id);
 

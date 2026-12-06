@@ -6,10 +6,11 @@ import {
   UserAuthorizationError,
   requireUserAction,
 } from "@/lib/auth/current-user";
+import { toDateColumn } from "@/lib/dates/service-day";
 import { prisma } from "@/lib/db/prisma";
 import { MAX_DOGS_PER_USER } from "@/lib/dogs/constants";
 import { SUPPORTED_LOCALES } from "@/lib/constants";
-import { dogInputSchema } from "@/lib/validation/dog";
+import { dogInputSchema, type DogInput } from "@/lib/validation/dog";
 // 상태 타입과 초기값은 별도 모듈에 둔다. "use server" 파일은 async 함수만 export할 수 있다.
 import type { DogActionErrorCode, DogFormState } from "@/lib/dogs/form-state";
 
@@ -33,7 +34,18 @@ function parseDogForm(formData: FormData) {
     size: formData.get("size"),
     breedCode: formData.get("breedCode"),
     breedCustom: formData.get("breedCustom"),
+    birthDate: formData.get("birthDate"),
+    adoptedAt: formData.get("adoptedAt"),
   });
+}
+
+/** 검증한 입력 → Dog 열. 날짜는 `@db.Date`로 옮긴다. */
+function toDogData(input: DogInput) {
+  return {
+    ...input,
+    birthDate: input.birthDate ? toDateColumn(input.birthDate) : null,
+    adoptedAt: input.adoptedAt ? toDateColumn(input.adoptedAt) : null,
+  };
 }
 
 function toFieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
@@ -70,7 +82,7 @@ export async function createDog(
     return error("DOG_LIMIT_REACHED");
   }
 
-  await prisma.dog.create({ data: { ...parsed.data, userId: user.id } });
+  await prisma.dog.create({ data: { ...toDogData(parsed.data), userId: user.id } });
   revalidateDogViews();
 
   return { status: "success", action: "created", dogName: parsed.data.name };
@@ -101,7 +113,7 @@ export async function updateDog(
   // 소유자 조건을 where에 함께 건다. 남의 반려견과 없는 id는 같은 결과로 끝난다.
   const { count } = await prisma.dog.updateMany({
     where: { id: dogId, userId: user.id },
-    data: parsed.data,
+    data: toDogData(parsed.data),
   });
   if (count === 0) return error("NOT_FOUND");
 
