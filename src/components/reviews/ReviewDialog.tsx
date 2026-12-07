@@ -143,8 +143,14 @@ export default function ReviewDialog({
     });
   }
 
+  // 저장 중에는 닫지 않는다 — 닫고 다시 연 새 창을 이전 저장이 닫아 버리지 않게.
+  function changeOpen(next: boolean) {
+    if (!next && isPending) return;
+    onOpenChange(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t(isEditing ? "form.editTitle" : "form.title")}</DialogTitle>

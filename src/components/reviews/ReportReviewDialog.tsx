@@ -61,8 +61,14 @@ export default function ReportReviewDialog({ visitId, open, onOpenChange, onClos
     });
   }
 
+  // 보내는 중에는 닫지 않는다 — 닫고 다시 연 새 창을 이전 신고이 닫아 버리지 않게.
+  function changeOpen(next: boolean) {
+    if (!next && isPending) return;
+    onOpenChange(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="sm:max-w-sm" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>

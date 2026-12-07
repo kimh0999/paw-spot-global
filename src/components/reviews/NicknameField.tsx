@@ -18,7 +18,8 @@ export default function NicknameField({ current, value, onChange }: NicknameFiel
   const t = useTranslations("places.detail.reviews.form");
   const inputId = useId();
   const hintId = useId();
-  const [isEditing, setIsEditing] = useState(current === null);
+  // 공개를 껐다 켜서 다시 마운트돼도 적어 둔 새 닉네임이 가려지지 않게.
+  const [isEditing, setIsEditing] = useState(current === null || value !== "");
 
   if (!isEditing && current !== null) {
     return (

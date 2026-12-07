@@ -27,6 +27,10 @@ export type SaveReviewResult =
 
 export type ClearReviewResult = { status: "cleared" } | { status: "error"; code: "AUTH_REQUIRED" | "NOT_FOUND" };
 
+export type UnpublishReviewResult =
+  | { status: "unpublished" }
+  | { status: "error"; code: "AUTH_REQUIRED" | "NOT_FOUND" };
+
 export type ReportReviewResult =
   | { status: "reported" }
   | {
@@ -40,6 +44,14 @@ export type ModerateReviewResult =
 
 function isUniqueViolation(caught: unknown): boolean {
   return caught instanceof Prisma.PrismaClientKnownRequestError && caught.code === "P2002";
+}
+
+/** 트랜잭션 안의 닉네임 중복 — 던져서 후기 변경까지 함께 되돌린다. */
+class NicknameTakenError extends Error {}
+
+/** 한 후기의 신고·숨기기·지우기가 한 줄로 서게 하는 잠금. */
+async function lockReview(tx: Prisma.TransactionClient, visitId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`review:${visitId}`}))`;
 }
 
 function revalidateReviewViews() {
@@ -79,7 +91,7 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
   if (!parsed.ok) return { status: "error", code: parsed.code };
   const input = parsed.data;
 
-  // 1) 대상 확인 — 닉네임을 저장하기 전에, 없는 장소·남의 기록이면 아무것도 바꾸지 않는다.
+  // 1) 대상 확인 — 없는 장소·남의 기록이면 아무것도 바꾸지 않는다.
   let placeId: string;
   let ownedDogIds: string[] = [];
   if (input.target === "new") {
@@ -105,60 +117,71 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
     placeId = visit.placeId;
   }
 
-  // 2) 닉네임 — 공개할 때만 필요하다. 비공개 메모에는 묻지 않는다.
+  // 2) 닉네임 — 공개할 때만 필요하다. 비공개 메모에는 묻지 않는다. 저장은 3)에서 후기와 함께.
+  let newNickname: string | null = null;
   if (input.publish) {
     const typed = input.nickname?.trim();
     if (typed) {
       const nickname = parseNickname(typed);
       if (!nickname.ok) return { status: "error", code: nickname.code };
-      try {
-        await prisma.user.update({ where: { id: userId }, data: { nickname: nickname.nickname } });
-      } catch (caught) {
-        if (isUniqueViolation(caught)) return { status: "error", code: "NICKNAME_TAKEN" };
-        throw caught;
-      }
+      newNickname = nickname.nickname;
     } else {
       const user = await prisma.user.findUnique({ where: { id: userId }, select: { nickname: true } });
       if (!user?.nickname) return { status: "error", code: "NICKNAME_REQUIRED" };
     }
   }
 
-  // 3) 기록과 후기 — 같은 사용자·장소의 남기기·고치기와 한 줄로 선다.
-  const saved = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-visit:${userId}:${placeId}`}))`;
+  // 3) 기록·후기·닉네임 — 같은 사용자·장소의 남기기·고치기와 한 줄로 선다. 하나라도 실패하면 모두 되돌린다.
+  let saved: boolean;
+  try {
+    saved = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-visit:${userId}:${placeId}`}))`;
 
-    let visitId: string;
-    if (input.target === "new") {
-      const visitedOn = toDateColumn(input.visitedOn);
-      const visit = await tx.placeVisit.upsert({
-        where: { userId_placeId_visitedOn: { userId, placeId, visitedOn } },
-        create: { userId, placeId, visitedOn },
-        update: {},
-        select: { id: true },
-      });
-      visitId = visit.id;
-      await tx.placeVisitDog.deleteMany({ where: { visitId } });
-      if (ownedDogIds.length > 0) {
-        await tx.placeVisitDog.createMany({ data: ownedDogIds.map((dogId) => ({ visitId, dogId })) });
+      let visitId: string;
+      if (input.target === "new") {
+        const visitedOn = toDateColumn(input.visitedOn);
+        const visit = await tx.placeVisit.upsert({
+          where: { userId_placeId_visitedOn: { userId, placeId, visitedOn } },
+          create: { userId, placeId, visitedOn },
+          update: {},
+          select: { id: true },
+        });
+        visitId = visit.id;
+        await tx.placeVisitDog.deleteMany({ where: { visitId } });
+        if (ownedDogIds.length > 0) {
+          await tx.placeVisitDog.createMany({ data: ownedDogIds.map((dogId) => ({ visitId, dogId })) });
+        }
+      } else {
+        visitId = input.visitId;
       }
-    } else {
-      visitId = input.visitId;
-    }
 
-    // 잠금을 기다리는 사이 지워졌을 수 있다.
-    const current = await tx.placeVisit.findFirst({
-      where: { id: visitId, userId },
-      select: { reviewPublishedAt: true },
-    });
-    if (!current) return false;
+      // 잠금을 기다리는 사이 지워졌을 수 있다.
+      const current = await tx.placeVisit.findFirst({
+        where: { id: visitId, userId },
+        select: { reviewPublishedAt: true },
+      });
+      if (!current) return false;
 
-    const publishedAt = input.publish ? (current.reviewPublishedAt ?? new Date()) : null;
-    const { count } = await tx.placeVisit.updateMany({
-      where: { id: visitId, userId },
-      data: { reviewNote: input.note, reviewTags: input.tags, reviewPublishedAt: publishedAt },
+      if (newNickname !== null) {
+        try {
+          await tx.user.update({ where: { id: userId }, data: { nickname: newNickname } });
+        } catch (caught) {
+          if (isUniqueViolation(caught)) throw new NicknameTakenError();
+          throw caught;
+        }
+      }
+
+      const publishedAt = input.publish ? (current.reviewPublishedAt ?? new Date()) : null;
+      const { count } = await tx.placeVisit.updateMany({
+        where: { id: visitId, userId },
+        data: { reviewNote: input.note, reviewTags: input.tags, reviewPublishedAt: publishedAt },
+      });
+      return count > 0;
     });
-    return count > 0;
-  });
+  } catch (caught) {
+    if (caught instanceof NicknameTakenError) return { status: "error", code: "NICKNAME_TAKEN" };
+    throw caught;
+  }
   if (!saved) return { status: "error", code: "NOT_FOUND" };
 
   revalidateReviewViews();
@@ -174,6 +197,7 @@ export async function clearReview(visitId: unknown): Promise<ClearReviewResult> 
   if (typeof visitId !== "string" || visitId.trim() === "") return { status: "error", code: "NOT_FOUND" };
 
   const cleared = await prisma.$transaction(async (tx) => {
+    await lockReview(tx, visitId);
     const { count } = await tx.placeVisit.updateMany({
       where: { id: visitId, userId },
       data: { reviewNote: null, reviewTags: [], reviewPublishedAt: null },
@@ -192,6 +216,22 @@ export async function clearReview(visitId: unknown): Promise<ClearReviewResult> 
   return { status: "cleared" };
 }
 
+/** 나만 보기로 돌린다 — 공개 시각만 지운다. 글·태그는 DB에 있는 그대로 둔다(다른 탭에서 고친 내용을 덮지 않게). */
+export async function unpublishReview(visitId: unknown): Promise<UnpublishReviewResult> {
+  const userId = await currentUserId();
+  if (!userId) return { status: "error", code: "AUTH_REQUIRED" };
+  if (!isVisitId(visitId)) return { status: "error", code: "NOT_FOUND" };
+
+  const { count } = await prisma.placeVisit.updateMany({
+    where: { id: visitId, userId },
+    data: { reviewPublishedAt: null },
+  });
+  if (count === 0) return { status: "error", code: "NOT_FOUND" };
+
+  revalidateReviewViews();
+  return { status: "unpublished" };
+}
+
 /** 이웃 후기 신고. 신고만으로 숨기지 않는다 — 관리자가 판단한다(F7). */
 export async function reportReview(raw: unknown): Promise<ReportReviewResult> {
   const userId = await currentUserId();
@@ -201,19 +241,25 @@ export async function reportReview(raw: unknown): Promise<ReportReviewResult> {
   if (!parsed.ok) return { status: "error", code: parsed.code };
   const { visitId, reason } = parsed.data;
 
-  const review = await prisma.placeVisit.findFirst({
-    where: { id: visitId, ...PUBLIC_REVIEW_WHERE },
-    select: { userId: true },
-  });
-  if (!review) return { status: "error", code: "NOT_FOUND" };
-  if (review.userId === userId) return { status: "error", code: "OWN_REVIEW" };
-
+  // 숨기기·지우기와 같은 잠금 — 숨기며 신고를 닫는 사이 새 신고가 끼어 대기열에 남지 않게.
+  let refused: "NOT_FOUND" | "OWN_REVIEW" | null;
   try {
-    await prisma.reviewReport.create({ data: { visitId, reporterId: userId, reason } });
+    refused = await prisma.$transaction(async (tx) => {
+      await lockReview(tx, visitId);
+      const review = await tx.placeVisit.findFirst({
+        where: { id: visitId, ...PUBLIC_REVIEW_WHERE },
+        select: { userId: true },
+      });
+      if (!review) return "NOT_FOUND";
+      if (review.userId === userId) return "OWN_REVIEW";
+      await tx.reviewReport.create({ data: { visitId, reporterId: userId, reason } });
+      return null;
+    });
   } catch (caught) {
     if (isUniqueViolation(caught)) return { status: "error", code: "ALREADY_REPORTED" };
     throw caught;
   }
+  if (refused) return { status: "error", code: refused };
 
   revalidateAdminReviews();
   return { status: "reported" };
@@ -241,6 +287,7 @@ export async function hideReview(visitId: unknown): Promise<ModerateReviewResult
 
   const now = new Date();
   const hidden = await prisma.$transaction(async (tx) => {
+    await lockReview(tx, visitId);
     const { count } = await tx.placeVisit.updateMany({
       where: { id: visitId, reviewHiddenAt: null },
       data: { reviewHiddenAt: now },

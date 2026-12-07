@@ -10,7 +10,7 @@ import { useLoginRedirect } from "@/components/places/hooks/useLoginRedirect";
 import ReportReviewDialog from "@/components/reviews/ReportReviewDialog";
 import ReviewDialog from "@/components/reviews/ReviewDialog";
 import type { ReviewViewer } from "@/components/reviews/types";
-import { clearReview, saveReview } from "@/lib/reviews/actions";
+import { clearReview, unpublishReview } from "@/lib/reviews/actions";
 import type { PublicReview } from "@/lib/reviews/queries";
 
 interface ReviewItemMenuProps {
@@ -66,17 +66,7 @@ export default function ReviewItemMenu({ review, placeId, placeName, viewer }: R
   }
 
   function makePrivate() {
-    runMine(
-      () =>
-        saveReview({
-          target: "visit",
-          visitId: review.id,
-          tags: review.tags,
-          note: review.note ?? "",
-          publish: false,
-        }),
-      "form.madePrivate",
-    );
+    runMine(() => unpublishReview(review.id), "form.madePrivate");
   }
 
   function deleteReview() {

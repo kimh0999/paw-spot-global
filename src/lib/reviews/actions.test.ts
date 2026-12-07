@@ -6,15 +6,16 @@ const { db, tx } = vi.hoisted(() => {
   const tx = {
     placeVisit: { upsert: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
     placeVisitDog: { deleteMany: vi.fn(), createMany: vi.fn() },
-    reviewReport: { updateMany: vi.fn() },
+    user: { update: vi.fn() },
+    reviewReport: { create: vi.fn(), updateMany: vi.fn() },
     $executeRaw: vi.fn(),
   };
   const db = {
     place: { findFirst: vi.fn() },
     dog: { findMany: vi.fn() },
-    user: { update: vi.fn(), findUnique: vi.fn() },
+    user: { findUnique: vi.fn() },
     placeVisit: { findFirst: vi.fn(), updateMany: vi.fn() },
-    reviewReport: { create: vi.fn(), updateMany: vi.fn() },
+    reviewReport: { updateMany: vi.fn() },
     placeCondition: { update: vi.fn(), updateMany: vi.fn() },
     placeCorrection: { create: vi.fn(), updateMany: vi.fn() },
     verification: { create: vi.fn(), updateMany: vi.fn() },
@@ -56,6 +57,7 @@ import {
   reportReview,
   saveReview,
   unhideReview,
+  unpublishReview,
 } from "@/lib/reviews/actions";
 
 const requireUserActionMock = vi.mocked(requireUserAction);
@@ -141,13 +143,14 @@ describe("saveReview", () => {
   it("남의 기록·없는 기록은 NOT_FOUND이고 닉네임도 바꾸지 않는다", async () => {
     db.placeVisit.findFirst.mockResolvedValue(null);
     expect(await saveReview({ ...onVisit, nickname: "새이름" })).toEqual({ status: "error", code: "NOT_FOUND" });
-    expect(db.user.update).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("잠금을 기다리는 사이 기록이 지워지면 NOT_FOUND", async () => {
+  it("잠금을 기다리는 사이 기록이 지워지면 NOT_FOUND이고 닉네임도 바꾸지 않는다", async () => {
     tx.placeVisit.findFirst.mockResolvedValue(null);
-    expect(await saveReview(onVisit)).toEqual({ status: "error", code: "NOT_FOUND" });
+    expect(await saveReview({ ...onVisit, nickname: "새이름" })).toEqual({ status: "error", code: "NOT_FOUND" });
+    expect(tx.user.update).not.toHaveBeenCalled();
     expect(tx.placeVisit.updateMany).not.toHaveBeenCalled();
   });
 
@@ -179,21 +182,21 @@ describe("saveReview", () => {
       expect(db.$transaction).not.toHaveBeenCalled();
     });
 
-    it("이번에 적은 닉네임을 검증해 저장한다", async () => {
+    it("이번에 적은 닉네임을 검증해 후기와 같은 트랜잭션에서 저장한다", async () => {
       expect(await saveReview({ ...onVisit, nickname: " 보리아빠 " })).toEqual({ status: "saved", published: true });
-      expect(db.user.update).toHaveBeenCalledWith({ where: { id: "user_1" }, data: { nickname: "보리아빠" } });
+      expect(tx.user.update).toHaveBeenCalledWith({ where: { id: "user_1" }, data: { nickname: "보리아빠" } });
     });
 
     it("모양이 틀리거나 사칭이면 저장하지 않는다", async () => {
       expect(await saveReview({ ...onVisit, nickname: "보" })).toEqual({ status: "error", code: "NICKNAME_INVALID" });
       expect(await saveReview({ ...onVisit, nickname: "Admin" })).toEqual({ status: "error", code: "NICKNAME_RESERVED" });
-      expect(db.user.update).not.toHaveBeenCalled();
+      expect(tx.user.update).not.toHaveBeenCalled();
     });
 
-    it("이미 쓰는 닉네임이면 NICKNAME_TAKEN", async () => {
-      db.user.update.mockRejectedValue(uniqueViolation());
+    it("이미 쓰는 닉네임이면 NICKNAME_TAKEN — 트랜잭션을 던져 후기 변경도 되돌린다", async () => {
+      tx.user.update.mockRejectedValue(uniqueViolation());
       expect(await saveReview({ ...onVisit, nickname: "콩이네" })).toEqual({ status: "error", code: "NICKNAME_TAKEN" });
-      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(tx.placeVisit.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -207,8 +210,9 @@ describe("saveReview", () => {
 });
 
 describe("clearReview", () => {
-  it("본인 기록의 후기 열만 비우고 남은 신고를 닫는다", async () => {
+  it("본인 기록의 후기 열만 비우고 남은 신고를 닫는다 — 신고와 같은 잠금", async () => {
     expect(await clearReview("visit_1")).toEqual({ status: "cleared" });
+    expect(tx.$executeRaw.mock.calls[0].slice(1)).toEqual(["review:visit_1"]);
     expect(tx.placeVisit.updateMany).toHaveBeenCalledWith({
       where: { id: "visit_1", userId: "user_1" },
       data: { reviewNote: null, reviewTags: [], reviewPublishedAt: null },
@@ -226,31 +230,51 @@ describe("clearReview", () => {
   });
 });
 
-describe("reportReview", () => {
-  beforeEach(() => {
-    db.placeVisit.findFirst.mockResolvedValue({ userId: "user_2" });
+describe("unpublishReview", () => {
+  it("공개 시각만 지운다 — 글·태그는 DB 그대로", async () => {
+    db.placeVisit.updateMany.mockResolvedValue({ count: 1 });
+    expect(await unpublishReview("visit_1")).toEqual({ status: "unpublished" });
+    expect(db.placeVisit.updateMany).toHaveBeenCalledWith({
+      where: { id: "visit_1", userId: "user_1" },
+      data: { reviewPublishedAt: null },
+    });
   });
 
-  it("공개 중인 남의 후기만 신고한다", async () => {
+  it("남의 기록·비로그인", async () => {
+    db.placeVisit.updateMany.mockResolvedValue({ count: 0 });
+    expect(await unpublishReview("visit_x")).toEqual({ status: "error", code: "NOT_FOUND" });
+    requireUserActionMock.mockRejectedValue(new UserAuthorizationError("AUTH_REQUIRED"));
+    expect(await unpublishReview("visit_1")).toEqual({ status: "error", code: "AUTH_REQUIRED" });
+  });
+});
+
+describe("reportReview", () => {
+  beforeEach(() => {
+    tx.placeVisit.findFirst.mockResolvedValue({ userId: "user_2" });
+  });
+
+  it("공개 중인 남의 후기만 신고한다 — 숨기기·지우기와 같은 잠금 안에서", async () => {
     expect(await reportReview({ visitId: "visit_1", reason: "SPAM" })).toEqual({ status: "reported" });
-    expect(db.placeVisit.findFirst).toHaveBeenCalledWith({
+    expect(tx.$executeRaw.mock.calls[0].slice(1)).toEqual(["review:visit_1"]);
+    expect(tx.placeVisit.findFirst).toHaveBeenCalledWith({
       where: expect.objectContaining({ id: "visit_1", reviewPublishedAt: { not: null }, reviewHiddenAt: null }),
       select: { userId: true },
     });
-    expect(db.reviewReport.create).toHaveBeenCalledWith({
+    expect(tx.reviewReport.create).toHaveBeenCalledWith({
       data: { visitId: "visit_1", reporterId: "user_1", reason: "SPAM" },
     });
     // 신고만으로 숨기지 않는다.
     expect(db.placeVisit.updateMany).not.toHaveBeenCalled();
+    expect(tx.placeVisit.updateMany).not.toHaveBeenCalled();
   });
 
   it("내 후기·없는 후기·모르는 사유·두 번째 신고", async () => {
-    db.placeVisit.findFirst.mockResolvedValueOnce({ userId: "user_1" });
+    tx.placeVisit.findFirst.mockResolvedValueOnce({ userId: "user_1" });
     expect(await reportReview({ visitId: "v", reason: "SPAM" })).toEqual({ status: "error", code: "OWN_REVIEW" });
-    db.placeVisit.findFirst.mockResolvedValueOnce(null);
+    tx.placeVisit.findFirst.mockResolvedValueOnce(null);
     expect(await reportReview({ visitId: "v", reason: "SPAM" })).toEqual({ status: "error", code: "NOT_FOUND" });
     expect(await reportReview({ visitId: "v", reason: "BORING" })).toEqual({ status: "error", code: "INVALID_INPUT" });
-    db.reviewReport.create.mockRejectedValueOnce(uniqueViolation());
+    tx.reviewReport.create.mockRejectedValueOnce(uniqueViolation());
     expect(await reportReview({ visitId: "v", reason: "ABUSE" })).toEqual({
       status: "error",
       code: "ALREADY_REPORTED",
@@ -269,8 +293,9 @@ describe("관리자 — 숨기기·다시 보이기·문제 없음", () => {
     expect(db.reviewReport.updateMany).not.toHaveBeenCalled();
   });
 
-  it("숨기면 숨김 시각을 남기고 남은 신고를 모두 닫는다", async () => {
+  it("숨기면 숨김 시각을 남기고 남은 신고를 모두 닫는다 — 신고와 같은 잠금", async () => {
     expect(await hideReview("visit_1")).toEqual({ status: "done" });
+    expect(tx.$executeRaw.mock.calls[0].slice(1)).toEqual(["review:visit_1"]);
     expect(tx.placeVisit.updateMany).toHaveBeenCalledWith({
       where: { id: "visit_1", reviewHiddenAt: null },
       data: { reviewHiddenAt: expect.any(Date) },

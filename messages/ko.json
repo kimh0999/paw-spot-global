@@ -1239,7 +1239,7 @@
       "working": "처리 중…",
       "hiddenDone": "후기를 숨겼어요.",
       "dismissDone": "신고를 닫았어요.",
-      "unhideDone": "후기를 다시 보이게 했어요.",
+      "unhideDone": "숨김을 풀었어요.",
       "errors": {
         "AUTH_REQUIRED": "로그인이 필요해요.",
         "FORBIDDEN": "관리자만 할 수 있어요.",

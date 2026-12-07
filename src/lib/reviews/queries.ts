@@ -41,7 +41,10 @@ function sortedSizes(sizes: DogSize[]): DogSize[] {
   return DOG_SIZE_ORDER.filter((size) => sizes.includes(size));
 }
 
-/** 장소 상세의 이웃 후기. 최근 방문 달부터. 로그인하지 않았으면 `viewerId`는 null. */
+/**
+ * 장소 상세의 이웃 후기. 방문 달 최근순, 같은 달이면 공개한 순서 최근순(설계서 §3-1).
+ * 날짜는 달까지만 보이므로 같은 달 안에서 방문 날 순서가 드러나지 않게 한다. 로그인하지 않았으면 `viewerId`는 null.
+ */
 export async function listPlaceReviews(placeId: string, viewerId: string | null): Promise<PublicReview[]> {
   const rows = await prisma.placeVisit.findMany({
     where: { placeId, ...PUBLIC_REVIEW_WHERE },
@@ -51,12 +54,17 @@ export async function listPlaceReviews(placeId: string, viewerId: string | null)
       id: true,
       userId: true,
       visitedOn: true,
+      reviewPublishedAt: true,
       reviewTags: true,
       reviewNote: true,
       user: { select: { nickname: true } },
       dogs: { select: { dog: { select: { size: true } } } },
     },
   });
+
+  const month = (row: (typeof rows)[number]) => fromDateColumn(row.visitedOn).slice(0, 7);
+  const publishedAt = (row: (typeof rows)[number]) => row.reviewPublishedAt?.getTime() ?? 0;
+  rows.sort((a, b) => month(b).localeCompare(month(a)) || publishedAt(b) - publishedAt(a));
 
   return rows.map((row) => ({
     id: row.id,
@@ -164,11 +172,18 @@ const OPEN_REPORT_WHERE = {
   reviewReports: { some: { resolvedAt: null } },
 } as const satisfies Prisma.PlaceVisitWhereInput;
 
-/** 처리하지 않은 신고가 있는 후기. 먼저 신고된 것부터. */
+/** 처리하지 않은 신고가 있는 후기. 먼저 신고된 것부터 — 한도를 넘어도 가장 오래된 신고가 빠지지 않게 DB에서 줄 세운다. */
 export async function listReportedReviews(): Promise<AdminReview[]> {
-  const rows = await prisma.placeVisit.findMany({
-    where: OPEN_REPORT_WHERE,
+  const oldest = await prisma.reviewReport.groupBy({
+    by: ["visitId"],
+    where: { resolvedAt: null },
+    _min: { createdAt: true },
+    orderBy: { _min: { createdAt: "asc" } },
     take: ADMIN_REVIEW_LIMIT,
+  });
+  if (oldest.length === 0) return [];
+  const rows = await prisma.placeVisit.findMany({
+    where: { id: { in: oldest.map((group) => group.visitId) }, ...OPEN_REPORT_WHERE },
     select: adminReviewSelect,
   });
   return rows

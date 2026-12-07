@@ -1239,7 +1239,7 @@
       "working": "Working…",
       "hiddenDone": "Review hidden.",
       "dismissDone": "Reports closed.",
-      "unhideDone": "Review is visible again.",
+      "unhideDone": "Hide removed.",
       "errors": {
         "AUTH_REQUIRED": "Please sign in.",
         "FORBIDDEN": "Admins only.",
