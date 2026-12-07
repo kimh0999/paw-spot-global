@@ -650,6 +650,99 @@
           "INVALID_INPUT": "Please check your input.",
           "FAILED": "Couldn't send. Please try again shortly."
         }
+      },
+      "reviews": {
+        "title": "Neighbor reviews",
+        "count": "{count}",
+        "empty": "No neighbor reviews yet. Been here? Be the first to share.",
+        "write": "Write a review",
+        "more": "Show {count} more",
+        "withSizes": "{count, plural, one {With a {sizes} dog} other {With {sizes} dogs}}",
+        "sizes": {
+          "SMALL": "small",
+          "MEDIUM": "medium",
+          "LARGE": "large"
+        },
+        "tags": {
+          "WATER_BOWL": "Water bowl provided",
+          "SPACIOUS": "Plenty of room",
+          "WELCOMING": "Welcoming staff",
+          "DOG_MENU": "Dog menu available",
+          "QUIET": "Quiet",
+          "CROWDED": "Crowded",
+          "MANY_DOGS": "Lots of other dogs",
+          "SLIPPERY_FLOOR": "Slippery floor"
+        },
+        "menu": {
+          "label": "Options for {nickname}'s review",
+          "report": "Report",
+          "edit": "Edit",
+          "makePrivate": "Make private",
+          "delete": "Delete review"
+        },
+        "form": {
+          "title": "Write a review",
+          "editTitle": "Edit review",
+          "howWasIt": "How was it?",
+          "tagsHint": "Pick any that apply, up to 5",
+          "tagsLimit": "You can pick up to 5 tags.",
+          "note": "A few words (optional)",
+          "notePlaceholder": "How was it with your dog?",
+          "counter": "{count}/300",
+          "nickname": "Nickname",
+          "nicknameHint": "Neighbors see this name. 2–12 characters; you can change it later.",
+          "nicknameCurrent": "Shown as {nickname}",
+          "changeNickname": "Change",
+          "publish": "Show to neighbors",
+          "publishHint": "Turn off to keep it as a private note.",
+          "correction": "Conditions different from listed?",
+          "correctionLink": "Suggest an edit",
+          "hiddenNotice": "An admin hid this review. Editing won't make it visible again.",
+          "save": "Save",
+          "saving": "Saving…",
+          "savedPublic": "Review posted.",
+          "savedPrivate": "Saved as a private note.",
+          "cleared": "Review deleted. Your visit record is kept.",
+          "madePrivate": "Review is now private."
+        },
+        "errors": {
+          "AUTH_REQUIRED": "Please sign in.",
+          "NOT_FOUND": "We couldn't find this record.",
+          "INVALID_INPUT": "Please check your input.",
+          "INVALID_DATE": "Choose today or an earlier date.",
+          "EMPTY_REVIEW": "Pick a tag or write a few words.",
+          "TOO_MANY_TAGS": "You can pick up to 5 tags.",
+          "NOTE_TOO_LONG": "Up to 300 characters.",
+          "NICKNAME_REQUIRED": "Choose a nickname for neighbors to see.",
+          "NICKNAME_INVALID": "Use 2–12 letters, numbers or _.",
+          "NICKNAME_RESERVED": "That nickname isn't available.",
+          "NICKNAME_TAKEN": "That nickname is taken.",
+          "FAILED": "Couldn't save. Please try again in a moment."
+        },
+        "report": {
+          "title": "Report this review?",
+          "description": "Reports don't hide a review right away. We'll take a look first.",
+          "reason": "Reason",
+          "reasons": {
+            "SPAM": "Spam or ads",
+            "ABUSE": "Abuse",
+            "PRIVACY": "Personal information",
+            "OFF_TOPIC": "Not about this place",
+            "OTHER": "Other"
+          },
+          "cancel": "Cancel",
+          "confirm": "Report",
+          "sending": "Sending…",
+          "done": "Thanks. We'll take a look.",
+          "errors": {
+            "AUTH_REQUIRED": "Please sign in.",
+            "NOT_FOUND": "We couldn't find this review.",
+            "INVALID_INPUT": "Choose a reason.",
+            "OWN_REVIEW": "You can't report your own review.",
+            "ALREADY_REPORTED": "You've already reported this review.",
+            "FAILED": "Couldn't send. Please try again in a moment."
+          }
+        }
       }
     },
     "chips": {
@@ -1127,6 +1220,31 @@
         "FORBIDDEN": "Admins only.",
         "NOT_FOUND": "Already handled or not found.",
         "FAILED": "Couldn't update. Please try again."
+      }
+    },
+    "reviews": {
+      "title": "Reported neighbor reviews",
+      "description": "Review reports. A report alone doesn't hide a review.",
+      "openLink": "Reported reviews",
+      "reported": "Reported reviews",
+      "hidden": "Hidden reviews",
+      "emptyReported": "No reports to review.",
+      "emptyHidden": "No hidden reviews.",
+      "noNickname": "(no nickname)",
+      "firstReported": "First reported",
+      "reports": "{count, plural, one {# report} other {# reports}}",
+      "hide": "Hide",
+      "dismiss": "No issue",
+      "unhide": "Unhide",
+      "working": "Working…",
+      "hiddenDone": "Review hidden.",
+      "dismissDone": "Reports closed.",
+      "unhideDone": "Hide removed.",
+      "errors": {
+        "AUTH_REQUIRED": "Please sign in.",
+        "FORBIDDEN": "Admins only.",
+        "NOT_FOUND": "Already handled or not found.",
+        "FAILED": "Couldn't complete. Please try again."
       }
     }
   },

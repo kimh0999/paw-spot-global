@@ -72,6 +72,8 @@ export default function PlaceCorrectionDialog({ placeId }: PlaceCorrectionDialog
 
   function submitDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // 후기 창 안에서 열릴 때 제출이 React 트리를 따라 바깥 후기 폼까지 올라가지 않게.
+    event.stopPropagation();
     setErrorCode(null);
     const chosen = Object.entries(draft) as [CorrectionItem, string | null][];
     const isIncomplete = chosen.length === 0 || chosen.some(([, value]) => value === null);

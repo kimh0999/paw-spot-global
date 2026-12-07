@@ -10,7 +10,7 @@ import { MAX_DOGS_PER_USER } from "@/lib/dogs/constants";
 
 /** 이보다 이른 날짜는 입력 실수로 본다. */
 const EARLIEST_VISIT_DATE = "2000-01-01";
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const visitInputSchema = z.object({
   placeId: z.string().trim().min(1).max(64),
@@ -23,7 +23,7 @@ export type VisitInput = z.infer<typeof visitInputSchema>;
 export type VisitInputError = "INVALID_INPUT" | "INVALID_DATE";
 
 /** 남기기·고치기가 같은 날짜 범위를 쓴다: `EARLIEST_VISIT_DATE` ~ 한국 기준 오늘. */
-function isAllowedVisitDate(visitedOn: string, now: Date): boolean {
+export function isAllowedVisitDate(visitedOn: string, now: Date): boolean {
   // 문자열 비교로 충분하다 — 같은 `YYYY-MM-DD` 형식이다.
   return isServiceDate(visitedOn) && visitedOn >= EARLIEST_VISIT_DATE && visitedOn <= todayInServiceZone(now);
 }
