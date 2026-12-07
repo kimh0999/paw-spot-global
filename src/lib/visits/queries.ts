@@ -17,6 +17,8 @@ export interface DogVisit extends MonthlyVisit {
     thumbnailUrl: string | null;
     imageAttribution: ImageAttributionDisplay | null;
   };
+  /** 이 기록에 연결된 반려견 id 전체(이 반려견 포함). 고치기 대화상자를 채운다(설계서 §10-A-2). */
+  dogIds: string[];
   /** 이 기록에 함께 연결된 **다른** 반려견 이름. 삭제 안내에 쓴다(설계서 §9-5). */
   otherDogNames: string[];
 }
@@ -45,10 +47,7 @@ export async function listDogVisits(userId: string, dogId: string): Promise<DogV
           verifications: { select: { id: true }, take: 1 },
         },
       },
-      dogs: {
-        where: { dogId: { not: dogId } },
-        select: { dog: { select: { name: true } } },
-      },
+      dogs: { select: { dogId: true, dog: { select: { name: true } } } },
     },
   });
 
@@ -69,7 +68,8 @@ export async function listDogVisits(userId: string, dogId: string): Promise<DogV
         isPublic,
         ...image,
       },
-      otherDogNames: row.dogs.map((link) => link.dog.name),
+      dogIds: row.dogs.map((link) => link.dogId),
+      otherDogNames: row.dogs.filter((link) => link.dogId !== dogId).map((link) => link.dog.name),
     };
   });
 }

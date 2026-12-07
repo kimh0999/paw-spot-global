@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import DeleteVisitButton from "@/components/dogs/monthly/DeleteVisitButton";
+import VisitRowMenu from "@/components/dogs/monthly/VisitRowMenu";
 import { VISITS_HEADING_ID } from "@/components/dogs/monthly/ids";
 import CategoryIcon from "@/components/places/CategoryIcon";
 import PlaceThumb from "@/components/places/PlaceThumb";
@@ -10,14 +10,16 @@ import { displayPlaceName } from "@/lib/i18n/locale";
 import { mapCategory } from "@/lib/places/queries";
 import type { SupportedLocale } from "@/lib/constants";
 import type { DogVisit } from "@/lib/visits/queries";
+import type { VisitEditContext } from "@/components/dogs/monthly/types";
 
 interface DogVisitListProps {
   visits: DogVisit[];
   locale: SupportedLocale;
+  editContext: VisitEditContext;
 }
 
 /** 이 달 다녀온 곳. 최근 날짜부터. 비공개가 된 장소는 이름만 남긴다(설계서 §9-1). */
-export default async function DogVisitList({ visits, locale }: DogVisitListProps) {
+export default async function DogVisitList({ visits, locale, editContext }: DogVisitListProps) {
   const [t, tCategory] = await Promise.all([
     getTranslations({ locale, namespace: "dogs.monthly" }),
     getTranslations({ locale, namespace: "places.card.category" }),
@@ -70,7 +72,16 @@ export default async function DogVisitList({ visits, locale }: DogVisitListProps
                     {tCategory(category)} · {dayFormat.format(toDateColumn(visit.visitedOn))}
                   </p>
                 </div>
-                <DeleteVisitButton visitId={visit.id} placeName={name} otherDogNames={visit.otherDogNames} />
+                <VisitRowMenu
+                  visit={{
+                    id: visit.id,
+                    placeName: name,
+                    visitedOn: visit.visitedOn,
+                    dogIds: visit.dogIds,
+                    otherDogNames: visit.otherDogNames,
+                  }}
+                  editContext={editContext}
+                />
               </li>
             );
           })}

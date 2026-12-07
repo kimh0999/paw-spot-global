@@ -17,7 +17,7 @@ import {
   parseMonthParam,
   shiftMonth,
 } from "@/lib/dogs/monthly";
-import { getOwnedDog } from "@/lib/dogs/queries";
+import { getOwnedDog, getUserDogs } from "@/lib/dogs/queries";
 import { isSupportedLocale } from "@/lib/i18n/locale";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 import { listDogVisits } from "@/lib/visits/queries";
@@ -45,10 +45,11 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
   const dog = await getOwnedDog(user.id, id);
   if (!dog) notFound();
 
-  const [t, tDogs, visits] = await Promise.all([
+  const [t, tDogs, visits, myDogs] = await Promise.all([
     getTranslations({ locale, namespace: "dogs.monthly" }),
     getTranslations({ locale, namespace: "dogs" }),
     listDogVisits(user.id, dog.id),
+    getUserDogs(user.id),
   ]);
 
   const today = todayInServiceZone(new Date());
@@ -119,7 +120,16 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
           emptyText={isThisMonth ? t("firstsEmpty") : t("firstsEmptyMonth", { month: monthLabel })}
           locale={locale}
         />
-        <DogVisitList visits={view.visits} locale={locale} />
+        <DogVisitList
+          visits={view.visits}
+          locale={locale}
+          editContext={{
+            dogs: myDogs.map((myDog) => ({ id: myDog.id, name: myDog.name })),
+            currentDog: { id: dog.id, name: dog.name },
+            month,
+            today,
+          }}
+        />
       </main>
     </>
   );

@@ -125,4 +125,12 @@ describe("firstStamps · monthView", () => {
       "rest-early",
     ]);
   });
+
+  it("기록 날짜를 앞당겨 고치면 그 기록이 도장이 된다 (설계서 §10-A)", () => {
+    // 12월 3일 카페 기록을 11월 10일로 고친다 → 11월의 첫 카페가 되고, 12월 도장에서는 빠진다.
+    const edited = visits.map((v) => (v.id === "cafe-dec" ? { ...v, visitedOn: "2026-11-10" } : v));
+    expect(firstStamps(edited).CAFE?.id).toBe("cafe-dec");
+    expect(monthView(edited, "2026-11").firsts.map((f) => f.visit.id)).toEqual(["cafe-dec"]);
+    expect(monthView(edited, "2026-12").firsts.map((f) => f.visit.id)).toEqual(["rest-early"]);
+  });
 });
