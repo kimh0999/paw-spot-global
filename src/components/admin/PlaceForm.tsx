@@ -325,6 +325,7 @@ export function PlaceForm({
       if (issue.message === "futureVerifiedAt") return tV("futureVerifiedAt");
       if (issue.message === "invalidPhone") return tV("invalidPhone");
       if (issue.message === "verificationIncomplete") return tV("verificationIncomplete");
+      if (issue.message === "regionRequired") return tV("regionRequired");
     }
 
     if (pathStr === "location.lat") return tV("invalidLatitude");
