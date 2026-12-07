@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // 실제 모듈은 next-auth를 통해 next/server까지 끌고 오므로 auth와 DB는 대체한다.
 const { db, tx } = vi.hoisted(() => {
   const tx = {
-    placeVisit: { upsert: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    placeVisit: { upsert: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
     placeVisitDog: { deleteMany: vi.fn(), createMany: vi.fn() },
     $executeRaw: vi.fn(),
   };
@@ -137,6 +137,7 @@ describe("updateVisit", () => {
 
   beforeEach(() => {
     db.dog.count.mockResolvedValue(2);
+    tx.placeVisit.updateMany.mockResolvedValue({ count: 1 });
     // 1) 기록 찾기 2) 잠근 뒤 다시 읽기 3) 같은 날 다른 기록 — 없음
     tx.placeVisit.findFirst
       .mockResolvedValueOnce({ placeId: "place_1" })
@@ -146,8 +147,8 @@ describe("updateVisit", () => {
 
   it("날짜와 함께 간 반려견을 고친다", async () => {
     expect(await updateVisit(update)).toEqual({ status: "updated" });
-    expect(tx.placeVisit.update).toHaveBeenCalledWith({
-      where: { id: "visit_1" },
+    expect(tx.placeVisit.updateMany).toHaveBeenCalledWith({
+      where: { id: "visit_1", userId: "user_1" },
       data: { visitedOn: new Date(`${today}T00:00:00.000Z`) },
     });
     expect(tx.placeVisitDog.deleteMany).toHaveBeenCalledWith({ where: { visitId: "visit_1" } });
@@ -166,14 +167,21 @@ describe("updateVisit", () => {
       where: { id: "visit_1", userId: "user_1" },
       select: { placeId: true },
     });
-    expect(tx.placeVisit.update).not.toHaveBeenCalled();
+    expect(tx.placeVisit.updateMany).not.toHaveBeenCalled();
     expect(tx.placeVisitDog.deleteMany).not.toHaveBeenCalled();
   });
 
   it("잠금을 기다리는 사이 지워졌으면 NOT_FOUND", async () => {
     tx.placeVisit.findFirst.mockReset().mockResolvedValueOnce({ placeId: "place_1" }).mockResolvedValueOnce(null);
     expect(await updateVisit(update)).toEqual({ status: "error", code: "NOT_FOUND" });
-    expect(tx.placeVisit.update).not.toHaveBeenCalled();
+    expect(tx.placeVisit.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("다시 읽은 뒤 바꾸기 직전에 지워졌어도 NOT_FOUND — 반려견 연결은 건드리지 않는다", async () => {
+    tx.placeVisit.updateMany.mockResolvedValue({ count: 0 });
+    expect(await updateVisit(update)).toEqual({ status: "error", code: "NOT_FOUND" });
+    expect(tx.placeVisitDog.deleteMany).not.toHaveBeenCalled();
+    expect(tx.placeVisitDog.createMany).not.toHaveBeenCalled();
   });
 
   it("남의 반려견이 섞이면 거부한다 (E14)", async () => {
@@ -207,7 +215,7 @@ describe("updateVisit", () => {
       },
       select: { id: true },
     });
-    expect(tx.placeVisit.update).not.toHaveBeenCalled();
+    expect(tx.placeVisit.updateMany).not.toHaveBeenCalled();
   });
 
   it("남기기와 같은 잠금을 걸고 나서 바꾼다", async () => {
@@ -215,7 +223,7 @@ describe("updateVisit", () => {
     const lockOrder = tx.$executeRaw.mock.invocationCallOrder[0];
     const lockArgs = tx.$executeRaw.mock.calls[0].slice(1);
     expect(lockArgs).toEqual(["place-visit:user_1:place_1"]);
-    expect(lockOrder).toBeLessThan(tx.placeVisit.update.mock.invocationCallOrder[0]);
+    expect(lockOrder).toBeLessThan(tx.placeVisit.updateMany.mock.invocationCallOrder[0]);
   });
 
   it("미래 날짜는 INVALID_DATE", async () => {

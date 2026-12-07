@@ -136,7 +136,12 @@ export async function updateVisit(raw: unknown): Promise<UpdateVisitResult> {
     });
     if (sameDay) return { status: "error", code: "DUPLICATE_DATE" };
 
-    await tx.placeVisit.update({ where: { id: visitId }, data: { visitedOn: toDateColumn(visitedOn) } });
+    // `deleteVisit`은 이 잠금을 잡지 않는다. 다시 읽은 뒤 지워졌어도 예외(FAILED) 대신 NOT_FOUND로 끝낸다.
+    const { count } = await tx.placeVisit.updateMany({
+      where: { id: visitId, userId: user.id },
+      data: { visitedOn: toDateColumn(visitedOn) },
+    });
+    if (count === 0) return { status: "error", code: "NOT_FOUND" };
     await tx.placeVisitDog.deleteMany({ where: { visitId } });
     await tx.placeVisitDog.createMany({ data: dogIds.map((dogId) => ({ visitId, dogId })) });
     return { status: "updated" };
