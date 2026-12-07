@@ -29,6 +29,8 @@ vi.mock("@/lib/auth/current-user", () => {
   return { UserAuthorizationError, requireUserAction: vi.fn() };
 });
 
+import { revalidatePath } from "next/cache";
+
 import { UserAuthorizationError, requireUserAction } from "@/lib/auth/current-user";
 import { deleteVisit, saveVisit, updateVisit } from "@/lib/visits/actions";
 import { todayInServiceZone } from "@/lib/dates/service-day";
@@ -232,5 +234,22 @@ describe("updateVisit", () => {
   it("수정 제안을 만들지 않는다", async () => {
     await updateVisit(update);
     expect(db.placeCorrection.create).not.toHaveBeenCalled();
+  });
+
+  it("날짜는 그대로 두고 반려견만 바꿔도 성공한다 — 자기 자신은 중복이 아니다", async () => {
+    // 세 번째 조회(같은 날 **다른** 기록)가 비면 저장된다. 자기 자신은 `id: { not }`로 빠진다.
+    db.dog.count.mockResolvedValue(1);
+    expect(await updateVisit({ ...update, dogIds: ["dog_mine"] })).toEqual({ status: "updated" });
+    expect(tx.placeVisitDog.createMany).toHaveBeenCalledWith({ data: [{ visitId: "visit_1", dogId: "dog_mine" }] });
+  });
+
+  it("성공했을 때만 반려견 화면을 다시 그린다", async () => {
+    await updateVisit(update);
+    expect(revalidatePath).toHaveBeenCalledWith("/[locale]/(detail)/profile/dogs/[id]", "page");
+
+    vi.mocked(revalidatePath).mockClear();
+    tx.placeVisit.findFirst.mockReset().mockResolvedValueOnce(null);
+    await updateVisit(update);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
