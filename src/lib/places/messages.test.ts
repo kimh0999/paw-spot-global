@@ -119,3 +119,72 @@ describe("필터 적용 버튼 문구 — 결과 수", () => {
     expect(t("applyCount", { count: 6 })).toBe("Show 6 places");
   });
 });
+
+/**
+ * 실내 출입 표현은 상세(`places.detail.beforeYouGo.indoor.*`)가 기준이다(설계서 반려견-성장-기록 §3-4·§10-B).
+ * 목록에서 본 `실내 일부만`이 상세에서 `실내 일부 구역만 가능`으로 이어지도록, 긴 문구는 상세와 **같은 글**이어야 한다.
+ * 문구를 한 곳만 고치면 여기서 깨진다. 분기 없는 글이라 번역기 대신 JSON 값을 그대로 읽는다.
+ */
+describe("실내 출입 문구 — 상세와 같은 말", () => {
+  type IndoorValue = "allowed" | "partialArea" | "outdoorOnly" | "notAllowed" | "unknown";
+
+  function messageAt(messages: object, dottedPath: string): unknown {
+    return dottedPath
+      .split(".")
+      .reduce<unknown>((node, key) => (node && typeof node === "object" ? (node as Record<string, unknown>)[key] : undefined), messages);
+  }
+
+  const DETAIL: Record<IndoorValue, string> = {
+    allowed: "places.detail.beforeYouGo.indoor.allowed",
+    partialArea: "places.detail.beforeYouGo.indoor.partial_area",
+    outdoorOnly: "places.detail.beforeYouGo.indoor.outdoor_only",
+    notAllowed: "places.detail.beforeYouGo.indoor.not_allowed",
+    unknown: "places.detail.beforeYouGo.indoor.unknown",
+  };
+
+  /** 긴 문구를 쓰는 키. 표면이 보여 주지 않는 값은 빠져 있다. */
+  const LONG_KEYS: [IndoorValue, string][] = [
+    ["allowed", "places.filters.indoor.indoorAllowed"],
+    ["partialArea", "places.filters.indoor.partialArea"],
+    ["outdoorOnly", "places.filters.indoor.outdoorOnly"],
+    ["allowed", "places.quickFilters.indoor"],
+    ["allowed", "places.preview.allowances.indoorAllowed"],
+    ["partialArea", "places.preview.conditions.indoorPartialArea"],
+    ["outdoorOnly", "places.preview.conditions.indoorOutdoorOnly"],
+    ["allowed", "seo.share.indoor"],
+    ["partialArea", "seo.share.partialArea"],
+    ["outdoorOnly", "seo.share.outdoor"],
+    ["allowed", "places.card.indoor.allowed"],
+    ["partialArea", "places.card.indoor.partialArea"],
+    ["outdoorOnly", "places.card.indoor.outdoorOnly"],
+    ["notAllowed", "places.card.indoor.notAllowed"],
+    ["unknown", "places.card.indoor.unknown"],
+    ["allowed", "places.selectedPlacePanel.conditions.indoor.allowed"],
+    ["partialArea", "places.selectedPlacePanel.conditions.indoor.partialArea"],
+    ["outdoorOnly", "places.selectedPlacePanel.conditions.indoor.outdoorOnly"],
+    ["notAllowed", "places.selectedPlacePanel.conditions.indoor.notAllowed"],
+    ["unknown", "places.selectedPlacePanel.conditions.indoor.unknown"],
+  ];
+
+  for (const [locale, messages] of Object.entries(BUNDLES)) {
+    it.each(LONG_KEYS)(`${locale} · %s → %s`, (value, key) => {
+      const detail = messageAt(messages, DETAIL[value]);
+      expect(typeof detail).toBe("string");
+      expect(messageAt(messages, key)).toBe(detail);
+    });
+  }
+
+  it("칩은 짧게 줄이되 실내·테라스 구분을 남긴다 (E13)", () => {
+    const expected = {
+      ko: { allowed: "실내 전체", partialArea: "실내 일부만", outdoorOnly: "테라스·야외석만", notAllowed: "동반 불가", unknown: "실내 확인 필요" },
+      en: { allowed: "Indoors: all", partialArea: "Indoors: some areas", outdoorOnly: "Terrace/outdoor only", notAllowed: "No dogs", unknown: "Indoor: check" },
+    };
+    expect(messageAt(ko, "places.chips.indoor")).toMatchObject(expected.ko);
+    expect(messageAt(en, "places.chips.indoor")).toMatchObject(expected.en);
+  });
+
+  it("정렬 문구는 필터와 같은 뜻이다", () => {
+    expect(messageAt(ko, "places.sort.indoorFirst")).toBe("실내 전체 가능 우선");
+    expect(messageAt(en, "places.sort.indoorFirst")).toBe("Indoors anywhere first");
+  });
+});

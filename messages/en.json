@@ -104,9 +104,9 @@
       "indoor": {
         "title": "Where dogs can go",
         "all": "All",
-        "indoorAllowed": "Indoor allowed",
-        "outdoorOnly": "Outdoor / terrace only",
-        "partialArea": "Partial area only"
+        "indoorAllowed": "Indoors: anywhere",
+        "outdoorOnly": "Terrace or outdoor seating only",
+        "partialArea": "Indoors: designated areas only"
       },
       "carrier": {
         "title": "Carrier or stroller",
@@ -130,7 +130,7 @@
       "label": "Sort: {current}",
       "distance": "Nearest",
       "recent": "Recently verified",
-      "indoorFirst": "Indoor priority",
+      "indoorFirst": "Indoors anywhere first",
       "noCarrierFirst": "No carrier priority"
     },
     "card": {
@@ -164,9 +164,9 @@
         }
       },
       "indoor": {
-        "allowed": "Indoor allowed",
-        "outdoorOnly": "Outdoor / terrace only",
-        "partialArea": "Partial area only",
+        "allowed": "Indoors: anywhere",
+        "outdoorOnly": "Terrace or outdoor seating only",
+        "partialArea": "Indoors: designated areas only",
         "notAllowed": "Dogs not allowed",
         "unknown": "Indoor access unconfirmed",
         "indoorBlockedOutdoorUnconfirmed": "No indoor access · Outdoor access unconfirmed",
@@ -255,7 +255,7 @@
       },
       "allowancesTitle": "Good to know",
       "allowances": {
-        "indoorAllowed": "Indoor access allowed",
+        "indoorAllowed": "Indoors: anywhere",
         "noCarrier": "Carrier or stroller not required",
         "largeDogs": "Maximum dog size: Large",
         "noLeash": "Leash not required",
@@ -263,8 +263,8 @@
       },
       "conditionsTitle": "Conditions",
       "conditions": {
-        "indoorOutdoorOnly": "Outdoor area only",
-        "indoorPartialArea": "Partial indoor area",
+        "indoorOutdoorOnly": "Terrace or outdoor seating only",
+        "indoorPartialArea": "Indoors: designated areas only",
         "indoorBlockedOutdoorUnconfirmed": "No indoor access · Outdoor access unconfirmed",
         "dogAccessConflict": "Conflicting dog access information",
         "carrierIndoor": "{means, select, carrier {A carrier is required indoors} crate {A crate is required indoors} stroller {A stroller is required indoors} other {Carrier/stroller required indoors — check which is accepted}}",
@@ -306,11 +306,11 @@
       },
       "conditions": {
         "indoor": {
-          "allowed": "Indoor seating allowed",
-          "outdoorOnly": "Outdoor seating only",
-          "partialArea": "Only certain areas allow dogs",
-          "notAllowed": "Indoor seating not allowed",
-          "unknown": "Indoor policy needs checking"
+          "allowed": "Indoors: anywhere",
+          "outdoorOnly": "Terrace or outdoor seating only",
+          "partialArea": "Indoors: designated areas only",
+          "notAllowed": "Dogs not allowed",
+          "unknown": "Indoor access unconfirmed"
         },
         "carrier": {
           "notRequired": "Carrier not required",
@@ -655,9 +655,9 @@
     "chips": {
       "label": "Visit conditions",
       "indoor": {
-        "allowed": "Indoor OK",
-        "outdoorOnly": "Outdoor only",
-        "partialArea": "Some areas only",
+        "allowed": "Indoors: all",
+        "outdoorOnly": "Terrace/outdoor only",
+        "partialArea": "Indoors: some areas",
         "notAllowed": "No dogs",
         "unknown": "Indoor: check",
         "indoorBlockedOutdoorUnconfirmed": "No indoor",
@@ -689,7 +689,7 @@
     },
     "quickFilters": {
       "sizeOk": "{size} OK",
-      "indoor": "Indoor OK",
+      "indoor": "Indoors: anywhere",
       "noCarrier": "No carrier",
       "openNow": "Open now"
     }
@@ -1270,9 +1270,9 @@
     "share": {
       "subjectAll": "Dog-friendly places",
       "size": "{size} dogs welcome",
-      "indoor": "Indoor OK",
-      "outdoor": "Outdoor / terrace only",
-      "partialArea": "Partial area only",
+      "indoor": "Indoors: anywhere",
+      "outdoor": "Terrace or outdoor seating only",
+      "partialArea": "Indoors: designated areas only",
       "noCarrier": "No carrier needed",
       "recent": "Verified in the last 90 days",
       "description": "{title}. Check indoor access, carrier and size rules before you go.",
