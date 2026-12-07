@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { countOpenCorrections } from "@/lib/corrections/queries";
+import { countReportedReviews } from "@/lib/reviews/queries";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
 import { getAdminPlaces, mapCategory } from "@/lib/places/queries";
 import type { AdminPlaceRow } from "@/lib/places/queries";
@@ -24,12 +25,14 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
   // Next 15부터 params/searchParams는 Promise다. 기존 참조를 그대로 두기 위해 풀어서 같은 이름에 담는다.
   const params = await paramsPromise;
   const safeLocale = isSupportedLocale(params.locale) ? params.locale : "en";
-  const [t, tCard, tFill, tCorrections, openCorrectionCount] = await Promise.all([
+  const [t, tCard, tFill, tCorrections, tReviews, openCorrectionCount, reportedReviewCount] = await Promise.all([
     getTranslations({ locale: safeLocale, namespace: "admin.places" }),
     getTranslations({ locale: safeLocale, namespace: "places.card" }),
     getTranslations({ locale: safeLocale, namespace: "admin.neighborhoodFill" }),
     getTranslations({ locale: safeLocale, namespace: "admin.corrections" }),
+    getTranslations({ locale: safeLocale, namespace: "admin.reviews" }),
     countOpenCorrections(),
+    countReportedReviews(),
   ]);
 
   const places = await getAdminPlaces();
@@ -107,6 +110,11 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
           <Button variant="outline" asChild>
             <Link href="/admin/corrections">
               {tCorrections("openLink")} ({openCorrectionCount})
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/admin/reviews">
+              {tReviews("openLink")} ({reportedReviewCount})
             </Link>
           </Button>
           <Button asChild>

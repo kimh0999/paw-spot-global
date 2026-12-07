@@ -122,10 +122,14 @@ model User {
   neighborhoodId String?
   neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: SetNull)
 
-  dogs        Dog[]
-  favorites   Favorite[]
-  visits      PlaceVisit[]
-  corrections PlaceCorrection[]
+  /// 이웃에게 보이는 이름. 처음 후기를 공개할 때 정한다. 대소문자 무시 유일·모양은 SQL(함수 인덱스·CHECK)이 맡는다.
+  nickname String?
+
+  dogs          Dog[]
+  favorites     Favorite[]
+  visits        PlaceVisit[]
+  corrections   PlaceCorrection[]
+  reviewReports ReviewReport[]
 }
 
 /// 동네(시·구·동)와 그 중심 좌표. 특정 지역에 묶지 않는다 — 시드 데이터만 넣으면 어디서든 동작한다.
@@ -338,11 +342,45 @@ model PlaceVisit {
   /// 0행이면 반려견 없이 남긴 기록이다(E3).
   dogs PlaceVisitDog[]
 
+  /// 이웃 후기(Phase 2). 글은 선택, 300자 이하.
+  reviewNote        String?
+  /// 경험 태그. 허용 값은 앱 상수 `REVIEW_TAGS`, 5개 이하(DB CHECK).
+  reviewTags        String[]  @default([])
+  /// NULL = 후기가 없거나 나만 보는 후기. 값이 있으면 이웃에게 공개.
+  reviewPublishedAt DateTime?
+  /// 관리자가 숨긴 시각. 값이 있으면 공개 여부와 상관없이 이웃에게 안 보인다. 작성자는 풀 수 없다.
+  reviewHiddenAt    DateTime?
+  reviewReports     ReviewReport[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([userId, placeId, visitedOn])
   @@index([userId, visitedOn])
+  @@index([placeId, reviewPublishedAt])
+}
+
+enum ReviewReportReason {
+  SPAM
+  ABUSE
+  PRIVACY
+  OFF_TOPIC
+  OTHER
+}
+
+/// 이웃 후기 신고. 같은 사람이 같은 후기를 한 번만. 처리하면 `resolvedAt`을 채운다.
+model ReviewReport {
+  id         String             @id @default(cuid())
+  visitId    String
+  visit      PlaceVisit         @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User               @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     ReviewReportReason
+  createdAt  DateTime           @default(now())
+  resolvedAt DateTime?
+
+  @@unique([visitId, reporterId])
+  @@index([resolvedAt, createdAt])
 }
 
 /// 방문 ↔ 반려견. 두 마리를 함께 데려간 집. 반려견을 지우면 연결만 지워지고 방문은 남는다.
