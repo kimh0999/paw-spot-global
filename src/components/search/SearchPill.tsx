@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { MapPin, Search } from "lucide-react";
 
-import NeighborhoodPicker from "@/components/search/NeighborhoodPicker";
+import RegionPicker from "@/components/search/RegionPicker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,13 +27,17 @@ import {
   type SearchOriginSummary,
 } from "./use-search-state";
 
-/** 칸 하나: 작은 라벨 + 값. 버튼이며 조작 영역 44px 이상이다. */
-const SEGMENT_CLASS =
-  "flex min-h-11 min-w-0 flex-col items-start justify-center rounded-full px-6 py-2 text-left outline-none transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring";
+/** 칸 하나의 틀: 작은 라벨 + 값. 조작 영역 44px 이상이다. */
+const SEGMENT_LAYOUT_CLASS = "flex min-h-11 min-w-0 flex-col items-start justify-center rounded-full px-6 py-2 text-left";
+/** 누를 수 있는 칸. */
+const SEGMENT_CLASS = cn(
+  SEGMENT_LAYOUT_CLASS,
+  "outline-none transition-colors hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring",
+);
 
 /**
  * 헤더 가운데의 3칸 검색 (DESIGN.md v3.0 §6 Search Pill). `md` 이상에서만 보인다.
- * 동네 → 우리 강아지 → 어디로 순서는 사용자가 결과에 닿는 순서 그대로다.
+ * 지역 → 우리 강아지 → 어디로 순서는 사용자가 결과에 닿는 순서 그대로다.
  */
 export default function SearchPill({
   origin,
@@ -47,20 +51,31 @@ export default function SearchPill({
   const originText = useOriginText(origin);
   const dogText = useDogText(size, dog);
 
+  const regionSegmentContent = (
+    <>
+      <span className="text-xs font-semibold text-content">{t("region.label")}</span>
+      <span className="flex max-w-[10rem] items-center gap-1 truncate text-sm text-content-muted">
+        <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+        {originText}
+      </span>
+    </>
+  );
+
   return (
     <div
       role="search"
       className="mx-auto hidden items-center rounded-full border border-border bg-canvas shadow-sm md:flex"
     >
-      <NeighborhoodPicker>
-        <button type="button" className={SEGMENT_CLASS}>
-          <span className="text-xs font-semibold text-content">{t("neighborhood.label")}</span>
-          <span className="flex max-w-[10rem] items-center gap-1 truncate text-sm text-content-muted">
-            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-            {originText}
-          </span>
-        </button>
-      </NeighborhoodPicker>
+      {origin.canChooseRegion ? (
+        <RegionPicker>
+          <button type="button" className={SEGMENT_CLASS}>
+            {regionSegmentContent}
+          </button>
+        </RegionPicker>
+      ) : (
+        // 고를 지역이 하나뿐이면 누를 것이 없다 — 지역 이름만 보인다(설계서 §3-4).
+        <div className={SEGMENT_LAYOUT_CLASS}>{regionSegmentContent}</div>
+      )}
 
       <span className="h-8 w-px bg-border" aria-hidden="true" />
 

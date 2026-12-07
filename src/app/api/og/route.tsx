@@ -11,7 +11,7 @@ import { describeListShare } from "@/lib/seo/list-share-description";
 /**
  * 공유 미리보기 이미지(카카오톡·메신저 카드). `publicPageMetadata`가 `og:image`로 이 주소를 건다.
  *
- * 글자는 주소에서 받지 않는다 — 허용 목록으로 걸러진 조건과 DB에 있는 동네만 그린다.
+ * 글자는 주소에서 받지 않는다 — 허용 목록으로 걸러진 조건과 DB에 있는 지역만 그린다.
  * 받은 문자열을 그대로 그리면 누구나 이 도메인 이름으로 아무 문구의 이미지를 만들 수 있다.
  *
  * 폰트는 Noto Sans KR Bold를 KS X 1001 한글 2,350자 + ASCII로 줄인 것이다(OFL, 같은 폴더의 라이선스).
@@ -62,8 +62,8 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", fontSize: 36, color: COLOR.primary }}>{tSeo("siteName")}</div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
-          {share.neighborhood && (
-            <div style={{ display: "flex", fontSize: 44, color: COLOR.textSecondary }}>{share.neighborhood}</div>
+          {share.region && (
+            <div style={{ display: "flex", fontSize: 44, color: COLOR.textSecondary }}>{share.region}</div>
           )}
           <div style={{ display: "flex", fontSize: 84, color: COLOR.text, lineHeight: 1.2 }}>{headline}</div>
           {share.conditionLabels.length > 0 && (

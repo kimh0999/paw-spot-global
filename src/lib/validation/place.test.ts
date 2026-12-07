@@ -16,6 +16,7 @@ function formInput(verification: Record<string, unknown> = {}) {
     thumbnailUrl: null,
     tourApiId: null,
     visibility: "VISIBLE",
+    regionId: "region-daejeon",
     condition: {
       indoor: "UNKNOWN",
       carrierStrollerPolicy: "UNKNOWN",
@@ -93,5 +94,28 @@ describe("placeUpdateSchema — 안내문 원문 스냅샷", () => {
       "verification",
       "sourceUrl",
     ]);
+  });
+});
+
+describe("placeUpdateSchema — 공개에는 지역이 필요하다", () => {
+  it("공개인데 지역이 없으면 regionRequired로 막는다", () => {
+    const parsed = placeUpdateSchema.safeParse({ ...formInput(), regionId: null });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ message: "regionRequired", path: ["regionId"] }),
+      ]),
+    );
+  });
+
+  it("초안은 지역 없이 저장할 수 있다", () => {
+    const parsed = placeUpdateSchema.safeParse({ ...formInput(), visibility: "DRAFT", regionId: null });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("지역이 있으면 공개로 저장된다", () => {
+    const parsed = placeUpdateSchema.safeParse(formInput());
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.regionId).toBe("region-daejeon");
   });
 });

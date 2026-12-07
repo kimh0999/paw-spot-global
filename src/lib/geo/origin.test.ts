@@ -5,53 +5,81 @@ import {
   isWithinRadius,
   parseUrlCoord,
   resolveOrigin,
-  type NeighborhoodPoint,
+  summarizeOrigin,
+  type RegionPoint,
 } from "./origin";
 
-const bongmyeong: NeighborhoodPoint = { id: "n1", label: "봉명동", lat: 36.355, lng: 127.345 };
-const yongsan: NeighborhoodPoint = { id: "n2", label: "용산동", lat: 36.42, lng: 127.39 };
+const daejeon: RegionPoint = { id: "r1", label: "대전" };
+const sejong: RegionPoint = { id: "r2", label: "세종" };
 const here = { lat: 36.35, lng: 127.38 };
 
 describe("resolveOrigin", () => {
-  it("현재 위치가 있으면 저장된 동네보다 앞선다", () => {
+  it("현재 위치가 있으면 저장된 지역보다 앞선다", () => {
+    expect(resolveOrigin({ urlCoord: here, userRegion: daejeon, cookieRegion: sejong })).toEqual({
+      kind: "current",
+      ...here,
+    });
+  });
+
+  it("로그인 사용자의 지역이 쿠키 지역보다 앞선다", () => {
+    expect(resolveOrigin({ urlCoord: null, userRegion: daejeon, cookieRegion: sejong })).toEqual({
+      kind: "region",
+      region: daejeon,
+    });
+  });
+
+  it("비로그인이면 쿠키 지역을 쓴다", () => {
+    expect(resolveOrigin({ urlCoord: null, userRegion: null, cookieRegion: sejong })).toEqual({
+      kind: "region",
+      region: sejong,
+    });
+  });
+
+  it("주소의 지역(공유 링크)이 저장된 지역보다 앞선다", () => {
     expect(
-      resolveOrigin({ urlCoord: here, userNeighborhood: bongmyeong, cookieNeighborhood: yongsan }),
+      resolveOrigin({ urlCoord: null, urlRegion: sejong, userRegion: daejeon, cookieRegion: daejeon }),
+    ).toEqual({ kind: "region", region: sejong });
+  });
+
+  it("현재 위치는 주소의 지역보다도 앞선다", () => {
+    expect(
+      resolveOrigin({ urlCoord: here, urlRegion: sejong, userRegion: null, cookieRegion: null }),
     ).toEqual({ kind: "current", ...here });
   });
 
-  it("로그인 사용자의 동네가 쿠키 동네보다 앞선다", () => {
+  it("고른 지역이 없으면 하나뿐인 지역에서 시작한다", () => {
     expect(
-      resolveOrigin({ urlCoord: null, userNeighborhood: bongmyeong, cookieNeighborhood: yongsan }),
-    ).toEqual({ kind: "neighborhood", lat: 36.355, lng: 127.345, neighborhood: bongmyeong });
+      resolveOrigin({ urlCoord: null, userRegion: null, cookieRegion: null, onlyRegion: daejeon }),
+    ).toEqual({ kind: "region", region: daejeon });
   });
 
-  it("비로그인이면 쿠키 동네를 쓴다", () => {
+  it("저장된 지역이 하나뿐인 지역보다 앞선다", () => {
     expect(
-      resolveOrigin({ urlCoord: null, userNeighborhood: null, cookieNeighborhood: yongsan }),
-    ).toEqual({ kind: "neighborhood", lat: 36.42, lng: 127.39, neighborhood: yongsan });
-  });
-
-  it("주소의 동네(공유 링크)가 저장된 동네보다 앞선다", () => {
-    expect(
-      resolveOrigin({
-        urlCoord: null,
-        urlNeighborhood: yongsan,
-        userNeighborhood: bongmyeong,
-        cookieNeighborhood: bongmyeong,
-      }),
-    ).toEqual({ kind: "neighborhood", lat: 36.42, lng: 127.39, neighborhood: yongsan });
-  });
-
-  it("현재 위치는 주소의 동네보다도 앞선다", () => {
-    expect(
-      resolveOrigin({ urlCoord: here, urlNeighborhood: yongsan, userNeighborhood: null, cookieNeighborhood: null }),
-    ).toEqual({ kind: "current", ...here });
+      resolveOrigin({ urlCoord: null, userRegion: sejong, cookieRegion: null, onlyRegion: daejeon }),
+    ).toEqual({ kind: "region", region: sejong });
   });
 
   it("아무것도 없으면 기준점을 만들지 않는다", () => {
-    expect(
-      resolveOrigin({ urlCoord: null, userNeighborhood: null, cookieNeighborhood: null }),
-    ).toEqual({ kind: "none" });
+    expect(resolveOrigin({ urlCoord: null, userRegion: null, cookieRegion: null })).toEqual({
+      kind: "none",
+    });
+  });
+});
+
+describe("summarizeOrigin", () => {
+  it("지역이면 이름과 id를 싣고, 좌표는 싣지 않는다", () => {
+    expect(summarizeOrigin({ kind: "region", region: daejeon }, false)).toEqual({
+      kind: "region",
+      label: "대전",
+      regionId: "r1",
+      canChooseRegion: false,
+    });
+    expect(summarizeOrigin({ kind: "current", ...here }, true)).toEqual({
+      kind: "current",
+      label: null,
+      regionId: null,
+      canChooseRegion: true,
+    });
   });
 });
 

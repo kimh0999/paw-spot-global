@@ -36,7 +36,7 @@ export async function createPlaceRecord(
          address, location, phone, website, instagram,
          "thumbnailUrl", hours, "hoursNote",
          "descriptionKr", "descriptionEn", parking, "parkingNote",
-         "usageGuideKr", "usageGuideEn", visibility,
+         "usageGuideKr", "usageGuideEn", visibility, "regionId",
          "createdAt", "updatedAt")
       VALUES
         (${id},
@@ -59,6 +59,7 @@ export async function createPlaceRecord(
          ${placeData.usageGuideKr ?? null},
          ${placeData.usageGuideEn ?? null},
          ${placeData.visibility}::"PlaceVisibility",
+         ${placeData.regionId ?? null},
          now(),
          now())
     `;

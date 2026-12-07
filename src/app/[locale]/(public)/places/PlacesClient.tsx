@@ -124,7 +124,7 @@ export default function PlacesClient({
     initialPlaces,
     referenceDate,
     defaults: {
-      sortOption: getDefaultSortOption(searchOrigin.kind !== "none"),
+      sortOption: getDefaultSortOption(searchOrigin.kind === "current"),
       dogSize: defaultDog?.size ?? "all",
     },
   });
@@ -404,21 +404,21 @@ export default function PlacesClient({
 
   // 목록 머리 문구 (시안): 기준점 이름과, 크기를 골랐으면 그 크기.
   const originLabel =
-    searchOrigin.kind === "neighborhood" && searchOrigin.label
-      ? t("list.heading.around", { place: searchOrigin.label })
+    searchOrigin.kind === "region" && searchOrigin.label
+      ? t("list.heading.region", { region: searchOrigin.label })
       : searchOrigin.kind === "current"
         ? t("list.heading.aroundMe")
         : null;
   const listTitle = getListTitle();
-  // 공유 링크: 지금 고른 동네·필터만 싣는다. 현재 위치(`lat`·`lng`)와 반려견 선택은 빠진다.
+  // 공유 링크: 지금 고른 지역·필터만 싣는다. 현재 위치(`lat`·`lng`)와 반려견 선택은 빠진다.
   const shareQuery = toListShareQuery({
-    neighborhoodId: searchOrigin.neighborhoodId,
+    regionId: searchOrigin.regionId,
     category: selectedCategory,
     filters,
   });
   // 공유 문구에는 반려견 이름과 `내 주변`을 넣지 않는다 — 이름은 받는 사람과 무관하고, 링크에 위치가 없다.
   const shareTitle = [
-    searchOrigin.kind === "neighborhood" ? originLabel : null,
+    searchOrigin.kind === "region" ? originLabel : null,
     filters.dogSize === "all"
       ? t("list.heading.title")
       : t("list.heading.titleWithSize", { size: tSize(filters.dogSize) }),
@@ -566,7 +566,7 @@ export default function PlacesClient({
                 <SortDropdown
                   value={sortOption}
                   onChange={setSortOption}
-                  hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind !== "none"}
+                  hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind === "current"}
                 />
               </div>
             </div>
@@ -622,7 +622,7 @@ export default function PlacesClient({
               <SortDropdown
                 value={sortOption}
                 onChange={setSortOption}
-                hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind !== "none"}
+                hasLocation={userLocation != null || hasLocationInUrl || searchOrigin.kind === "current"}
               />
             </div>
           </div>

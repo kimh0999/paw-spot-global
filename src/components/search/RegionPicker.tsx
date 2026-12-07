@@ -13,34 +13,34 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { formatUrlCoord } from "@/lib/geo/origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
-import { getNeighborhoodOptions, setNeighborhood } from "@/lib/neighborhoods/actions";
-import { NEIGHBORHOOD_URL_PARAM } from "@/lib/neighborhoods/cookie";
-import type { NeighborhoodOption } from "@/lib/neighborhoods/queries";
+import { getRegionOptions, setRegion } from "@/lib/regions/actions";
+import { REGION_URL_PARAM } from "@/lib/regions/cookie";
+import type { RegionOption } from "@/lib/regions/queries";
 
 type LoadState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; options: NeighborhoodOption[] };
+  | { status: "ready"; options: RegionOption[] };
 
 type Notice = "saveFailed" | "locationDenied" | null;
 
-interface NeighborhoodPickerProps {
+interface RegionPickerProps {
   /** 창을 여는 버튼. `asChild`로 감싸므로 버튼 요소 하나여야 한다. */
   children: React.ReactElement;
 }
 
 /**
- * 동네 선택 창 (DESIGN.md v3.0 §6 Neighborhood Picker). 비로그인도 쓸 수 있다.
+ * 지역 선택 창 (DESIGN.md v3.4 §6 Region Picker). 비로그인도 쓸 수 있다.
  *
- * `내 위치 사용`은 주소에 좌표를 얹고(현재 위치가 동네보다 앞선다), 동네를 고르면
- * 좌표를 걷어 낸다 — 남겨 두면 고른 동네가 화면에 반영되지 않는다.
+ * `내 위치 사용`은 주소에 좌표를 얹고(현재 위치가 지역보다 앞선다), 지역을 고르면
+ * 좌표를 걷어 낸다 — 남겨 두면 고른 지역이 화면에 반영되지 않는다.
+ * 고를 지역이 둘 이상일 때만 검색 알약에 나온다(`OriginSummary.canChooseRegion`).
  */
-export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps) {
-  const t = useTranslations("search.neighborhood");
+export default function RegionPicker({ children }: RegionPickerProps) {
+  const t = useTranslations("search.region");
   const rawLocale = useLocale();
   const locale = isSupportedLocale(rawLocale) ? rawLocale : "ko";
   const pathname = usePathname();
@@ -49,7 +49,6 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
 
   const [open, setOpen] = useState(false);
   const [load, setLoad] = useState<LoadState>({ status: "idle" });
-  const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -58,7 +57,7 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
     if (next && load.status === "idle") {
       setLoad({ status: "loading" });
       startTransition(async () => {
-        const options = await getNeighborhoodOptions(locale);
+        const options = await getRegionOptions(locale);
         setLoad({ status: "ready", options });
       });
     }
@@ -71,19 +70,19 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
     router.replace(queryString ? `${pathname}?${queryString}` : pathname);
   }
 
-  function chooseNeighborhood(id: string) {
+  function chooseRegion(id: string) {
     setNotice(null);
     startTransition(async () => {
-      const result = await setNeighborhood(id);
+      const result = await setRegion(id);
       if (!result.ok) {
         setNotice("saveFailed");
         return;
       }
-      // 공유 링크의 동네(`?n=`)는 저장된 동네보다 앞서므로 함께 지운다. 남기면 고른 동네가 안 먹는다.
+      // 공유 링크의 지역(`?r=`)은 저장된 지역보다 앞서므로 함께 지운다. 남기면 고른 지역이 안 먹는다.
       replaceParams((params) => {
         params.delete("lat");
         params.delete("lng");
-        params.delete(NEIGHBORHOOD_URL_PARAM);
+        params.delete(REGION_URL_PARAM);
       });
       router.refresh();
       setOpen(false);
@@ -105,10 +104,6 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
   }
 
   const options = load.status === "ready" ? load.options : [];
-  const keyword = query.trim();
-  const visible = keyword
-    ? options.filter((o) => `${o.sido} ${o.sigungu} ${o.label}`.includes(keyword))
-    : options;
 
   function renderOptions() {
     if (load.status !== "ready") {
@@ -119,23 +114,20 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
         </p>
       );
     }
-    if (visible.length === 0) {
-      return <p className="py-4 text-sm text-content-muted">{t(keyword ? "noMatch" : "empty")}</p>;
+    if (options.length === 0) {
+      return <p className="py-4 text-sm text-content-muted">{t("empty")}</p>;
     }
     return (
       <ul className="divide-y divide-border">
-        {visible.map((option) => (
+        {options.map((option) => (
           <li key={option.id}>
             <button
               type="button"
               disabled={isPending}
-              onClick={() => chooseNeighborhood(option.id)}
-              className="flex min-h-11 w-full items-baseline gap-2 px-2 py-2 text-left outline-none hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60"
+              onClick={() => chooseRegion(option.id)}
+              className="flex min-h-11 w-full items-center px-2 py-2 text-left font-semibold text-content outline-none hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60"
             >
-              <span className="font-semibold text-content">{option.label}</span>
-              <span className="text-xs text-content-muted">
-                {option.sido} {option.sigungu}
-              </span>
+              {option.label}
             </button>
           </li>
         ))}
@@ -160,13 +152,6 @@ export default function NeighborhoodPicker({ children }: NeighborhoodPickerProps
           <LocateFixed className="size-4" aria-hidden="true" />
           {t("useCurrentLocation")}
         </button>
-
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("searchPlaceholder")}
-        />
 
         {notice && (
           <p role="alert" className="text-sm text-danger">

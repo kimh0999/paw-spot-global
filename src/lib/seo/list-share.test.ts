@@ -8,12 +8,12 @@ import {
   toUrlSearchParams,
 } from "./list-share";
 
-const NEIGHBORHOOD_ID = "7c615887-e001-40ef-be5b-401fddfd5ab1";
+const REGION_ID = "cmregion0000daejeon01";
 
 describe("parseListShareConditions + toListShareQuery", () => {
-  it("동네·필터만 남기고 위치·반려견·검색어는 버린다", () => {
+  it("지역·필터만 남기고 위치·반려견·검색어는 버린다", () => {
     const params = new URLSearchParams({
-      n: NEIGHBORHOOD_ID,
+      r: REGION_ID,
       category: "cafe",
       size: "large",
       indoor: "indoor",
@@ -24,7 +24,7 @@ describe("parseListShareConditions + toListShareQuery", () => {
       sort: "distance",
     });
     expect(toListShareQuery(parseListShareConditions(params))).toBe(
-      `n=${NEIGHBORHOOD_ID}&category=cafe&size=large&indoor=indoor`,
+      `r=${REGION_ID}&category=cafe&size=large&indoor=indoor`,
     );
   });
 

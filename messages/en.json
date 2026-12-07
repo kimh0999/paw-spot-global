@@ -14,10 +14,13 @@
       }
     },
     "nearby": {
-      "titleNeighborhood": "Places you can go in your neighborhood now",
+      "titleRegion": "Places in {region}",
       "titleCurrent": "Places you can go near you now",
       "titleNone": "Places to go with your dog",
-      "chooseNeighborhood": "Choose an area",
+      "chooseRegion": "Choose area",
+      "changeRegion": "Change area",
+      "useLocation": "See places near me",
+      "viewRegion": "View by area",
       "viewAll": "View all",
       "currentPlace": "your location",
       "radius": "Within {km} km of {place}",
@@ -31,6 +34,10 @@
     "empty": {
       "noPlaces": {
         "title": "No places are public yet",
+        "description": "We open places one by one once they're checked."
+      },
+      "noPlacesRegion": {
+        "title": "No verified places in {region} yet.",
         "description": "We open places one by one once they're checked."
       },
       "outsideRadius": {
@@ -75,7 +82,7 @@
         "clear": "Show all"
       },
       "heading": {
-        "around": "Around {place}",
+        "region": "Places in {region}",
         "aroundMe": "Around you",
         "title": "Places to go with your dog",
         "titleWithSize": "Places for {size} dogs",
@@ -989,14 +996,19 @@
       "backToList": "Back to place list"
     },
     "neighborhoodFill": {
-      "title": "Neighborhood coverage",
-      "description": "Counts places within the radius of a neighborhood, using the same rules as the public pages.",
-      "openLink": "Neighborhood coverage",
-      "neighborhoodLabel": "Neighborhood",
-      "choose": "Choose a neighborhood",
+      "title": "Area coverage",
+      "description": "Counts places in an area, using the same rules as the public pages.",
+      "openLink": "Area coverage",
+      "regionLabel": "Area",
+      "choose": "Choose an area",
       "show": "Show",
-      "notFound": "That neighborhood could not be found.",
-      "radius": "{km} km around {name}",
+      "notFound": "That area could not be found.",
+      "scope": "All of {name}",
+      "withoutRegion": {
+        "title": "Published places without an area",
+        "description": "Saved as public but missing an area, so they don't appear on any public page.",
+        "empty": "None."
+      },
       "stats": {
         "public": "Public",
         "restaurant": "Restaurants",
@@ -1010,8 +1022,8 @@
       "ofTarget": "Target {target}",
       "percent": "{percent}%",
       "publicList": {
-        "title": "Public places in the radius",
-        "description": "Places shown on the public screen, nearest first.",
+        "title": "Public places in the area",
+        "description": "Places shown on the public screen.",
         "empty": "None."
       },
       "belowStandard": {
@@ -1031,8 +1043,7 @@
         }
       },
       "edit": "Edit",
-      "editPlace": "Edit {name}",
-      "distance": "{meters} m"
+      "editPlace": "Edit {name}"
     },
     "places": {
       "title": "Places",
@@ -1101,6 +1112,8 @@
           "title": "Basic Information",
           "description": "Public information about the place displayed to users."
         },
+        "region": "Area",
+        "regionNone": "None (hidden from public pages)",
         "contact": {
           "title": "Contact & Links",
           "description": "Public contact details and links that users can use to check or visit the place."
@@ -1196,7 +1209,8 @@
           "imageAttributionInvalidSourceUrl": "The source link is not an http/https URL.",
           "imageAttributionInvalidLicenseUrl": "The license terms link is not an http/https URL.",
           "imageAttributionInvalidLicenseType": "The license value is not valid.",
-          "imageAttributionInvalidCreatedYear": "Year created must be between 1800 and 2200."
+          "imageAttributionInvalidCreatedYear": "Year created must be between 1800 and 2200.",
+          "regionRequired": "Choose an area before publishing."
         }
       }
     },
@@ -1401,17 +1415,15 @@
   "search": {
     "submit": "Search",
     "mobileTitle": "Where to?",
-    "neighborhood": {
+    "region": {
       "label": "Area",
       "current": "Current location",
-      "choose": "Choose an area",
+      "choose": "Choose area",
       "title": "Choose your area",
-      "description": "We'll show nearby places from the area you choose.",
+      "description": "We'll show places in the area you choose. Use your location to sort by distance.",
       "useCurrentLocation": "Use my location",
-      "searchPlaceholder": "Search by neighborhood",
       "loading": "Loading areas…",
       "empty": "No areas available yet. Please use your location.",
-      "noMatch": "No matching areas.",
       "saveFailed": "Couldn't save your area. Please try again.",
       "locationDenied": "Couldn't get your location. Check your browser's location permission."
     },

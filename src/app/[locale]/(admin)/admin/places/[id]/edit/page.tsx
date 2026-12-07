@@ -5,6 +5,7 @@ import { PlaceForm } from "@/components/admin/PlaceForm";
 import { Link } from "@/i18n/navigation";
 import { isSupportedLocale } from "@/lib/i18n/locale";
 import { getAdminPlaceById } from "@/lib/places/queries";
+import { listRegions } from "@/lib/regions/queries";
 
 import { updatePlace } from "./actions";
 
@@ -19,7 +20,7 @@ export default async function AdminPlaceEditPage({ params: paramsPromise }: Prop
   const safeLocale = isSupportedLocale(params.locale) ? params.locale : "en";
   const t = await getTranslations({ locale: safeLocale, namespace: "admin.places" });
 
-  const place = await getAdminPlaceById(id);
+  const [place, regions] = await Promise.all([getAdminPlaceById(id), listRegions(safeLocale)]);
   if (!place) notFound();
 
   const boundAction = updatePlace.bind(null, safeLocale, id);
@@ -49,6 +50,7 @@ export default async function AdminPlaceEditPage({ params: paramsPromise }: Prop
     usageGuideEn: place.usageGuideEn,
     tourApiId: place.tourApiId ?? undefined,
     visibility: place.visibility,
+    regionId: place.regionId,
     condition: place.condition ?? {
       indoor: "UNKNOWN",
       carrierStrollerPolicy: "UNKNOWN",
@@ -103,6 +105,7 @@ export default async function AdminPlaceEditPage({ params: paramsPromise }: Prop
       <PlaceForm
         action={boundAction}
         mode="edit"
+        regions={regions}
         initialValues={initialValues}
         submitLabel={t("saveChanges")}
         successContent={successContent}

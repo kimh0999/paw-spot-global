@@ -1,17 +1,17 @@
 import { getTranslations } from "next-intl/server";
 
 import type { SupportedLocale } from "@/lib/constants";
-import { getNeighborhood } from "@/lib/neighborhoods/queries";
+import { getRegion } from "@/lib/regions/queries";
 import { listShareConditionKeys, type ListShareConditions } from "@/lib/seo/list-share";
 
 export interface ListShareDescription {
-  /** 실제로 있는 동네만 남긴 조건. 없는 동네 id는 여기서 빠진다. */
+  /** 실제로 있는 지역만 남긴 조건. 없는 지역 id는 여기서 빠진다. */
   conditions: ListShareConditions;
-  neighborhood: string | null;
+  region: string | null;
   /** 카테고리 이름 또는 `반려견 동반 장소`. */
   subject: string;
   conditionLabels: string[];
-  /** `원신흥동 · 카페 · 대형견 입장 가능`. 아무 조건도 없으면 null — 페이지 기본 제목을 쓴다. */
+  /** `대전 · 카페 · 대형견 입장 가능`. 아무 조건도 없으면 null — 페이지 기본 제목을 쓴다. */
   title: string | null;
 }
 
@@ -20,11 +20,11 @@ export async function describeListShare(
   locale: SupportedLocale,
   conditions: ListShareConditions,
 ): Promise<ListShareDescription> {
-  const [t, tCategory, tSize, neighborhood] = await Promise.all([
+  const [t, tCategory, tSize, region] = await Promise.all([
     getTranslations({ locale, namespace: "seo.share" }),
     getTranslations({ locale, namespace: "places.card.category" }),
     getTranslations({ locale, namespace: "search.dog.size" }),
-    conditions.neighborhoodId ? getNeighborhood(conditions.neighborhoodId, locale) : null,
+    conditions.regionId ? getRegion(conditions.regionId, locale) : null,
   ]);
 
   const { category, filters } = conditions;
@@ -32,16 +32,16 @@ export async function describeListShare(
   const conditionLabels = listShareConditionKeys(filters).map((key) =>
     key === "size" && filters.dogSize !== "all" ? t("size", { size: tSize(filters.dogSize) }) : t(key),
   );
-  const neighborhoodLabel = neighborhood?.label ?? null;
-  const hasAnyCondition = neighborhoodLabel != null || category !== "all" || conditionLabels.length > 0;
+  const regionLabel = region?.label ?? null;
+  const hasAnyCondition = regionLabel != null || category !== "all" || conditionLabels.length > 0;
 
   return {
-    conditions: { ...conditions, neighborhoodId: neighborhood?.id ?? null },
-    neighborhood: neighborhoodLabel,
+    conditions: { ...conditions, regionId: region?.id ?? null },
+    region: regionLabel,
     subject,
     conditionLabels,
     title: hasAnyCondition
-      ? [neighborhoodLabel, subject, ...conditionLabels].filter(Boolean).join(" · ")
+      ? [regionLabel, subject, ...conditionLabels].filter(Boolean).join(" · ")
       : null,
   };
 }

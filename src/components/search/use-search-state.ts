@@ -80,10 +80,10 @@ export function useDogText(size: DogSizeFilter, dog: DefaultDog | null) {
   return dog && dog.size === size ? t("named", { name: dog.name, size: sizeLabel }) : sizeLabel;
 }
 
-/** 동네 칸에 쓰는 문구. 기준점이 없으면 고르라고 말한다. */
+/** 지역 칸에 쓰는 문구. 기준점이 없으면 고르라고 말한다. */
 export function useOriginText(origin: SearchOriginSummary) {
   const t = useTranslations("search");
-  if (origin.kind === "current") return t("neighborhood.current");
-  if (origin.kind === "neighborhood" && origin.label) return origin.label;
-  return t("neighborhood.choose");
+  if (origin.kind === "current") return t("region.current");
+  if (origin.kind === "region" && origin.label) return origin.label;
+  return t("region.choose");
 }

@@ -18,6 +18,8 @@ export type ParsedPlaceFormData = {
   thumbnailUrl: string | null;
   tourApiId: string | null;
   visibility: string;
+  /** 빈 값은 `지역 없음`이다. */
+  regionId: string | null;
   hours: HoursFormInput;
   hoursNote: string | null;
   descriptionKr: string | null;
@@ -80,6 +82,7 @@ export function parsePlaceFormData(formData: FormData): ParsedPlaceFormData {
     thumbnailUrl: nullIfEmpty(formData.get("thumbnailUrl")),
     tourApiId: nullIfEmpty(formData.get("tourApiId")),
     visibility: String(formData.get("visibility") ?? "DRAFT"),
+    regionId: nullIfEmpty(formData.get("regionId")),
     hours: Object.fromEntries(
       DAY_KEYS.map((day) => [
         day,

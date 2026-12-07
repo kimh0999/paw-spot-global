@@ -6,18 +6,18 @@ import HomeEmptyState from "@/components/home/HomeEmptyState";
 import HomeFilterBar from "@/components/home/HomeFilterBar";
 import HomePlaceSection from "@/components/home/HomePlaceSection";
 import ShareButton from "@/components/places/ShareButton";
-import ChooseNeighborhoodButton from "@/components/search/ChooseNeighborhoodButton";
+import ChooseRegionButton from "@/components/search/ChooseRegionButton";
 import { Link } from "@/i18n/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getDefaultDog } from "@/lib/dogs/queries";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { DEFAULT_RADIUS_METERS, parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
-import { NEIGHBORHOOD_URL_PARAM } from "@/lib/neighborhoods/cookie";
-import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
-import { selectHomeSections } from "@/lib/places/home-sections";
+import { selectHomeSections, sortByRecentlyVerified } from "@/lib/places/home-sections";
 import { DEFAULT_PLACE_LIST_PARAMS, parsePlaceListParams } from "@/lib/places/place-list-params";
 import { getPlaces } from "@/lib/places/queries";
+import { REGION_URL_PARAM } from "@/lib/regions/cookie";
+import { getRequestOrigin } from "@/lib/regions/request-origin";
 import { parseListShareConditions, toListShareQuery, toUrlSearchParams } from "@/lib/seo/list-share";
 import { describeListShare } from "@/lib/seo/list-share-description";
 import { publicPageMetadata } from "@/lib/seo/page-metadata";
@@ -43,7 +43,7 @@ export async function generateMetadata({
     ),
   ]);
 
-  // 공유 링크(`?n=…&size=…`)면 조건을 제목·설명·미리보기 이미지에 담는다.
+  // 공유 링크(`?r=…&size=…`)면 조건을 제목·설명·미리보기 이미지에 담는다.
   return publicPageMetadata({
     locale,
     path: "/",
@@ -67,10 +67,12 @@ function toStringQuery(raw: Record<string, string | string[] | undefined>): Reco
 }
 
 /**
- * 홈 (DESIGN.md v3.0 §5 Home): 카테고리 줄 → 크기 칩 → 내 주변 → 최근 확인된 곳.
+ * 홈 (DESIGN.md v3.4 §5 Home): 카테고리 줄 → 크기 칩 → 지역의 장소(또는 내 주변) → 최근 확인된 곳.
  *
- * 공개 장소 전체를 거리순으로 한 번 조회하고 섹션을 거기서 고른다. 기준점이 있으면 섹션 1은 반경 안만,
- * 모자라면 `조금 더 가면 있는 곳`이 반경 밖 가까운 곳으로 채운다. `radius=all`이면 반경 없이 모두 보여 준다.
+ * 공개 장소를 한 번 조회하고 섹션을 거기서 고른다.
+ * - 지역: 그 지역 장소만, 최근 확인순, 거리 없음(지역에는 기준 좌표가 없다).
+ * - 내 위치: 거리순으로 섹션 1은 반경 안만, 모자라면 `조금 더 가면 있는 곳`이 반경 밖 가까운 곳으로 채운다.
+ *   `radius=all`이면 반경 없이 모두 보여 준다.
  */
 export default async function Home({ params, searchParams }: HomeProps) {
   const { locale: rawLocale } = await params;
@@ -87,22 +89,27 @@ export default async function Home({ params, searchParams }: HomeProps) {
   const { category, filters } = parsePlaceListParams(new URLSearchParams(query), {
     dogSize: defaultSize,
   });
-  const origin = await getRequestOrigin({
+  const { origin, canChooseRegion } = await getRequestOrigin({
     user,
     urlCoord: parseUrlCoord(query.lat, query.lng),
-    urlNeighborhoodId: query[NEIGHBORHOOD_URL_PARAM] ?? null,
+    urlRegionId: query[REGION_URL_PARAM] ?? null,
     locale,
   });
+  const isCurrent = origin.kind === "current";
   const hasOrigin = origin.kind !== "none";
+  const usesRadius = isCurrent && !showAllDistances;
 
-  const [places, favoritePlaceIds] = await Promise.all([
+  const [fetchedPlaces, favoritePlaceIds] = await Promise.all([
     getPlaces({
-      lat: hasOrigin ? origin.lat : undefined,
-      lng: hasOrigin ? origin.lng : undefined,
-      sort: hasOrigin ? "distance" : "recent",
+      lat: isCurrent ? origin.lat : undefined,
+      lng: isCurrent ? origin.lng : undefined,
+      sort: isCurrent ? "distance" : "recent",
+      regionId: origin.kind === "region" ? origin.region.id : undefined,
     }),
     user ? getFavoritePlaceIds(user.id) : Promise.resolve<string[]>([]),
   ]);
+  // 거리가 없으면 최근 확인순이다(설계서 §3-1).
+  const places = isCurrent ? fetchedPlaces : sortByRecentlyVerified(fetchedPlaces);
 
   const referenceDate = new Date();
   const { nearby, nearbyCount, inRadiusCount, further, recent } = selectHomeSections({
@@ -110,13 +117,13 @@ export default async function Home({ params, searchParams }: HomeProps) {
     category,
     dogSize: filters.dogSize,
     referenceDate,
-    radiusMeters: hasOrigin && !showAllDistances ? DEFAULT_RADIUS_METERS : undefined,
+    radiusMeters: usesRadius ? DEFAULT_RADIUS_METERS : undefined,
   });
 
   const hasConditions = category !== "all" || filters.dogSize !== "all";
-  // 공유 링크: 홈이 실제로 거른 조건(카테고리·크기)과 동네만 싣는다. 현재 위치 좌표는 싣지 않는다.
+  // 공유 링크: 홈이 실제로 거른 조건(카테고리·크기)과 지역만 싣는다. 현재 위치 좌표는 싣지 않는다.
   const shareConditions = {
-    neighborhoodId: origin.kind === "neighborhood" ? origin.neighborhood.id : null,
+    regionId: origin.kind === "region" ? origin.region.id : null,
     category,
     filters: { ...DEFAULT_PLACE_LIST_PARAMS.filters, dogSize: filters.dogSize },
   };
@@ -134,8 +141,14 @@ export default async function Home({ params, searchParams }: HomeProps) {
   };
 
   function renderNearbyEmpty() {
-    if (places.length === 0) return <HomeEmptyState kind="noPlaces" />;
-    if (inRadiusCount === 0 && hasOrigin && !showAllDistances) {
+    if (places.length === 0) {
+      return origin.kind === "region" ? (
+        <HomeEmptyState kind="noPlacesRegion" region={origin.region.label} />
+      ) : (
+        <HomeEmptyState kind="noPlaces" />
+      );
+    }
+    if (inRadiusCount === 0 && usesRadius) {
       return (
         <HomeEmptyState
           kind="outsideRadius"
@@ -151,46 +164,60 @@ export default async function Home({ params, searchParams }: HomeProps) {
 
   function nearbyTitle() {
     if (origin.kind === "current") return t("nearby.titleCurrent");
-    if (origin.kind === "neighborhood") return t("nearby.titleNeighborhood");
+    if (origin.kind === "region") return t("nearby.titleRegion", { region: origin.region.label });
     return t("nearby.titleNone");
   }
 
-  /** 시안의 부제: `{동네} 반경 3km · {크기} 입장 가능 · {N}곳`. 고르지 않은 조각은 뺀다. */
+  /** 부제: `{지역}` 또는 `내 위치 반경 3km` · `{크기} 입장 가능` · `{N}곳`. 고르지 않은 조각은 뺀다. */
+  function originSummary() {
+    if (origin.kind === "region") return origin.region.label;
+    if (usesRadius) return t("nearby.radius", { place: t("nearby.currentPlace"), km: DEFAULT_RADIUS_METERS / 1000 });
+    return null;
+  }
+
   function nearbySummary() {
-    const originName =
-      origin.kind === "neighborhood" ? origin.neighborhood.label : t("nearby.currentPlace");
     const parts = [
-      hasOrigin && !showAllDistances
-        ? t("nearby.radius", { place: originName, km: DEFAULT_RADIUS_METERS / 1000 })
-        : null,
+      originSummary(),
       filters.dogSize !== "all" ? t("nearby.sizeOk", { size: tSize(filters.dogSize) }) : null,
       t("nearby.count", { count: nearbyCount }),
     ];
     return parts.filter(Boolean).join(" · ");
   }
 
+  /**
+   * 기준점을 바꾸는 버튼. 지역 선택 창에 `내 위치 사용`과 지역 목록이 같이 있어 모든 모드가 이 창 하나로 오간다.
+   * 지역이 하나뿐이면 지역 모드에서 고를 것은 `내 위치`뿐이라 문구가 그쪽을 말한다(설계서 §3-1).
+   */
+  function originActionLabel() {
+    if (origin.kind === "region") return t(canChooseRegion ? "nearby.changeRegion" : "nearby.useLocation");
+    if (origin.kind === "current") return t("nearby.viewRegion");
+    return t("nearby.chooseRegion");
+  }
+
   function renderNearbySubtitle() {
     return (
       <>
         {nearbySummary()}
-        {" · "}
-        {hasOrigin ? (
-          <Link
-            href={{ pathname: "/places", query }}
-            className="inline-flex min-h-11 items-center font-semibold text-content underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {t("nearby.viewAll")}
-          </Link>
-        ) : (
-          <ChooseNeighborhoodButton>{t("nearby.chooseNeighborhood")}</ChooseNeighborhoodButton>
+        {hasOrigin && (
+          <>
+            {" · "}
+            <Link
+              href={{ pathname: "/places", query }}
+              className="inline-flex min-h-11 items-center font-semibold text-content underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t("nearby.viewAll")}
+            </Link>
+          </>
         )}
+        {" · "}
+        <ChooseRegionButton>{originActionLabel()}</ChooseRegionButton>
       </>
     );
   }
 
   return (
     <>
-      <Header searchOrigin={summarizeOrigin(origin)} searchDog={defaultDog} />
+      <Header searchOrigin={summarizeOrigin(origin, canChooseRegion)} searchDog={defaultDog} />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-6 pb-16 lg:px-10">
         <HomeFilterBar
           category={category}

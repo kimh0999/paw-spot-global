@@ -45,6 +45,7 @@ const suite = TEST_DATABASE_URL ? describe : describe.skip;
 const KTO_IMAGE = "https://tong.visitkorea.or.kr/cms/resource/42/fixture_image2_1.jpg";
 const KTO_IMAGE_OTHER = "https://tong.visitkorea.or.kr/cms/resource/42/other_image2_1.jpg";
 const OWN_IMAGE = "https://cdn.pawspot.example.io/place-1.jpg";
+const TEST_REGION_ID = "test-region-db";
 
 suite("이미지 출처 DB 왕복 (격리 DB)", () => {
   let m: Mods;
@@ -63,6 +64,7 @@ suite("이미지 출처 DB 왕복 (격리 DB)", () => {
       address: "대전광역시 서구 테스트로 1",
       location: { lat: 36.2, lng: 127.3 },
       visibility: "VISIBLE",
+      regionId: TEST_REGION_ID,
       condition: {
         indoor: "UNKNOWN",
         carrierStrollerPolicy: "UNKNOWN",
@@ -83,6 +85,7 @@ suite("이미지 출처 DB 왕복 (격리 DB)", () => {
       address: "대전광역시 서구 테스트로 1",
       location: { lat: 36.2, lng: 127.3 },
       visibility: "VISIBLE",
+      regionId: TEST_REGION_ID,
       condition: {
         indoor: "UNKNOWN",
         carrierStrollerPolicy: "UNKNOWN",
@@ -127,6 +130,12 @@ suite("이미지 출처 DB 왕복 (격리 DB)", () => {
       ...(await import("@/lib/validation/place")),
       ...(await import("./image-attribution-form")),
     } as Mods;
+    // 공개 저장에는 지역이 필요하다. 지역은 장소 TRUNCATE와 무관하게 남는다.
+    await m.prisma.region.upsert({
+      where: { id: TEST_REGION_ID },
+      update: {},
+      create: { id: TEST_REGION_ID, name: "테스트 지역" },
+    });
   });
 
   beforeEach(async () => {

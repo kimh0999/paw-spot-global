@@ -104,6 +104,7 @@ export async function updatePlaceRecord(
         "usageGuideKr" = ${placeData.usageGuideKr ?? null},
         "usageGuideEn" = ${placeData.usageGuideEn ?? null},
         visibility     = ${placeData.visibility}::"PlaceVisibility",
+        "regionId"     = ${placeData.regionId ?? null},
         "updatedAt"    = now()
       WHERE id = ${id}
     `;
