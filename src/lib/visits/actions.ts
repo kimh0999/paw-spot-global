@@ -9,11 +9,18 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 import { toDateColumn } from "@/lib/dates/service-day";
-import { parseVisitInput } from "@/lib/visits/validation";
+import { parseVisitInput, parseVisitUpdateInput } from "@/lib/visits/validation";
 
 export type DeleteVisitResult =
   | { status: "deleted" }
   | { status: "error"; code: "AUTH_REQUIRED" | "NOT_FOUND" };
+
+export type UpdateVisitResult =
+  | { status: "updated" }
+  | {
+      status: "error";
+      code: "AUTH_REQUIRED" | "NOT_FOUND" | "INVALID_INPUT" | "INVALID_DATE" | "NO_DOGS" | "DUPLICATE_DATE";
+    };
 
 export type SaveVisitResult =
   | { status: "saved" }
@@ -74,6 +81,70 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
   });
 
   return { status: "saved" };
+}
+
+/**
+ * 방문 기록의 **날짜와 함께 간 반려견**을 고친다(설계서 §10-A-2). 장소는 고치지 않는다.
+ *
+ * - 본인 기록만. 남의 기록과 없는 id는 같은 NOT_FOUND다.
+ * - 반려견은 한 마리 이상, 모두 본인 것이어야 한다(E11·E14). 남기기와 달리 남의 id를 조용히 빼지 않는다 —
+ *   빼면 이 화면의 반려견이 빠진 기록이 생길 수 있다.
+ * - 고친 날짜에 같은 장소 기록이 이미 있으면 합치지 않고 DUPLICATE_DATE(E10).
+ * - `saveVisit`과 같은 잠금 키라 남기기와 고치기가 겹쳐도 유니크 충돌이 나지 않는다.
+ * - 장소 공개 여부는 보지 않는다. 비공개가 된 장소의 기록도 내 기록이다.
+ */
+export async function updateVisit(raw: unknown): Promise<UpdateVisitResult> {
+  let user;
+  try {
+    user = await requireUserAction();
+  } catch (caught) {
+    if (caught instanceof UserAuthorizationError) return { status: "error", code: "AUTH_REQUIRED" };
+    throw caught;
+  }
+
+  const parsed = parseVisitUpdateInput(raw, new Date());
+  if (!parsed.ok) return { status: "error", code: parsed.code };
+  const { visitId, visitedOn, dogIds } = parsed.data;
+
+  const ownedCount = await prisma.dog.count({ where: { id: { in: dogIds }, userId: user.id } });
+  if (ownedCount !== dogIds.length) return { status: "error", code: "INVALID_INPUT" };
+
+  const result = await prisma.$transaction(async (tx): Promise<UpdateVisitResult> => {
+    const found = await tx.placeVisit.findFirst({
+      where: { id: visitId, userId: user.id },
+      select: { placeId: true },
+    });
+    if (!found) return { status: "error", code: "NOT_FOUND" };
+
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-visit:${user.id}:${found.placeId}`}))`;
+
+    // 잠금을 기다리는 사이 지워졌을 수 있다.
+    const visit = await tx.placeVisit.findFirst({
+      where: { id: visitId, userId: user.id },
+      select: { id: true },
+    });
+    if (!visit) return { status: "error", code: "NOT_FOUND" };
+
+    const sameDay = await tx.placeVisit.findFirst({
+      where: {
+        userId: user.id,
+        placeId: found.placeId,
+        visitedOn: toDateColumn(visitedOn),
+        id: { not: visitId },
+      },
+      select: { id: true },
+    });
+    if (sameDay) return { status: "error", code: "DUPLICATE_DATE" };
+
+    await tx.placeVisit.update({ where: { id: visitId }, data: { visitedOn: toDateColumn(visitedOn) } });
+    await tx.placeVisitDog.deleteMany({ where: { visitId } });
+    await tx.placeVisitDog.createMany({ data: dogIds.map((dogId) => ({ visitId, dogId })) });
+    return { status: "updated" };
+  });
+
+  // 도장은 저장하지 않으므로 다음 렌더에서 다시 계산된다.
+  if (result.status === "updated") revalidatePath("/[locale]/(detail)/profile/dogs/[id]", "page");
+  return result;
 }
 
 /**

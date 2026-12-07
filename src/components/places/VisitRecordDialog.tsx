@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import { CalendarCheck } from "lucide-react";
 import { toast } from "sonner";
 
+import VisitFields from "@/components/places/VisitFields";
 import { useLoginRedirect } from "@/components/places/hooks/useLoginRedirect";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { saveVisit } from "@/lib/visits/actions";
 import { todayInServiceZone } from "@/lib/dates/service-day";
@@ -40,7 +40,6 @@ export default function VisitRecordDialog({ placeId, dogs, today, className }: V
   const t = useTranslations("places.detail.visit");
   const { status } = useSession();
   const redirectToLogin = useLoginRedirect();
-  const dateId = useId();
 
   const [open, setOpen] = useState(false);
   // 한 마리뿐이면 그 반려견과 간 것으로 먼저 골라 둔다. 여러 마리면 사용자가 고른다.
@@ -129,51 +128,17 @@ export default function VisitRecordDialog({ placeId, dogs, today, className }: V
           </DialogHeader>
 
           <form onSubmit={submitVisit} className="space-y-5">
-            <fieldset>
-              <legend className="text-sm font-semibold text-content">{t("who")}</legend>
-              {dogs.length === 0 ? (
-                <p className="mt-2 text-sm text-content-secondary">
-                  {t("noDogs")}{" "}
-                  <Link href="/profile/dogs" className="font-semibold text-primary underline-offset-2 hover:underline">
-                    {t("addDog")}
-                  </Link>
-                </p>
-              ) : (
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {dogs.map((dog) => (
-                    <li key={dog.id}>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border-control px-3 text-sm text-content has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
-                        <input
-                          type="checkbox"
-                          checked={selectedDogIds.includes(dog.id)}
-                          onChange={() => toggleDog(dog.id)}
-                          className="size-4 accent-primary"
-                        />
-                        {dog.name}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </fieldset>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={dateId} className="text-sm font-semibold text-content">
-                {t("when")}
-              </label>
-              <input
-                id={dateId}
-                type="date"
-                required
-                value={visitedOn}
-                max={maxDay}
-                onChange={(event) => {
-                  setErrorCode(null);
-                  setVisitedOn(event.target.value);
-                }}
-                className="h-11 rounded-lg border border-border-control bg-surface px-3 text-sm text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
+            <VisitFields
+              dogs={dogs}
+              selectedDogIds={selectedDogIds}
+              onToggleDog={toggleDog}
+              visitedOn={visitedOn}
+              onVisitedOnChange={(value) => {
+                setErrorCode(null);
+                setVisitedOn(value);
+              }}
+              maxDay={maxDay}
+            />
 
             {errorCode && (
               <p role="alert" className="text-sm text-danger">

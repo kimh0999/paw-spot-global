@@ -812,9 +812,12 @@
       "visits": "Places visited · {count}",
       "visitsEmpty": "No visits recorded this month.",
       "findPlaces": "Find places",
+      "menu": {
+        "label": "Options for visit to {place}",
+        "edit": "Edit",
+        "delete": "Delete"
+      },
       "delete": {
-        "button": "Delete",
-        "buttonLabel": "Delete visit to {place}",
         "title": "Delete this visit?",
         "alsoOthers": "It will also disappear from {names}'s records.",
         "cancel": "Cancel",
@@ -825,6 +828,22 @@
           "AUTH_REQUIRED": "Please log in and try again.",
           "NOT_FOUND": "This record was already deleted or can't be found.",
           "FAILED": "Couldn't delete. Please try again shortly."
+        }
+      },
+      "edit": {
+        "title": "Edit visit",
+        "save": "Save",
+        "saving": "Saving…",
+        "done": "Visit updated.",
+        "doneMovedMonth": "Visit updated and moved to {month}.",
+        "doneRemovedDog": "Visit updated. It's no longer in {name}'s records.",
+        "errors": {
+          "NOT_FOUND": "This record was already deleted or can't be found.",
+          "INVALID_INPUT": "Please check your input.",
+          "INVALID_DATE": "Pick today or an earlier date.",
+          "NO_DOGS": "Pick at least one dog. To remove the record, delete it instead.",
+          "DUPLICATE_DATE": "You already have a record for this place on that day.",
+          "FAILED": "Couldn't save changes. Please try again shortly."
         }
       }
     }
