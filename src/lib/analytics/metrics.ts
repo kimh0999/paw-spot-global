@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db/prisma";
 import { RETENTION_DAYS } from "@/lib/analytics/events";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** 서울은 일광 절약 시간이 없어 늘 UTC+9다. */
+const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 export const METRICS_WINDOW_DAYS = 7;
 const TOP_LIMIT = 10;
 
@@ -19,6 +21,7 @@ export interface MetricsSummary {
   current: MetricsTotals;
   /** 바로 앞 7일의 같은 숫자. 재방문은 비교하지 않는다(0으로 둔다). */
   previous: MetricsTotals;
+  /** 기간의 날짜(서울) 7개 전부. 기록이 없는 날은 0. */
   daily: { day: string; visitors: number }[];
   topViewed: { placeId: string; count: number }[];
   topDirections: { placeId: string; count: number }[];
@@ -60,20 +63,39 @@ async function topPlaces(name: string, since: Date, placeOnlyViews: boolean) {
   return rows.map((row) => ({ placeId: row.placeId, count: Number(row.count) }));
 }
 
+/** 오늘 포함 최근 7일(서울 날짜)의 시작 시각과 날짜 목록. */
+export function metricsWindow(now: Date): { since: Date; days: string[] } {
+  const seoulTodayStart = Math.floor((now.getTime() + SEOUL_OFFSET_MS) / DAY_MS) * DAY_MS;
+  const firstDay = seoulTodayStart - (METRICS_WINDOW_DAYS - 1) * DAY_MS;
+  const days = Array.from({ length: METRICS_WINDOW_DAYS }, (_, index) =>
+    new Date(firstDay + index * DAY_MS).toISOString().slice(0, 10),
+  );
+  return { since: new Date(firstDay - SEOUL_OFFSET_MS), days };
+}
+
+/** 보관 기간(400일)이 지난 기록을 지운다. 실패해도 측정 화면은 그대로 보인다. */
+async function pruneExpiredEvents(now: Date): Promise<void> {
+  try {
+    await prisma.analyticsEvent.deleteMany({
+      where: { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * DAY_MS) } },
+    });
+  } catch (caught) {
+    console.warn("[analytics] prune failed", caught instanceof Error ? caught.message : caught);
+  }
+}
+
 /**
- * 관리자 측정 화면의 숫자(측정 기반 계획 §5). 최근 7일과 그 앞 7일.
- * 부를 때 보관 기간(400일)이 지난 기록을 먼저 지운다 — 따로 예약 작업을 두지 않는다.
+ * 관리자 측정 화면의 숫자(측정 기반 계획 §5). 오늘 포함 최근 7일(서울 날짜)과 그 앞 7일.
+ * 부를 때 보관 기간이 지난 기록도 지운다 — 따로 예약 작업을 두지 않는다.
  */
 export async function getMetricsSummary(now: Date = new Date()): Promise<MetricsSummary> {
-  await prisma.analyticsEvent.deleteMany({
-    where: { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * DAY_MS) } },
-  });
+  await pruneExpiredEvents(now);
 
-  const since = new Date(now.getTime() - METRICS_WINDOW_DAYS * DAY_MS);
+  const { since, days } = metricsWindow(now);
   const previousSince = new Date(since.getTime() - METRICS_WINDOW_DAYS * DAY_MS);
 
   const [current, previous, returningRows, daily, topViewed, topDirections, zeroRows] = await Promise.all([
-    totalsBetween(since, now),
+    totalsBetween(since, new Date(now.getTime() + 1)),
     totalsBetween(previousSince, since),
     prisma.$queryRaw<{ count: bigint }[]>`
       SELECT COUNT(DISTINCT e."anonId") AS "count"
@@ -104,7 +126,10 @@ export async function getMetricsSummary(now: Date = new Date()): Promise<Metrics
   return {
     current: { ...current, returning: Number(returningRows[0]?.count ?? 0) },
     previous: { ...previous, returning: 0 },
-    daily: daily.map((row) => ({ day: row.day, visitors: Number(row.visitors) })),
+    daily: days.map((day) => ({
+      day,
+      visitors: Number(daily.find((row) => row.day === day)?.visitors ?? 0),
+    })),
     topViewed,
     topDirections,
     zeroResultSearches: zeroRows.map((row) => ({ q: row.q, count: Number(row.count) })),

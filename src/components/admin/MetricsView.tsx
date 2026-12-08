@@ -68,10 +68,17 @@ export default async function MetricsView({ summary, placeNames, locale }: Metri
       <p className="text-xs text-content-muted">{t("visitorNote")}</p>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {renderRanking(
-          t("daily"),
-          summary.daily.map((row) => ({ label: row.day, count: row.visitors })),
-        )}
+        <section className="rounded-card border border-border p-4">
+          <h2 className="text-lg font-bold text-content">{t("daily")}</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {summary.daily.map((row) => (
+              <li key={row.day} className="flex justify-between gap-3">
+                <span className="text-content">{row.day}</span>
+                <span className="tabular-nums text-content-secondary">{number.format(row.visitors)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
         {renderRanking(t("topViewed"), placeRows(summary.topViewed))}
         {renderRanking(t("topDirections"), placeRows(summary.topDirections))}
         {renderRanking(

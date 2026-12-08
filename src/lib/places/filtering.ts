@@ -36,6 +36,19 @@ type GetFilteredAndSortedPlacesOptions = FilterPlacesOptions & {
   sortOption: SortOption;
 };
 
+/** 이름(한·영)이나 주소에 검색어가 들어 있는가. */
+export function matchesSearchQuery(
+  place: Pick<PlaceListItem, "nameKr" | "nameEn" | "address">,
+  searchQuery: string,
+): boolean {
+  const q = searchQuery.toLowerCase();
+  return (
+    place.nameKr.toLowerCase().includes(q) ||
+    (place.nameEn?.toLowerCase().includes(q) ?? false) ||
+    place.address.toLowerCase().includes(q)
+  );
+}
+
 export function filterPlaces({
   places,
   selectedCategory,
@@ -48,13 +61,7 @@ export function filterPlaces({
       return false;
     }
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const nameKrMatch = place.nameKr.toLowerCase().includes(q);
-      const nameEnMatch = place.nameEn?.toLowerCase().includes(q) ?? false;
-      const addressMatch = place.address.toLowerCase().includes(q);
-      if (!nameKrMatch && !nameEnMatch && !addressMatch) return false;
-    }
+    if (searchQuery.trim() && !matchesSearchQuery(place, searchQuery)) return false;
 
     if (filters.indoor !== "all") {
       /**

@@ -18,6 +18,7 @@ const { db, tx } = vi.hoisted(() => {
 });
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/analytics/server", () => ({ recordEvent: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/auth/current-user", () => {
   class UserAuthorizationError extends Error {
@@ -31,6 +32,7 @@ vi.mock("@/lib/auth/current-user", () => {
 
 import { revalidatePath } from "next/cache";
 
+import { recordEvent } from "@/lib/analytics/server";
 import { UserAuthorizationError, requireUserAction } from "@/lib/auth/current-user";
 import { deleteVisit, saveVisit, updateVisit } from "@/lib/visits/actions";
 import { todayInServiceZone } from "@/lib/dates/service-day";
@@ -89,6 +91,17 @@ describe("saveVisit", () => {
       }),
     );
     expect(tx.placeVisitDog.deleteMany).toHaveBeenCalledWith({ where: { visitId: "visit_1" } });
+  });
+
+  it("측정: 새 기록일 때만 visit_save를 적는다", async () => {
+    tx.placeVisit.findFirst.mockResolvedValueOnce(null);
+    await saveVisit(input);
+    expect(recordEvent).toHaveBeenCalledWith("visit_save", { placeId: "place_1" });
+
+    vi.mocked(recordEvent).mockClear();
+    tx.placeVisit.findFirst.mockResolvedValueOnce({ id: "visit_1" });
+    await saveVisit(input);
+    expect(recordEvent).not.toHaveBeenCalled();
   });
 
   it("같은 사용자·장소 잠금을 걸고 나서 저장한다 — 겹친 요청이 충돌로 실패하지 않게", async () => {

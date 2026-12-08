@@ -9,6 +9,11 @@ export type ClientEventName = (typeof CLIENT_EVENT_NAMES)[number];
 export type ServerEventName = "favorite_add" | "visit_save" | "review_save";
 export type EventName = ClientEventName | ServerEventName;
 
+/** 운영(Vercel Production)에서만 켠다 — DB가 하나라 개발·미리보기 기록이 운영 숫자에 섞인다(계획 V1). 서버에서만 부른다. */
+export function analyticsEnabled(): boolean {
+  return process.env.ANALYTICS_ENABLED === "1";
+}
+
 export const ANON_ID_COOKIE = "ps_aid";
 export const ANON_ID_MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
 export const RETENTION_DAYS = 400;
@@ -91,6 +96,11 @@ export function shouldSkipRequest(headers: Pick<Headers, "get">): boolean {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 익명 id 쿠키의 `Set-Cookie` 값. */
+export function anonIdCookieHeader(anonId: string, secure: boolean): string {
+  return `${ANON_ID_COOKIE}=${anonId}; Path=/; Max-Age=${ANON_ID_MAX_AGE_SECONDS}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
 
 /** 쿠키 값이 우리가 심은 모양일 때만 익명 id로 쓴다. */
 export function validAnonId(value: string | undefined): string | null {

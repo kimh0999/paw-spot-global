@@ -5,16 +5,14 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { prisma } from "@/lib/db/prisma";
 import {
   ANON_ID_COOKIE,
+  analyticsEnabled,
   shouldSkipRequest,
   validAnonId,
   type EventRecord,
   type ServerEventName,
 } from "@/lib/analytics/events";
 
-/** 운영(Vercel Production)에서만 켠다 — DB가 하나라 개발·미리보기 기록이 운영 숫자에 섞인다(계획 V1). */
-export function analyticsEnabled(): boolean {
-  return process.env.ANALYTICS_ENABLED === "1";
-}
+export { analyticsEnabled };
 
 /** 한 건을 쓴다. 관리자는 적지 않는다(V2). 실패는 삼킨다 — 기록이 화면·저장을 막지 않는다. */
 export async function writeEvent(event: EventRecord, anonId: string | null): Promise<void> {

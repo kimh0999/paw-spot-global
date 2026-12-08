@@ -25,7 +25,7 @@ import { usePlaceListState } from "@/components/places/hooks/usePlaceListState";
 import { useUserLocationQuery } from "@/components/places/hooks/useUserLocationQuery";
 import { track } from "@/lib/analytics/client";
 import { DOG_MATCH_FILTER_ENABLED } from "@/lib/dogs/constants";
-import { filterPlaces } from "@/lib/places/filtering";
+import { filterPlaces, matchesSearchQuery } from "@/lib/places/filtering";
 import { getOpenStatus } from "@/lib/places/operating-hours";
 import { getDefaultSortOption } from "@/lib/places/place-list-params";
 import { toListShareQuery } from "@/lib/seo/list-share";
@@ -63,6 +63,8 @@ interface PlacesClientProps {
 /** `영업 중` 빠른 필터의 주소 표현. 기존 필터 모델과 따로 둔다 — 시각에 따라 결과가 바뀌는 조건이다. */
 const OPEN_NOW_PARAM = "open";
 const OPEN_NOW_VALUE = "now";
+/** 검색어 입력을 이만큼 멈추면 검색 한 번으로 적는다(측정 기반 §1). */
+const SEARCH_TRACK_DELAY_MS = 1500;
 
 /** 운영시간을 모르는 곳은 영업 중으로 치지 않는다 — 확인된 것만 보여 준다(§2.3). */
 function isOpenNow(place: PlaceListItem, at: Date) {
@@ -274,18 +276,25 @@ export default function PlacesClient({
     ? dogFilteredPlaces.filter((place) => isOpenNow(place, referenceDate))
     : dogFilteredPlaces;
 
-  // 검색 기록(측정 기반 §1) — 입력을 1.5초 멈췄을 때, 같은 검색어는 한 번만.
-  const visibleCount = visiblePlaces.length;
+  /**
+   * 검색 기록(측정 기반 §1) — 사람이 입력했을 때만, 입력을 멈춘 뒤 한 번.
+   * 주소의 `?q=`로 열린 검색은 적지 않는다. 결과 수는 **검색어로만** 센다 — 다른 필터 때문에 0건인 것을
+   * `결과 0건 검색`에 섞지 않으려고.
+   */
+  const searchTrackTimerRef = useRef<number | undefined>(undefined);
   const lastTrackedQueryRef = useRef("");
-  useEffect(() => {
-    const query = searchQuery.trim();
+  useEffect(() => () => window.clearTimeout(searchTrackTimerRef.current), []);
+  function changeSearchQuery(value: string) {
+    setSearchQuery(value);
+    window.clearTimeout(searchTrackTimerRef.current);
+    const query = value.trim();
     if (query === "" || query === lastTrackedQueryRef.current) return;
-    const timer = window.setTimeout(() => {
+    searchTrackTimerRef.current = window.setTimeout(() => {
       lastTrackedQueryRef.current = query;
-      track({ name: "search", q: query, count: visibleCount });
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [searchQuery, visibleCount]);
+      const count = initialPlaces.filter((place) => matchesSearchQuery(place, query)).length;
+      track({ name: "search", q: query, count });
+    }, SEARCH_TRACK_DELAY_MS);
+  }
 
   /**
    * 임시 선택으로 셌을 때 남는 장소 수.
@@ -596,7 +605,7 @@ export default function PlacesClient({
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => changeSearchQuery(e.target.value)}
                 placeholder={t("list.searchPlaceholder")}
                 aria-label={t("list.searchPlaceholder")}
                 className="h-11 w-full rounded-lg border border-border-control bg-surface pl-10 pr-4 text-sm text-content outline-none transition-colors placeholder:text-content-muted focus:border-primary focus:ring-2 focus:ring-ring"

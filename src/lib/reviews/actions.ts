@@ -133,14 +133,21 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
   }
 
   // 3) 기록·후기·닉네임 — 같은 사용자·장소의 남기기·고치기와 한 줄로 선다. 하나라도 실패하면 모두 되돌린다.
-  let saved: boolean;
+  // 측정 기반: 새로 생긴 방문 기록·처음 쓴 후기만 센다(고치기·공개 전환은 세지 않는다).
+  let saved: { visitCreated: boolean; reviewCreated: boolean } | null;
   try {
     saved = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-visit:${userId}:${placeId}`}))`;
 
       let visitId: string;
+      let visitCreated = false;
       if (input.target === "new") {
         const visitedOn = toDateColumn(input.visitedOn);
+        const existing = await tx.placeVisit.findFirst({
+          where: { userId, placeId, visitedOn },
+          select: { id: true },
+        });
+        visitCreated = !existing;
         const visit = await tx.placeVisit.upsert({
           where: { userId_placeId_visitedOn: { userId, placeId, visitedOn } },
           create: { userId, placeId, visitedOn },
@@ -159,9 +166,10 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
       // 잠금을 기다리는 사이 지워졌을 수 있다.
       const current = await tx.placeVisit.findFirst({
         where: { id: visitId, userId },
-        select: { reviewPublishedAt: true },
+        select: { reviewPublishedAt: true, reviewNote: true, reviewTags: true },
       });
-      if (!current) return false;
+      if (!current) return null;
+      const reviewCreated = current.reviewNote === null && current.reviewTags.length === 0;
 
       if (newNickname !== null) {
         try {
@@ -177,7 +185,7 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
         where: { id: visitId, userId },
         data: { reviewNote: input.note, reviewTags: input.tags, reviewPublishedAt: publishedAt },
       });
-      return count > 0;
+      return count > 0 ? { visitCreated, reviewCreated } : null;
     });
   } catch (caught) {
     if (caught instanceof NicknameTakenError) return { status: "error", code: "NICKNAME_TAKEN" };
@@ -186,7 +194,8 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
   if (!saved) return { status: "error", code: "NOT_FOUND" };
 
   revalidateReviewViews();
-  recordEvent("review_save", { placeId, props: { published: input.publish } });
+  if (saved.visitCreated) recordEvent("visit_save", { placeId });
+  if (saved.reviewCreated) recordEvent("review_save", { placeId, props: { published: input.publish } });
   return { status: "saved", published: input.publish };
 }
 
