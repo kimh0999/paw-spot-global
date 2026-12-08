@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { publicImageFields, type ImageAttributionDisplay } from "@/lib/places/image-attribution";
 import { imageAttributionSelect, isPublicPlace } from "@/lib/places/queries";
 import type { MonthlyVisit } from "@/lib/dogs/monthly";
+import { isReviewTag, type ReviewTag } from "@/lib/reviews/validation";
 
 export interface DogVisit extends MonthlyVisit {
   category: Category;
@@ -21,6 +22,13 @@ export interface DogVisit extends MonthlyVisit {
   dogIds: string[];
   /** 이 기록에 함께 연결된 **다른** 반려견 이름. 삭제 안내에 쓴다(설계서 §9-5). */
   otherDogNames: string[];
+  /** 이 기록의 후기. 이번 달 화면의 상태 줄과 `후기 쓰기·고치기`에 쓴다(이웃 후기 설계서 §3-3). */
+  review: {
+    tags: ReviewTag[];
+    note: string | null;
+    published: boolean;
+    hidden: boolean;
+  };
 }
 
 /**
@@ -35,6 +43,10 @@ export async function listDogVisits(userId: string, dogId: string): Promise<DogV
       id: true,
       visitedOn: true,
       createdAt: true,
+      reviewTags: true,
+      reviewNote: true,
+      reviewPublishedAt: true,
+      reviewHiddenAt: true,
       place: {
         select: {
           id: true,
@@ -70,6 +82,12 @@ export async function listDogVisits(userId: string, dogId: string): Promise<DogV
       },
       dogIds: row.dogs.map((link) => link.dogId),
       otherDogNames: row.dogs.filter((link) => link.dogId !== dogId).map((link) => link.dog.name),
+      review: {
+        tags: row.reviewTags.filter(isReviewTag),
+        note: row.reviewNote,
+        published: row.reviewPublishedAt !== null,
+        hidden: row.reviewHiddenAt !== null,
+      },
     };
   });
 }

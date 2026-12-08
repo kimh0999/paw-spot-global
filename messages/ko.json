@@ -914,8 +914,15 @@
       "findPlaces": "장소 찾기",
       "menu": {
         "label": "{place} 방문 기록 메뉴",
+        "writeReview": "후기 쓰기",
+        "editReview": "후기 고치기",
         "edit": "고치기",
         "delete": "삭제"
+      },
+      "reviewStatus": {
+        "public": "후기 공개 중",
+        "private": "나만 보는 후기",
+        "hidden": "관리자가 숨긴 후기"
       },
       "delete": {
         "title": "이 방문 기록을 지울까요?",

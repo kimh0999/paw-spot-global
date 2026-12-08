@@ -43,6 +43,14 @@ export default async function DogVisitList({ visits, locale, editContext }: DogV
           {visits.map((visit) => {
             const category = mapCategory(visit.category);
             const name = displayPlaceName(visit.place, locale).primary;
+            const hasReview = visit.review.tags.length > 0 || visit.review.note !== null;
+            const reviewStatus = !hasReview
+              ? null
+              : visit.review.hidden
+                ? "hidden"
+                : visit.review.published
+                  ? "public"
+                  : "private";
             return (
               <li key={visit.id} className="flex items-center gap-3 p-3">
                 {visit.place.thumbnailUrl ? (
@@ -71,14 +79,25 @@ export default async function DogVisitList({ visits, locale, editContext }: DogV
                   <p className="text-sm text-content-secondary">
                     {tCategory(category)} · {dayFormat.format(toDateColumn(visit.visitedOn))}
                   </p>
+                  {/* 후기 상태 — 상태 색을 쓰지 않는다(이웃 후기 설계서 §3-3). */}
+                  {reviewStatus && (
+                    <p className="text-xs text-content-secondary">{t(`reviewStatus.${reviewStatus}`)}</p>
+                  )}
                 </div>
                 <VisitRowMenu
                   visit={{
                     id: visit.id,
+                    placeId: visit.place.id,
                     placeName: name,
                     visitedOn: visit.visitedOn,
                     dogIds: visit.dogIds,
                     otherDogNames: visit.otherDogNames,
+                    review: {
+                      id: visit.id,
+                      visitedOn: visit.visitedOn,
+                      dogIds: visit.dogIds,
+                      ...visit.review,
+                    },
                   }}
                   editContext={editContext}
                 />

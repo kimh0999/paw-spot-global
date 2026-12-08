@@ -914,8 +914,15 @@
       "findPlaces": "Find places",
       "menu": {
         "label": "Options for visit to {place}",
+        "writeReview": "Write review",
+        "editReview": "Edit review",
         "edit": "Edit",
         "delete": "Delete"
+      },
+      "reviewStatus": {
+        "public": "Review public",
+        "private": "Private review",
+        "hidden": "Hidden by admin"
       },
       "delete": {
         "title": "Delete this visit?",

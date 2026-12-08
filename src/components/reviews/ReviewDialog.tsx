@@ -91,7 +91,8 @@ export default function ReviewDialog({
   const isHidden = editedVisit?.hidden ?? false;
   const hasExistingReview =
     editedVisit !== undefined && (editedVisit.tags.length > 0 || editedVisit.note !== null);
-  const isEditing = target.kind === "visit" || hasExistingReview;
+  // 이번 달 화면은 후기 없는 기록으로도 연다 — 제목은 후기가 실제로 있는지로 정한다.
+  const isEditing = hasExistingReview;
 
   function changeDate(value: string) {
     setErrorCode(null);

@@ -30,6 +30,7 @@ import OpenStatus from "@/components/places/OpenStatus";
 import PlaceLocationMap from "@/components/places/PlaceLocationMap";
 import PlaceCorrectionDialog from "@/components/places/PlaceCorrectionDialog";
 import PlaceThumb from "@/components/places/PlaceThumb";
+import NeighborReviews from "@/components/reviews/NeighborReviews";
 import ShareButton from "@/components/places/ShareButton";
 import VisitRecordDialog from "@/components/places/VisitRecordDialog";
 import VisitVerdict from "@/components/places/VisitVerdict";
@@ -535,7 +536,8 @@ export default async function PlaceDetailPage({
                 <PlaceCorrectionDialog placeId={place.id} />
               </BeforeYouGoCard>
 
-              {/* Phase 2: 이웃 후기 섹션이 여기 들어온다(시안의 NeighborReviews). 후기 기능 전까지 그리지 않는다. */}
+              {/* 이웃 후기 — 조건 전체 다음, 위치 앞(DESIGN.md §5 Place Detail). */}
+              <NeighborReviews placeId={place.id} placeName={placeName} />
 
               {/* 위치 (시안): 주소와 거리, 이 장소 핀 하나만 있는 지도. */}
               {judgmentInput.location && (
