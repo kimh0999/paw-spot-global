@@ -6,6 +6,7 @@ import {
   UserAuthorizationError,
   requireUserAction,
 } from "@/lib/auth/current-user";
+import { recordEvent } from "@/lib/analytics/server";
 import { prisma } from "@/lib/db/prisma";
 import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 import { toDateColumn } from "@/lib/dates/service-day";
@@ -62,8 +63,13 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
           select: { id: true },
         });
 
-  await prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`place-visit:${user.id}:${placeId}`}))`;
+    // 같은 날 기록이 이미 있으면 반려견만 바꾼다 — 측정에는 새 기록만 센다.
+    const existing = await tx.placeVisit.findFirst({
+      where: { userId: user.id, placeId, visitedOn: toDateColumn(visitedOn) },
+      select: { id: true },
+    });
     const visit = await tx.placeVisit.upsert({
       where: {
         userId_placeId_visitedOn: { userId: user.id, placeId, visitedOn: toDateColumn(visitedOn) },
@@ -78,8 +84,10 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
         data: ownedDogs.map((dog) => ({ visitId: visit.id, dogId: dog.id })),
       });
     }
+    return !existing;
   });
 
+  if (created) recordEvent("visit_save", { placeId });
   return { status: "saved" };
 }
 

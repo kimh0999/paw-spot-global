@@ -25,6 +25,7 @@ const { db, tx } = vi.hoisted(() => {
 });
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/analytics/server", () => ({ recordEvent: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/auth/current-user", () => {
   class UserAuthorizationError extends Error {
@@ -59,6 +60,8 @@ import {
   unhideReview,
   unpublishReview,
 } from "@/lib/reviews/actions";
+
+import { recordEvent } from "@/lib/analytics/server";
 
 const requireUserActionMock = vi.mocked(requireUserAction);
 const requireAdminActionMock = vi.mocked(requireAdminAction);
@@ -124,6 +127,21 @@ describe("saveReview", () => {
     // 관리자 숨김은 작성자가 풀 수 없다.
     expect(data).not.toHaveProperty("reviewHiddenAt");
     expect(revalidatePath).toHaveBeenCalledWith("/[locale]/(detail)/places/[id]", "page");
+  });
+
+  it("측정: 새 방문 기록에 처음 쓴 후기면 visit_save·review_save를 적는다", async () => {
+    tx.placeVisit.findFirst
+      .mockResolvedValueOnce(null) // 같은 날 기록 없음
+      .mockResolvedValueOnce({ reviewPublishedAt: null, reviewNote: null, reviewTags: [] });
+    await saveReview(asNew);
+    expect(recordEvent).toHaveBeenCalledWith("visit_save", { placeId: "place_1" });
+    expect(recordEvent).toHaveBeenCalledWith("review_save", { placeId: "place_1", props: { published: true } });
+  });
+
+  it("측정: 이미 있는 후기를 고치면 적지 않는다", async () => {
+    tx.placeVisit.findFirst.mockResolvedValue({ reviewPublishedAt: null, reviewNote: "전에 쓴 글", reviewTags: [] });
+    await saveReview(onVisit);
+    expect(recordEvent).not.toHaveBeenCalled();
   });
 
   it("공개를 유지하면 처음 공개 시각을 그대로 둔다", async () => {

@@ -1351,6 +1351,29 @@
         "saveFailed": "Couldn't save. Please try again.",
         "hoursHalfMissing": "Fill in both weekday and weekend hours, or leave both empty. Put days off in the closed-days column."
       }
+    },
+    "metrics": {
+      "title": "Metrics",
+      "description": "Usage over the last 7 days, compared with the 7 days before. Admin accounts are not counted.",
+      "openLink": "Metrics",
+      "disabledNote": "Tracking is off in this environment (on in production only).",
+      "vsPrevious": "{diff} vs previous 7 days",
+      "visitorNote": "Visitors are estimated per device (browser). Clearing cookies or switching devices counts as a new visitor.",
+      "totals": {
+        "visitors": "Visitors",
+        "returning": "Returning",
+        "placeViews": "Place views",
+        "directions": "Directions",
+        "favorites": "Favorites",
+        "visits": "Visit records",
+        "reviews": "Reviews"
+      },
+      "daily": "Visitors by day",
+      "topViewed": "Most viewed places",
+      "topDirections": "Most directions",
+      "zeroResultSearches": "Searches with no results",
+      "empty": "No data yet.",
+      "deletedPlace": "(deleted place)"
     }
   },
   "vets": {

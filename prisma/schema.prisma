@@ -529,3 +529,23 @@ model VetVerification {
 
   @@index([clinicId, target])
 }
+
+/// 익명 이용 기록(측정 기반, docs/01-plan/측정-기반.plan.md). 계정·IP·브라우저 정보와 잇지 않는다.
+/// `placeId`에 외래 키를 걸지 않는다 — 장소를 지워도 지난 기록은 남는다. 400일 뒤 지운다.
+model AnalyticsEvent {
+  id        BigInt   @id @default(autoincrement())
+  name      String   @db.VarChar(32)
+  /// 쿠키 `ps_aid`의 무작위 UUID. 없으면 NULL.
+  anonId    String?  @db.Uuid
+  loggedIn  Boolean  @default(false)
+  /// 경로 틀(`/places/:id`). 쿼리 없음.
+  path      String?  @db.VarChar(100)
+  placeId   String?
+  /// 검색: `{ q, count }`, 후기: `{ published }`.
+  props     Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([name, createdAt])
+  @@index([anonId, createdAt])
+}

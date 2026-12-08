@@ -572,6 +572,8 @@ export default async function PlaceDetailPage({
                       href={mapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-track="directions_click"
+                      data-track-place={place.id}
                       className={DIRECTIONS_BUTTON_CLASS}
                     >
                       <Navigation className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -772,6 +774,8 @@ export default async function PlaceDetailPage({
                 href={mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-track="directions_click"
+                data-track-place={place.id}
                 className={cn(DIRECTIONS_BUTTON_CLASS, "flex-[2]")}
               >
                 <Navigation className="h-4 w-4" strokeWidth={2} aria-hidden="true" />

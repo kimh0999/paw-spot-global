@@ -1351,6 +1351,29 @@
         "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요.",
         "hoursHalfMissing": "평일·주말 영업시간을 둘 다 적거나 둘 다 비워 주세요. 쉬는 요일은 휴무일 칸에 적어 주세요."
       }
+    },
+    "metrics": {
+      "title": "측정",
+      "description": "최근 7일 이용 숫자입니다. 괄호 안은 그 앞 7일과의 차이예요. 관리자 계정의 이용은 세지 않아요.",
+      "openLink": "측정",
+      "disabledNote": "이 환경에서는 기록하지 않아요(운영 배포에서만 켜져 있어요).",
+      "vsPrevious": "지난 7일 대비 {diff}",
+      "visitorNote": "방문자는 기기(브라우저) 기준 추정이에요. 쿠키를 지우거나 기기를 바꾸면 새 방문자로 셉니다.",
+      "totals": {
+        "visitors": "방문자",
+        "returning": "재방문",
+        "placeViews": "상세 열람",
+        "directions": "길찾기",
+        "favorites": "즐겨찾기",
+        "visits": "방문 기록",
+        "reviews": "후기"
+      },
+      "daily": "날짜별 방문자",
+      "topViewed": "많이 본 장소",
+      "topDirections": "길찾기 많은 장소",
+      "zeroResultSearches": "결과 0건 검색",
+      "empty": "아직 기록이 없어요.",
+      "deletedPlace": "(지운 장소)"
     }
   },
   "vets": {
