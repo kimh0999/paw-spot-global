@@ -14,10 +14,13 @@
       }
     },
     "nearby": {
-      "titleNeighborhood": "지금 우리 동네에서 갈 수 있는 곳",
+      "titleRegion": "{region}의 장소",
       "titleCurrent": "지금 내 주변에서 갈 수 있는 곳",
       "titleNone": "반려견과 갈 수 있는 곳",
-      "chooseNeighborhood": "동네 고르기",
+      "chooseRegion": "지역 고르기",
+      "changeRegion": "지역 바꾸기",
+      "useLocation": "내 위치로 가까운 곳 보기",
+      "viewRegion": "지역으로 보기",
       "viewAll": "전체 보기",
       "currentPlace": "내 위치",
       "radius": "{place} 반경 {km}km",
@@ -31,6 +34,10 @@
     "empty": {
       "noPlaces": {
         "title": "아직 공개된 장소가 없어요",
+        "description": "확인을 마친 장소부터 하나씩 열고 있어요."
+      },
+      "noPlacesRegion": {
+        "title": "{region}에는 아직 확인한 곳이 없어요.",
         "description": "확인을 마친 장소부터 하나씩 열고 있어요."
       },
       "outsideRadius": {
@@ -75,7 +82,7 @@
         "clear": "전체 보기"
       },
       "heading": {
-        "around": "{place} 주변",
+        "region": "{region}의 장소",
         "aroundMe": "내 위치 주변",
         "title": "반려견과 갈 수 있는 곳",
         "titleWithSize": "{size}과 갈 수 있는 곳",
@@ -989,14 +996,19 @@
       "backToList": "장소 목록으로"
     },
     "neighborhoodFill": {
-      "title": "동네 채우기 현황",
-      "description": "고른 동네 중심 반경 안의 장소를 공개 화면과 같은 기준으로 셉니다.",
-      "openLink": "동네 채우기 현황",
-      "neighborhoodLabel": "동네",
-      "choose": "동네를 고르세요",
+      "title": "지역 채우기 현황",
+      "description": "고른 지역의 장소를 공개 화면과 같은 기준으로 셉니다.",
+      "openLink": "지역 채우기 현황",
+      "regionLabel": "지역",
+      "choose": "지역을 고르세요",
       "show": "보기",
-      "notFound": "고른 동네를 찾지 못했습니다.",
-      "radius": "{name} 중심 반경 {km}km",
+      "notFound": "고른 지역을 찾지 못했습니다.",
+      "scope": "{name} 전체",
+      "withoutRegion": {
+        "title": "지역이 없는 공개 장소",
+        "description": "공개로 저장했지만 지역이 없어 공개 화면 어디에도 나오지 않습니다.",
+        "empty": "없습니다."
+      },
       "stats": {
         "public": "공개",
         "restaurant": "음식점",
@@ -1010,8 +1022,8 @@
       "ofTarget": "목표 {target}",
       "percent": "{percent}%",
       "publicList": {
-        "title": "반경 안 공개 장소",
-        "description": "공개 화면에 나오는 장소를 가까운 순으로 보여 줍니다.",
+        "title": "지역 안 공개 장소",
+        "description": "공개 화면에 나오는 장소입니다.",
         "empty": "없습니다."
       },
       "belowStandard": {
@@ -1031,8 +1043,7 @@
         }
       },
       "edit": "편집",
-      "editPlace": "{name} 편집",
-      "distance": "{meters}m"
+      "editPlace": "{name} 편집"
     },
     "places": {
       "title": "장소 관리",
@@ -1101,6 +1112,8 @@
           "title": "기본 정보",
           "description": "사용자에게 노출되는 장소 기본 정보입니다."
         },
+        "region": "지역",
+        "regionNone": "없음 (공개 화면에 안 나와요)",
         "contact": {
           "title": "연락처 / 링크",
           "description": "사용자가 장소를 확인하거나 이동할 수 있는 공개 연락처와 링크입니다."
@@ -1196,8 +1209,25 @@
           "imageAttributionInvalidSourceUrl": "출처 링크가 http/https 주소가 아닙니다.",
           "imageAttributionInvalidLicenseUrl": "이용 조건 안내 링크가 http/https 주소가 아닙니다.",
           "imageAttributionInvalidLicenseType": "이용 조건 값이 올바르지 않습니다.",
-          "imageAttributionInvalidCreatedYear": "작성연도는 1800~2200 사이의 연도여야 합니다."
+          "imageAttributionInvalidCreatedYear": "작성연도는 1800~2200 사이의 연도여야 합니다.",
+          "regionRequired": "공개하려면 지역을 골라 주세요."
         }
+      },
+      "importLink": "엑셀로 등록",
+      "bulkPublish": {
+        "submit": "선택한 {count}곳 공개",
+        "help": "초안만 고를 수 있습니다. 지역·확인 기록·이미지 출처가 갖춰진 곳만 공개됩니다.",
+        "select": "공개할 초안 고르기",
+        "selectPlace": "{name} 공개 대상으로 고르기",
+        "published": "{count}곳을 공개했습니다.",
+        "forbidden": "관리자만 할 수 있습니다. 다시 로그인해 주세요.",
+        "reason": {
+          "notDraft": "초안이 아님",
+          "regionMissing": "지역 없음",
+          "verificationMissing": "확인 기록 없음",
+          "imageAttribution": "이미지 출처 보완 필요"
+        },
+        "tooMany": "한 번에 {max}곳까지 공개할 수 있습니다. 나눠서 골라 주세요."
       }
     },
     "corrections": {
@@ -1245,6 +1275,81 @@
         "FORBIDDEN": "관리자만 할 수 있어요.",
         "NOT_FOUND": "이미 처리됐거나 없는 후기예요.",
         "FAILED": "처리하지 못했어요. 다시 시도해 주세요."
+      }
+    },
+    "placeImport": {
+      "title": "엑셀로 장소 등록",
+      "description": "양식에 장소를 적어 올리면 한 번에 초안으로 등록합니다. 한 파일에 {max}곳까지 올릴 수 있습니다.",
+      "backToList": "장소 목록으로",
+      "step1": "① 양식 내려받기",
+      "step1Help": "열 이름과 드롭다운을 바꾸지 말고, 예시 줄 아래(3번째 줄부터)에 적어 주세요.",
+      "downloadTemplate": "양식 내려받기",
+      "step2": "② 채운 파일 올리기",
+      "geocodingMissing": "주소로 위치를 찾는 기능이 꺼져 있습니다. 위도·경도 칸을 채운 줄만 등록할 수 있습니다.",
+      "fileLabel": "채운 양식 파일(.xlsx)",
+      "upload": "올려서 확인",
+      "uploading": "확인하는 중…",
+      "fileError": {
+        "noFile": "파일을 골라 주세요.",
+        "notXlsx": ".xlsx 파일만 올릴 수 있습니다.",
+        "tooLarge": "파일이 너무 큽니다. 50곳씩 나눠 올려 주세요.",
+        "forbidden": "관리자만 할 수 있습니다. 다시 로그인해 주세요.",
+        "unreadable": "파일을 읽지 못했습니다. 엑셀에서 .xlsx로 다시 저장해 주세요.",
+        "sheetMissing": "'장소 입력' 시트가 없습니다. 내려받은 양식을 써 주세요.",
+        "headerMismatch": "열 이름이 양식과 다릅니다. 내려받은 양식을 그대로 써 주세요.",
+        "noRows": "적힌 장소가 없습니다. 예시 줄 아래(3번째 줄부터)에 적어 주세요.",
+        "tooManyRows": "한 번에 50곳까지 올릴 수 있습니다. 50곳씩 나눠 올려 주세요."
+      },
+      "step3": "③ 확인하고 등록",
+      "summary": "등록 가능 {ready} · 중복 의심 {duplicate} · 오류 {error}",
+      "draftNote": "초안으로만 등록합니다. 공개는 장소 목록에서 골라서 합니다. 중복 의심 줄은 직접 골라야 들어갑니다.",
+      "register": "{count}곳 초안으로 등록",
+      "registering": "등록하는 중…",
+      "selectRow": "{row}번째 줄 등록",
+      "rowLabel": "{row}번째 줄",
+      "status": {
+        "ready": "등록 가능",
+        "duplicate": "중복 의심",
+        "error": "오류"
+      },
+      "col": {
+        "select": "고르기",
+        "row": "줄",
+        "status": "상태",
+        "name": "이름",
+        "category": "분류",
+        "address": "주소",
+        "core": "핵심 조건",
+        "notes": "확인할 점"
+      },
+      "foundAddress": "찾은 위치: {address}",
+      "coreCount": "{count}/3 확인",
+      "sameAsRow": "{row}번째 줄과 이름이 같습니다.",
+      "existingPlace": "이미 등록된 장소:",
+      "manyCandidates": "주소 후보가 여러 개라 첫 번째를 썼습니다. 찾은 위치를 확인해 주세요.",
+      "resultTitle": "{created}곳 등록 · {failed}곳 실패",
+      "publishHint": "등록한 곳은 초안입니다. 장소 목록에서 골라 공개해 주세요.",
+      "problem": {
+        "required": "꼭 적어야 합니다.",
+        "invalidOption": "허용되지 않는 값입니다: \"{value}\"",
+        "invalidHoursText": "10:00-21:00 형식으로 적어 주세요: \"{value}\"",
+        "invalidClosedDays": "요일을 월,화처럼 적어 주세요: \"{value}\"",
+        "invalidNumber": "숫자가 아닙니다: \"{value}\"",
+        "coordinatePair": "위도와 경도는 둘 다 적거나 둘 다 비워 주세요.",
+        "invalidDate": "날짜를 YYYY-MM-DD로 적어 주세요.",
+        "futureVerifiedAt": "확인일은 오늘 이후일 수 없습니다.",
+        "invalidUrl": "http:// 또는 https:// 로 시작하는 주소를 적어 주세요.",
+        "invalidPhone": "전화번호 형식이 맞지 않습니다.",
+        "invalidInstagram": "인스타그램 아이디 형식이 맞지 않습니다.",
+        "invalidHours": "영업시간이 맞지 않습니다.",
+        "hoursIncompleteDay": "여는 시각과 닫는 시각을 둘 다 적어 주세요.",
+        "regionRequired": "지역을 골라 주세요.",
+        "locationMissing": "위치를 정하지 못했습니다. 주소를 고치거나 위도·경도를 적어 주세요.",
+        "addressNotFound": "이 주소로 위치를 찾지 못했습니다. 주소를 고치거나 위도·경도를 적어 주세요.",
+        "geocodeUnavailable": "지금 주소로 위치를 찾을 수 없습니다. 위도·경도를 적거나 잠시 뒤 다시 올려 주세요.",
+        "outsideRegion": "위치가 {value} 범위 밖입니다. 주소나 위도·경도를 확인해 주세요.",
+        "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요.",
+        "hoursHalfMissing": "평일·주말 영업시간을 둘 다 적거나 둘 다 비워 주세요. 쉬는 요일은 휴무일 칸에 적어 주세요."
       }
     }
   },
@@ -1401,18 +1506,16 @@
   "search": {
     "submit": "검색",
     "mobileTitle": "어디로 갈까요?",
-    "neighborhood": {
-      "label": "동네",
+    "region": {
+      "label": "지역",
       "current": "현재 위치",
-      "choose": "동네 고르기",
-      "title": "동네 고르기",
-      "description": "고른 동네를 기준으로 가까운 곳을 보여 드려요.",
+      "choose": "지역 고르기",
+      "title": "지역 고르기",
+      "description": "고른 지역의 장소를 보여 드려요. 내 위치를 쓰면 가까운 순으로 보여요.",
       "useCurrentLocation": "내 위치 사용",
-      "searchPlaceholder": "동 이름으로 찾기",
-      "loading": "동네 목록을 불러오는 중…",
-      "empty": "아직 고를 수 있는 동네가 없어요. 내 위치를 사용해 주세요.",
-      "noMatch": "맞는 동네가 없어요.",
-      "saveFailed": "동네를 저장하지 못했어요. 다시 시도해 주세요.",
+      "loading": "지역 목록을 불러오는 중…",
+      "empty": "아직 고를 수 있는 지역이 없어요. 내 위치를 사용해 주세요.",
+      "saveFailed": "지역을 저장하지 못했어요. 다시 시도해 주세요.",
       "locationDenied": "위치를 가져오지 못했어요. 브라우저 위치 권한을 확인해 주세요."
     },
     "dog": {

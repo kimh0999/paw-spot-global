@@ -41,12 +41,15 @@ suite("장소 소개·주차 DB 왕복 (격리 DB)", () => {
     role: "ADMIN" as const,
   };
 
+  const TEST_REGION_ID = "test-region-db";
+
   const base = {
     nameKr: "테스트 자연휴양림",
     category: "TRAVEL" as const,
     address: "대전광역시 서구 테스트로 1",
     location: { lat: 36.2, lng: 127.3 },
     visibility: "VISIBLE" as const,
+    regionId: TEST_REGION_ID,
     condition: {
       indoor: "UNKNOWN",
       carrierStrollerPolicy: "UNKNOWN",
@@ -78,6 +81,12 @@ suite("장소 소개·주차 DB 왕복 (격리 DB)", () => {
       where: { id: admin.id },
       update: {},
       create: { id: admin.id, email: admin.email, name: admin.name, role: admin.role },
+    });
+    // 공개 저장에는 지역이 필요하다. 지역은 장소 TRUNCATE와 무관하게 남는다.
+    await m.prisma.region.upsert({
+      where: { id: TEST_REGION_ID },
+      update: {},
+      create: { id: TEST_REGION_ID, name: "테스트 지역" },
     });
   });
 

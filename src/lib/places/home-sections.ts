@@ -13,6 +13,14 @@ export const HOME_RECENT_LIMIT = 4;
  */
 export const HOME_FILL_TARGET = 4;
 
+/**
+ * 마지막 확인일이 최근인 순. 확인 기록이 없는 곳은 뒤로 간다. 원래 배열은 바꾸지 않는다.
+ * `YYYY.MM.DD`는 고정 폭이라 문자열 비교가 곧 날짜 비교다.
+ */
+export function sortByRecentlyVerified(places: PlaceListItem[]): PlaceListItem[] {
+  return [...places].sort((a, b) => (b.latestVerifiedAt ?? "").localeCompare(a.latestVerifiedAt ?? ""));
+}
+
 export interface HomeSections {
   /** 섹션 1: 반경 안에서 고른 카테고리·크기에 맞는 곳. 들어온 순서(거리순)를 지킨다. */
   nearby: PlaceListItem[];
@@ -67,12 +75,10 @@ export function selectHomeSections({
       ? matches(places.filter((place) => !inRadiusSet.has(place))).slice(0, shortBy)
       : [];
 
-  // `YYYY.MM.DD`는 고정 폭이라 문자열 비교가 곧 날짜 비교다.
   const shownIds = new Set([...nearby, ...further].map((place) => place.id));
-  const recent = places
-    .filter((place) => place.latestVerifiedAt != null && !shownIds.has(place.id))
-    .sort((a, b) => (b.latestVerifiedAt ?? "").localeCompare(a.latestVerifiedAt ?? ""))
-    .slice(0, HOME_RECENT_LIMIT);
+  const recent = sortByRecentlyVerified(
+    places.filter((place) => place.latestVerifiedAt != null && !shownIds.has(place.id)),
+  ).slice(0, HOME_RECENT_LIMIT);
 
   return {
     nearby,

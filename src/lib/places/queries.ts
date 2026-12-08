@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { isWithinRadius } from "@/lib/geo/origin";
 import { HOME_CATEGORY_PLACE_LIMIT, MVP_PLACE_CATEGORIES } from "@/lib/places/constants";
+import { sortByRecentlyVerified } from "@/lib/places/home-sections";
 import {
   imageAttributionStatus,
   missingAttributionFields,
@@ -34,6 +35,8 @@ export interface GetPlacesOptions {
   sort?: string;
   /** 기준점(lat·lng)에서 이 거리 안의 장소만 남긴다. 기준점이 없으면 무시한다. */
   radiusMeters?: number;
+  /** 이 지역(`Place.regionId`)의 장소만. 지역이 없는 장소는 빠진다. */
+  regionId?: string;
 }
 
 export function mapIndoorPolicy(indoor: string): PlaceListItem["indoor"] {
@@ -212,10 +215,14 @@ export async function getSitemapPlaces(): Promise<{ id: string; updatedAt: Date 
   });
 }
 
-async function findPlaces() {
+async function findPlaces(regionId?: string) {
   return prisma.place.findMany({
     // 홈 `전체` 탭과 결과 범위를 맞춘다. ETC는 목록 카테고리 칩이 없으므로 여기서도 제외한다.
-    where: { ...PUBLIC_PLACE_WHERE, category: { in: [...MVP_PLACE_CATEGORIES] } },
+    where: {
+      ...PUBLIC_PLACE_WHERE,
+      category: { in: [...MVP_PLACE_CATEGORIES] },
+      ...(regionId !== undefined ? { regionId } : {}),
+    },
     select: placeListSelect,
     orderBy: { updatedAt: "desc" },
   });
@@ -470,10 +477,10 @@ export async function getPlaceById(id: string): Promise<PlaceDetail | null> {
 }
 
 export async function getPlaces(options: GetPlacesOptions = {}): Promise<PlaceListItem[]> {
-  const { lat, lng, sort, radiusMeters } = options;
+  const { lat, lng, sort, radiusMeters, regionId } = options;
 
   const [rows, coords] = await Promise.all([
-    findPlaces(),
+    findPlaces(regionId),
     findPlaceCoordinates(lat, lng),
   ]);
 
@@ -490,6 +497,8 @@ export async function getPlaces(options: GetPlacesOptions = {}): Promise<PlaceLi
       (a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity),
     );
   }
+  // 지역 채우기 목록처럼 `recent`를 달라는 곳이 마지막 편집순을 받지 않게.
+  if (sort === "recent") return sortByRecentlyVerified(items);
 
   return items;
 }
@@ -575,6 +584,8 @@ export interface AdminPlaceDetail {
   usageGuideEn: string | null;
   tourApiId: string | null;
   visibility: string;
+  /** 공개 화면의 지역. 없으면 공개 화면 어디에도 나오지 않는다. */
+  regionId: string | null;
   createdAt: Date;
   updatedAt: Date;
   condition: {
@@ -623,6 +634,7 @@ export async function getAdminPlaceById(id: string): Promise<AdminPlaceDetail | 
       hoursNote: true,
       tourApiId: true,
       visibility: true,
+      regionId: true,
       createdAt: true,
       updatedAt: true,
       condition: {
@@ -718,6 +730,7 @@ export async function getAdminPlaceById(id: string): Promise<AdminPlaceDetail | 
     ...descriptionParking,
     tourApiId: place.tourApiId ?? null,
     visibility: String(place.visibility),
+    regionId: place.regionId ?? null,
     createdAt: place.createdAt,
     updatedAt: place.updatedAt,
     condition: place.condition

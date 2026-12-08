@@ -6,9 +6,9 @@ import { getDefaultDog, getUserDogsByIds } from "@/lib/dogs/queries";
 import { parseDogSelection } from "@/lib/dogs/selection";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
-import { NEIGHBORHOOD_URL_PARAM } from "@/lib/neighborhoods/cookie";
-import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
 import { getPlaces } from "@/lib/places/queries";
+import { REGION_URL_PARAM } from "@/lib/regions/cookie";
+import { getRequestOrigin } from "@/lib/regions/request-origin";
 import { isSupportedLocale } from "@/lib/i18n/locale";
 import { parseListShareConditions, toListShareQuery, toUrlSearchParams } from "@/lib/seo/list-share";
 import { describeListShare } from "@/lib/seo/list-share-description";
@@ -58,8 +58,8 @@ interface PlacesPageProps {
     dogId?: string;
     dogIds?: string;
     match?: string;
-    /** 공유 링크의 동네(`NEIGHBORHOOD_URL_PARAM`). */
-    n?: string;
+    /** 공유 링크의 지역(`REGION_URL_PARAM`). */
+    r?: string;
   }>;
 }
 
@@ -75,18 +75,19 @@ export default async function PlacesPage({
   const userLocation = parseUrlCoord(searchParams.lat, searchParams.lng);
 
   const user = await getCurrentUser();
-  // 거리 기준점: 현재 위치 > 내 동네 > 쿠키 동네. 목록은 반경으로 자르지 않고 거리만 붙인다.
-  const origin = await getRequestOrigin({
+  // 기준점: 현재 위치 > 지역(주소·계정·쿠키·하나뿐인 지역). 현재 위치면 반경으로 자르지 않고 거리만 붙인다.
+  // 지역이면 그 지역 장소만, 거리 없이(설계서 §3-2).
+  const { origin, canChooseRegion } = await getRequestOrigin({
     user,
     urlCoord: userLocation,
-    urlNeighborhoodId: searchParams[NEIGHBORHOOD_URL_PARAM] ?? null,
+    urlRegionId: searchParams[REGION_URL_PARAM] ?? null,
     locale,
   });
-  const hasOrigin = origin.kind !== "none";
   const places = await getPlaces({
-    lat: hasOrigin ? origin.lat : undefined,
-    lng: hasOrigin ? origin.lng : undefined,
+    lat: origin.kind === "current" ? origin.lat : undefined,
+    lng: origin.kind === "current" ? origin.lng : undefined,
     sort: searchParams.sort,
+    regionId: origin.kind === "region" ? origin.region.id : undefined,
   });
   const selection = parseDogSelection(searchParams);
 
@@ -119,7 +120,7 @@ export default async function PlacesPage({
         size: dog.size,
       }))}
       hasStaleDogSelection={hasStaleDogSelection}
-      searchOrigin={summarizeOrigin(origin)}
+      searchOrigin={summarizeOrigin(origin, canChooseRegion)}
       defaultDog={defaultDog}
     />
   );

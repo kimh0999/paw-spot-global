@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MapPin, Search } from "lucide-react";
 
-import NeighborhoodPicker from "@/components/search/NeighborhoodPicker";
+import RegionPicker from "@/components/search/RegionPicker";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -64,16 +64,24 @@ export default function MobileSearch({
         <DialogTitle>{t("mobileTitle")}</DialogTitle>
 
         <section>
-          <h3 className="text-xs font-semibold text-content">{t("neighborhood.label")}</h3>
-          <NeighborhoodPicker>
-            <button
-              type="button"
-              className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-lg border border-border-control px-3 text-sm text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
+          <h3 className="text-xs font-semibold text-content">{t("region.label")}</h3>
+          {origin.canChooseRegion || origin.kind !== "region" ? (
+            <RegionPicker>
+              <button
+                type="button"
+                className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-lg border border-border-control px-3 text-sm text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <MapPin className="size-4" aria-hidden="true" />
+                {originText}
+              </button>
+            </RegionPicker>
+          ) : (
+            // 고를 지역이 하나뿐이면 누를 것이 없다 — 지역 이름만 보인다(설계서 §3-4).
+            <p className="mt-2 flex min-h-11 items-center gap-2 text-sm text-content">
               <MapPin className="size-4" aria-hidden="true" />
               {originText}
-            </button>
-          </NeighborhoodPicker>
+            </p>
+          )}
         </section>
 
         <section>

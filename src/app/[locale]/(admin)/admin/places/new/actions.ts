@@ -50,6 +50,7 @@ function mapZodIssuesToFieldErrors(
         "verificationIncomplete",
         "hoursIncompleteDay",
         "invalidHours",
+        "regionRequired",
       ] as const;
       if ((knownKeys as readonly string[]).includes(issue.message)) {
         result[field] = t(issue.message as (typeof knownKeys)[number]);

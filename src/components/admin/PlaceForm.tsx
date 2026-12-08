@@ -29,6 +29,7 @@ import type {
   ImageAttributionStatus,
 } from "@/lib/places/image-attribution";
 import type { PolicyDetails, PolicyDetailsRead } from "@/lib/places/policy-details";
+import type { RegionOption } from "@/lib/regions/queries";
 import { ConditionPolicySelect } from "./policy-details/ConditionPolicySelect";
 import { PolicyDetailsSection } from "./policy-details/PolicyDetailsSection";
 import { parsePlaceFormData } from "@/lib/places/form-data";
@@ -81,6 +82,7 @@ export type PlaceFormInitialValues = {
   usageGuideEn?: string | null;
   tourApiId?: string | null;
   visibility?: string;
+  regionId?: string | null;
   condition?: {
     indoor?: string;
     carrierStrollerPolicy?: string;
@@ -108,6 +110,8 @@ export type PlaceFormInitialValues = {
 type PlaceFormProps = {
   action: (prevState: ActionState, formData: FormData) => Promise<ActionState>;
   mode: "create" | "edit";
+  /** 고를 수 있는 지역. 이름은 관리자 locale에 맞춰 이미 골라 왔다. */
+  regions: RegionOption[];
   initialValues?: PlaceFormInitialValues;
   submitLabel?: string;
   successContent?: React.ReactNode;
@@ -222,6 +226,7 @@ type FieldErrors = Record<string, string>;
 export function PlaceForm({
   action,
   mode,
+  regions,
   initialValues,
   submitLabel = "장소 등록",
   successContent,
@@ -320,6 +325,7 @@ export function PlaceForm({
       if (issue.message === "futureVerifiedAt") return tV("futureVerifiedAt");
       if (issue.message === "invalidPhone") return tV("invalidPhone");
       if (issue.message === "verificationIncomplete") return tV("verificationIncomplete");
+      if (issue.message === "regionRequired") return tV("regionRequired");
     }
 
     if (pathStr === "location.lat") return tV("invalidLatitude");
@@ -501,6 +507,39 @@ export function PlaceForm({
           {allFieldErrors["address"] && (
             <p id="address-error" className="text-sm text-destructive">
               {allFieldErrors["address"]}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="regionId" className="text-sm font-medium">
+            {t("region")}
+          </label>
+          <select
+            id="regionId"
+            name="regionId"
+            // 새 장소는 지역이 하나뿐이면 그 지역에서 시작한다(설계서 §3-5).
+            defaultValue={
+              iv?.regionId ?? (mode === "create" && regions.length === 1 ? regions[0].id : "")
+            }
+            className={cn(
+              "min-h-11 rounded border px-3 py-2",
+              allFieldErrors["regionId"] && "border-destructive",
+            )}
+            aria-invalid={!!allFieldErrors["regionId"]}
+            aria-describedby={allFieldErrors["regionId"] ? "regionId-error" : undefined}
+            onChange={() => clearError("regionId")}
+          >
+            <option value="">{t("regionNone")}</option>
+            {regions.map((region) => (
+              <option key={region.id} value={region.id}>
+                {region.label}
+              </option>
+            ))}
+          </select>
+          {allFieldErrors["regionId"] && (
+            <p id="regionId-error" className="text-sm text-destructive">
+              {allFieldErrors["regionId"]}
             </p>
           )}
         </div>

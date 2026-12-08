@@ -10,33 +10,37 @@ import {
   summarizeNeighborhoodFill,
   unlistedReason,
 } from "@/lib/neighborhoods/fill-status";
-import { getNeighborhoodFillData } from "@/lib/neighborhoods/fill-status-queries";
-import { listNeighborhoods } from "@/lib/neighborhoods/queries";
+import { findPublicPlacesWithoutRegion, getRegionFillData } from "@/lib/neighborhoods/fill-status-queries";
 import { mapCategory } from "@/lib/places/queries";
+import { listRegions } from "@/lib/regions/queries";
 
 interface Props {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ n?: string }>;
+  searchParams: Promise<{ r?: string }>;
 }
-
-const METERS_PER_KM = 1000;
 
 function percentOf(part: number, whole: number): number {
   return whole === 0 ? 0 : Math.round((part / whole) * 100);
 }
 
+/**
+ * 지역 채우기 현황 (설계 `docs/02-design/시-단위-지역.design.md` §3-5).
+ * 경로 이름(`neighborhood-fill`)은 관리자 북마크 때문에 이번에는 그대로 둔다.
+ */
 export default async function NeighborhoodFillPage({ params, searchParams }: Props) {
-  const [{ locale: rawLocale }, { n: neighborhoodId }] = await Promise.all([params, searchParams]);
+  const [{ locale: rawLocale }, { r: chosenRegionId }] = await Promise.all([params, searchParams]);
   const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
-  const [t, tCategory, neighborhoods, data] = await Promise.all([
+  const regions = await listRegions(locale);
+  // 지역이 하나뿐이면 고르지 않아도 그 지역을 보여 준다.
+  const regionId = chosenRegionId ?? (regions.length === 1 ? regions[0].id : undefined);
+  const [t, tCategory, data, regionlessPlaces] = await Promise.all([
     getTranslations({ locale, namespace: "admin.neighborhoodFill" }),
     getTranslations({ locale, namespace: "places.card.category" }),
-    listNeighborhoods(locale),
-    neighborhoodId ? getNeighborhoodFillData(neighborhoodId, locale) : Promise.resolve(null),
+    regionId ? getRegionFillData(regionId, locale) : Promise.resolve(null),
+    findPublicPlacesWithoutRegion(),
   ]);
 
   const summary = data ? summarizeNeighborhoodFill(data.publicPlaces, new Date()) : null;
-  const sigungus = [...new Set(neighborhoods.map((option) => option.sigungu))];
 
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-4 py-8">
@@ -45,26 +49,20 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
         <p className="mt-1 text-sm text-content-secondary">{t("description")}</p>
       </div>
 
-      {/* GET 폼이라 고른 동네가 주소(?n=)에 남는다. 새로고침·공유해도 같은 화면이다. */}
+      {/* GET 폼이라 고른 지역이 주소(?r=)에 남는다. 새로고침·공유해도 같은 화면이다. */}
       <form className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label htmlFor="n" className="text-sm font-medium">
-            {t("neighborhoodLabel")}
+          <label htmlFor="r" className="text-sm font-medium">
+            {t("regionLabel")}
           </label>
-          <select id="n" name="n" defaultValue={neighborhoodId ?? ""} className="min-h-11 rounded border px-3 py-2">
+          <select id="r" name="r" defaultValue={regionId ?? ""} className="min-h-11 rounded border px-3 py-2">
             <option value="" disabled>
               {t("choose")}
             </option>
-            {sigungus.map((sigungu) => (
-              <optgroup key={sigungu} label={sigungu}>
-                {neighborhoods
-                  .filter((option) => option.sigungu === sigungu)
-                  .map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-              </optgroup>
+            {regions.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
             ))}
           </select>
         </div>
@@ -73,13 +71,41 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
         </Button>
       </form>
 
-      {neighborhoodId && !data && <p className="text-sm text-content-secondary">{t("notFound")}</p>}
+      {/* 지역이 없는 공개 장소는 어느 지역 현황에도 잡히지 않는다 — 지역을 고르기 전에도 보인다. */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold text-content">{t("withoutRegion.title")}</h2>
+          <p className="text-sm text-content-secondary">{t("withoutRegion.description")}</p>
+        </div>
+        {regionlessPlaces.length === 0 ? (
+          <p className="text-sm text-content-muted">{t("withoutRegion.empty")}</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {regionlessPlaces.map((place) => (
+              <li key={place.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span>
+                  <span className="font-medium text-content">{place.nameKr}</span>
+                  <span className="text-content-secondary">
+                    {" · "}
+                    {tCategory(mapCategory(place.category))}
+                  </span>
+                </span>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/admin/places/${place.id}/edit`} aria-label={t("editPlace", { name: place.nameKr })}>
+                    {t("edit")}
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {regionId && !data && <p className="text-sm text-content-secondary">{t("notFound")}</p>}
 
       {data && summary && (
         <>
-          <p className="text-sm text-content-secondary">
-            {t("radius", { name: data.neighborhood.label, km: data.radiusMeters / METERS_PER_KM })}
-          </p>
+          <p className="text-sm text-content-secondary">{t("scope", { name: data.region.label })}</p>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
@@ -111,7 +137,7 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
             ))}
           </div>
 
-          {/* 반경 안 공개 장소 전체. 경계 근처 장소가 3km 안에 들어왔는지 이름으로 확인한다. */}
+          {/* 지역 안 공개 장소 전체. 공개 화면에 실제로 나오는 곳을 이름으로 확인한다. */}
           <section className="space-y-3">
             <div>
               <h2 className="text-lg font-semibold text-content">{t("publicList.title")}</h2>
@@ -130,12 +156,6 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
                         <span className="text-content-secondary">
                           {" · "}
                           {tCategory(place.category)}
-                          {place.distanceMeters != null && (
-                            <>
-                              {" · "}
-                              {t("distance", { meters: Math.round(place.distanceMeters) })}
-                            </>
-                          )}
                         </span>
                       </span>
                       <Button variant="outline" size="sm" asChild>
@@ -198,8 +218,6 @@ export default async function NeighborhoodFillPage({ params, searchParams }: Pro
                         <span className="text-content-secondary">
                           {" · "}
                           {tCategory(mapCategory(place.category))}
-                          {" · "}
-                          {t("distance", { meters: Math.round(place.distanceMeters) })}
                         </span>
                       </span>
                       <span className="flex items-center gap-3">

@@ -112,6 +112,8 @@ const placeBaseSchema = z.object({
   thumbnailUrl: httpUrlSchema.nullish(),
   tourApiId: z.string().nullish(),
   visibility: z.enum(PLACE_VISIBILITY).default("DRAFT"),
+  // 공개 화면은 지역으로 장소를 고른다. 지역 없이 공개하면 어디에도 나오지 않는다(아래 `requireRegionWhenVisible`).
+  regionId: z.string().min(1).max(40).nullish(),
   hours: hoursFormSchema,
   hoursNote: z.string().max(HOURS_NOTE_MAX_LENGTH).nullish(),
 
@@ -158,9 +160,21 @@ const verificationSchema = z.object({
   ...policySnapshotShape,
 });
 
-export const placeInputSchema = placeBaseSchema.extend({
-  verification: verificationSchema,
-});
+/** 공개(`VISIBLE`)로 저장하려면 지역이 있어야 한다 — 지역이 없는 공개 장소는 공개 화면 어디에도 나오지 않는다. */
+function requireRegionWhenVisible(
+  data: { visibility: string; regionId?: string | null },
+  ctx: z.RefinementCtx,
+) {
+  if (data.visibility === "VISIBLE" && !data.regionId) {
+    ctx.addIssue({ code: "custom" as const, message: "regionRequired", path: ["regionId"] });
+  }
+}
+
+export const placeInputSchema = placeBaseSchema
+  .extend({
+    verification: verificationSchema,
+  })
+  .superRefine(requireRegionWhenVisible);
 
 export type PlaceInput = z.infer<typeof placeInputSchema>;
 
@@ -175,6 +189,7 @@ export const placeUpdateSchema = placeBaseSchema
       ...policySnapshotShape,
     }),
   })
+  .superRefine(requireRegionWhenVisible)
   .superRefine((data, ctx) => {
     const { method, verifiedAt, rawPolicyText, sourceLanguages, sourceUrl } =
       data.verification;

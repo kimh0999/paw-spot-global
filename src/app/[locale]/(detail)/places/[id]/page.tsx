@@ -43,8 +43,8 @@ import { formatDistance, haversineDistance } from "@/lib/geo/distance";
 import { parseUrlCoord, summarizeOrigin } from "@/lib/geo/origin";
 import { DEFAULT_LOCALE } from "@/lib/constants";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
-import { getRequestOrigin } from "@/lib/neighborhoods/request-origin";
 import { formatAreaLabel } from "@/lib/places/area-label";
+import { getRequestOrigin } from "@/lib/regions/request-origin";
 import { cn } from "@/lib/utils";
 import { safeHttpUrl } from "@/lib/validation/url";
 import { getFavoritePlaceIds } from "@/lib/favorites/queries";
@@ -211,14 +211,14 @@ export default async function PlaceDetailPage({
   const mapUrl =
     place.location != null ? buildNaverMapPlaceUrl(place.nameKr, place.address) : null;
 
-  // 거리는 기준점(현재 위치 > 내 동네 > 쿠키 동네)이 있을 때만 낸다. 임의의 중심을 만들지 않는다.
-  const origin = await getRequestOrigin({
+  // 거리는 현재 위치가 있을 때만 낸다. 지역에는 기준 좌표가 없다 — 임의의 중심을 만들지 않는다.
+  const { origin, canChooseRegion } = await getRequestOrigin({
     user,
     urlCoord: parseUrlCoord(searchParams.lat, searchParams.lng),
     locale: safeLocale,
   });
   const distanceText =
-    origin.kind !== "none" && place.location != null
+    origin.kind === "current" && place.location != null
       ? formatDistance(
           haversineDistance(origin.lat, origin.lng, place.location.lat, place.location.lng),
           safeLocale,
@@ -377,7 +377,7 @@ export default async function PlaceDetailPage({
       />
       {/* 상세도 공통 헤더를 갖는다. 없으면 사용자는 뒤로 가기 말고 이동할 길을 잃는다
           (DESIGN.md §5 Header와 main의 소유 위치). */}
-      <Header searchOrigin={summarizeOrigin(origin)} searchDog={defaultDog} />
+      <Header searchOrigin={summarizeOrigin(origin, canChooseRegion)} searchDog={defaultDog} />
 
       {/* 모바일 하단 고정 바만큼 아래 여백을 둔다. */}
       <main id="main-content" tabIndex={-1} className="bg-canvas pb-28 lg:pb-20">
