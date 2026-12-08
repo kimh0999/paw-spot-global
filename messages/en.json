@@ -805,7 +805,8 @@
     "account": "Account",
     "primaryNav": "Main menu",
     "language": "Language",
-    "menu": "Open menu"
+    "menu": "Open menu",
+    "privacy": "Privacy policy"
   },
   "favorites": {
     "title": "Favorites",
@@ -976,7 +977,8 @@
       "alreadySignedIn": "You are already signed in.",
       "loginFailed": "Sign-in failed. Please try again.",
       "accessDenied": "This Google account does not have administrator access.",
-      "configurationError": "Authentication is not configured correctly. Contact the site administrator."
+      "configurationError": "Authentication is not configured correctly. Contact the site administrator.",
+      "privacyLink": "Privacy policy"
     },
     "forbidden": {
       "title": "Administrator access required",
@@ -1564,5 +1566,10 @@
         "travel": "Walks & trips"
       }
     }
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "intro": "Paw Spot handles your personal data under the Personal Information Protection Act of Korea. Below is what we collect and why, how long we keep it, and how you can delete it.",
+    "effectiveDate": "Effective: {date}"
   }
 }

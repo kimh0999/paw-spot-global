@@ -3,8 +3,10 @@ import { getTranslations } from "next-intl/server";
 
 import { auth, signIn } from "@/auth";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { getSafeCallbackUrl } from "@/lib/auth/safe-callback-url";
 import { isSupportedLocale } from "@/lib/i18n/locale";
+import { getPrivacyContact } from "@/lib/legal/privacy";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 
 interface LoginPageProps {
@@ -77,6 +79,13 @@ export default async function LoginPage({
             {t("google")}
           </Button>
         </form>
+        {getPrivacyContact() && (
+          <p className="mt-4 text-center text-xs text-content-muted">
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-content">
+              {t("privacyLink")}
+            </Link>
+          </p>
+        )}
       </section>
     </main>
   );
