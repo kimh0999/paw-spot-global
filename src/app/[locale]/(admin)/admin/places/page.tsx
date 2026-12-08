@@ -7,9 +7,12 @@ import { Link } from "@/i18n/navigation";
 import { countOpenCorrections } from "@/lib/corrections/queries";
 import { countReportedReviews } from "@/lib/reviews/queries";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
+import { PUBLISH_CHECKBOX_NAME } from "@/lib/places/bulk-publish";
 import { getAdminPlaces, mapCategory } from "@/lib/places/queries";
 import type { AdminPlaceRow } from "@/lib/places/queries";
 import { MapPin } from "lucide-react";
+
+import BulkPublishForm from "./BulkPublishForm";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -86,6 +89,20 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
     ];
   }
 
+  /** 초안만 일괄 공개 대상이다. 표와 카드가 같은 이름으로 싣고, 액션이 id로 겹침을 없앤다. */
+  function draftCheckbox(place: AdminPlaceRow, name: string) {
+    if (place.visibility !== "DRAFT") return null;
+    return (
+      <input
+        type="checkbox"
+        name={PUBLISH_CHECKBOX_NAME}
+        value={place.id}
+        className="size-5"
+        aria-label={t("bulkPublish.selectPlace", { name })}
+      />
+    );
+  }
+
   const statItems = [
     { label: t("total"), value: stats.total },
     { label: t("visible"), value: stats.visible },
@@ -117,6 +134,9 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
               {tReviews("openLink")} ({reportedReviewCount})
             </Link>
           </Button>
+          <Button variant="outline" asChild>
+            <Link href="/admin/places/import">{t("importLink")}</Link>
+          </Button>
           <Button asChild>
             <Link href="/admin/places/new">{t("addPlace")}</Link>
           </Button>
@@ -142,12 +162,15 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
           </Button>
         </div>
       ) : (
-        <>
+        <BulkPublishForm>
           {/* Desktop table */}
           <div className="hidden md:block overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-surface-subtle/60">
                 <tr>
+                  <th className="w-10 py-3 pl-4">
+                    <span className="sr-only">{t("bulkPublish.select")}</span>
+                  </th>
                   <th className="w-16 px-4 py-3" />
                   <th className="px-4 py-3 text-left font-medium text-content-secondary">{t("placeName")}</th>
                   <th className="px-4 py-3 text-left font-medium text-content-secondary">{t("category")}</th>
@@ -166,6 +189,7 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
                   const badgeVariant = VISIBILITY_BADGE[place.visibility] ?? "outline";
                   return (
                     <tr key={place.id} className="hover:bg-surface-subtle/50 transition-colors">
+                      <td className="py-3 pl-4">{draftCheckbox(place, name)}</td>
                       <td className="px-4 py-3">
                         {place.thumbnailUrl ? (
                           <div className="relative h-12 w-12 overflow-hidden rounded-lg bg-surface-subtle">
@@ -234,6 +258,7 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
               return (
                 <div key={place.id} className="rounded-xl border border-border bg-surface p-4 shadow-sm space-y-3">
                   <div className="flex items-start gap-3">
+                    {draftCheckbox(place, name)}
                     {place.thumbnailUrl ? (
                       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-subtle">
                         <Image src={place.thumbnailUrl} alt={name} fill unoptimized className="object-cover" />
@@ -283,7 +308,7 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
               );
             })}
           </div>
-        </>
+        </BulkPublishForm>
       )}
     </main>
   );

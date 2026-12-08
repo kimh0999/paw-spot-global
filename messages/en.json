@@ -1212,6 +1212,21 @@
           "imageAttributionInvalidCreatedYear": "Year created must be between 1800 and 2200.",
           "regionRequired": "Choose an area before publishing."
         }
+      },
+      "importLink": "Import from Excel",
+      "bulkPublish": {
+        "submit": "Publish {count} selected",
+        "help": "Only drafts can be selected. Only places with a region, a check record and complete image credits are published.",
+        "select": "Select drafts to publish",
+        "selectPlace": "Select {name} to publish",
+        "published": "Published {count}.",
+        "forbidden": "Admins only. Please sign in again.",
+        "reason": {
+          "notDraft": "not a draft",
+          "regionMissing": "no region",
+          "verificationMissing": "no check record",
+          "imageAttribution": "image credit incomplete"
+        }
       }
     },
     "corrections": {
@@ -1259,6 +1274,80 @@
         "FORBIDDEN": "Admins only.",
         "NOT_FOUND": "Already handled or not found.",
         "FAILED": "Couldn't complete. Please try again."
+      }
+    },
+    "placeImport": {
+      "title": "Import places from Excel",
+      "description": "Fill in the template and upload it to add places as drafts in one go. Up to {max} places per file.",
+      "backToList": "Back to places",
+      "step1": "1. Download the template",
+      "step1Help": "Keep the column names and dropdowns as they are, and start writing below the example row (from row 3).",
+      "downloadTemplate": "Download template",
+      "step2": "2. Upload the filled-in file",
+      "geocodingMissing": "Address lookup is turned off. Only rows with latitude and longitude filled in can be imported.",
+      "fileLabel": "Filled-in template (.xlsx)",
+      "upload": "Upload and check",
+      "uploading": "Checking…",
+      "fileError": {
+        "noFile": "Choose a file.",
+        "notXlsx": "Only .xlsx files can be uploaded.",
+        "tooLarge": "The file is too large. Split it into files of 50 places.",
+        "forbidden": "Admins only. Please sign in again.",
+        "unreadable": "Couldn't read the file. Save it again as .xlsx in Excel.",
+        "sheetMissing": "The '장소 입력' sheet is missing. Use the downloaded template.",
+        "headerMismatch": "The column names don't match the template. Use the downloaded template as is.",
+        "noRows": "No places found. Write them below the example row (from row 3).",
+        "tooManyRows": "Up to 50 places per upload. Split it into files of 50 places."
+      },
+      "step3": "3. Check and import",
+      "summary": "Ready {ready} · Possible duplicate {duplicate} · Error {error}",
+      "draftNote": "Places are added as drafts only. Publish them from the places list. Possible duplicates are added only if you select them.",
+      "register": "Add {count} as drafts",
+      "registering": "Adding…",
+      "selectRow": "Import row {row}",
+      "rowLabel": "Row {row}",
+      "status": {
+        "ready": "Ready",
+        "duplicate": "Possible duplicate",
+        "error": "Error"
+      },
+      "col": {
+        "select": "Select",
+        "row": "Row",
+        "status": "Status",
+        "name": "Name",
+        "category": "Category",
+        "address": "Address",
+        "core": "Key conditions",
+        "notes": "Notes"
+      },
+      "foundAddress": "Found location: {address}",
+      "coreCount": "{count}/3 confirmed",
+      "sameAsRow": "Same name as row {row}.",
+      "existingPlace": "Already registered:",
+      "manyCandidates": "Several address matches; the first was used. Check the found location.",
+      "resultTitle": "{created} added · {failed} failed",
+      "publishHint": "Added places are drafts. Select and publish them from the places list.",
+      "problem": {
+        "required": "Required.",
+        "invalidOption": "Not an allowed value: \"{value}\"",
+        "invalidHoursText": "Use the 10:00-21:00 format: \"{value}\"",
+        "invalidClosedDays": "Write days like 월,화: \"{value}\"",
+        "invalidNumber": "Not a number: \"{value}\"",
+        "coordinatePair": "Fill in both latitude and longitude, or leave both empty.",
+        "invalidDate": "Write the date as YYYY-MM-DD.",
+        "futureVerifiedAt": "The check date can't be in the future.",
+        "invalidUrl": "Enter an address starting with http:// or https://.",
+        "invalidPhone": "The phone number format is invalid.",
+        "invalidInstagram": "The Instagram handle format is invalid.",
+        "invalidHours": "The opening hours are invalid.",
+        "hoursIncompleteDay": "Enter both opening and closing times.",
+        "regionRequired": "Choose a region.",
+        "locationMissing": "Couldn't set the location. Fix the address or enter latitude and longitude.",
+        "addressNotFound": "No location found for this address. Fix the address or enter latitude and longitude.",
+        "geocodeUnavailable": "Address lookup is unavailable right now. Enter latitude and longitude or try again later.",
+        "outsideRegion": "The found location is outside {value}. Check the address.",
+        "saveFailed": "Couldn't save. Please try again."
       }
     }
   },
