@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { signOut, useSession } from "next-auth/react";
-import { Heart, LogIn, LogOut, MapPin, Menu, PawPrint, Stethoscope } from "lucide-react";
+import { Heart, LogIn, LogOut, MapPin, Menu, PawPrint, ShieldCheck, Stethoscope } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Link, usePathname } from "@/i18n/navigation";
+import { getPrivacyContact } from "@/lib/legal/privacy";
 
 const NAV_ITEMS = [
   { href: "/places", labelKey: "places", icon: MapPin },
@@ -32,6 +33,8 @@ export default function HeaderMenu() {
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const isAuthenticated = status === "authenticated" && !!session?.user;
+  // 책임자·연락처가 설정되기 전에는 처리방침 링크를 두지 않는다(페이지도 404).
+  const hasPrivacyPolicy = getPrivacyContact() !== null;
 
   return (
     <DropdownMenu>
@@ -68,6 +71,14 @@ export default function HeaderMenu() {
             <Link href="/login" className="min-h-11">
               <LogIn className="size-4" aria-hidden="true" />
               {t("login")}
+            </Link>
+          </DropdownMenuItem>
+        )}
+        {hasPrivacyPolicy && (
+          <DropdownMenuItem asChild>
+            <Link href="/privacy" aria-current={pathname === "/privacy" ? "page" : undefined} className="min-h-11">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+              {t("privacy")}
             </Link>
           </DropdownMenuItem>
         )}

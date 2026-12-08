@@ -805,7 +805,8 @@
     "account": "계정",
     "primaryNav": "주요 메뉴",
     "language": "언어",
-    "menu": "메뉴 열기"
+    "menu": "메뉴 열기",
+    "privacy": "개인정보 처리방침"
   },
   "favorites": {
     "title": "즐겨찾기",
@@ -976,7 +977,8 @@
       "alreadySignedIn": "이미 로그인되어 있습니다.",
       "loginFailed": "로그인에 실패했습니다. 다시 시도해 주세요.",
       "accessDenied": "이 Google 계정에는 관리자 권한이 없습니다.",
-      "configurationError": "인증 설정이 올바르지 않습니다. 사이트 관리자에게 문의하세요."
+      "configurationError": "인증 설정이 올바르지 않습니다. 사이트 관리자에게 문의하세요.",
+      "privacyLink": "개인정보 처리방침"
     },
     "forbidden": {
       "title": "관리자 권한이 필요합니다",
@@ -1564,5 +1566,10 @@
         "travel": "산책·여행"
       }
     }
+  },
+  "privacy": {
+    "title": "개인정보 처리방침",
+    "intro": "Paw Spot은 이용자의 개인정보를 「개인정보 보호법」에 따라 처리합니다. 무엇을 왜 모으는지, 얼마나 보관하는지, 어떻게 지울 수 있는지 아래에 적었습니다.",
+    "effectiveDate": "시행일: {date}"
   }
 }
