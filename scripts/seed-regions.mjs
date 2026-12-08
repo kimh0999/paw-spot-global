@@ -67,7 +67,10 @@ async function main() {
     const { rows: places } = await client.query(
       `SELECT id, "nameKr", address, visibility::text AS visibility,
               ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng
-         FROM "Place" WHERE "regionId" IS NULL ORDER BY visibility, "nameKr"`,
+         FROM "Place" WHERE "regionId" IS NULL ORDER BY visibility, "nameKr"
+          FOR UPDATE`,
+      // 읽은 주소·좌표로 지역을 정한다 — 끝날 때까지 행을 잠가, 그 사이 편집이 주소를 바꾼 뒤
+      // 옛 값으로 지역이 들어가지 않게 한다. 동시 편집은 이 트랜잭션이 끝난 뒤 자기 값으로 쓴다.
     );
 
     const auto = [];

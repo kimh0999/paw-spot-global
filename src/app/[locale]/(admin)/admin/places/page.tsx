@@ -7,12 +7,11 @@ import { Link } from "@/i18n/navigation";
 import { countOpenCorrections } from "@/lib/corrections/queries";
 import { countReportedReviews } from "@/lib/reviews/queries";
 import { displayPlaceName, isSupportedLocale } from "@/lib/i18n/locale";
-import { PUBLISH_CHECKBOX_NAME } from "@/lib/places/bulk-publish";
 import { getAdminPlaces, mapCategory } from "@/lib/places/queries";
 import type { AdminPlaceRow } from "@/lib/places/queries";
 import { MapPin } from "lucide-react";
 
-import BulkPublishForm from "./BulkPublishForm";
+import BulkPublishForm, { DraftCheckbox } from "./BulkPublishForm";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -89,18 +88,10 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
     ];
   }
 
-  /** 초안만 일괄 공개 대상이다. 표와 카드가 같은 이름으로 싣고, 액션이 id로 겹침을 없앤다. */
+  /** 초안만 일괄 공개 대상이다. 표와 카드의 칸은 `BulkPublishForm`의 선택 하나를 같이 본다. */
   function draftCheckbox(place: AdminPlaceRow, name: string) {
     if (place.visibility !== "DRAFT") return null;
-    return (
-      <input
-        type="checkbox"
-        name={PUBLISH_CHECKBOX_NAME}
-        value={place.id}
-        className="size-5"
-        aria-label={t("bulkPublish.selectPlace", { name })}
-      />
-    );
+    return <DraftCheckbox placeId={place.id} label={t("bulkPublish.selectPlace", { name })} />;
   }
 
   const statItems = [

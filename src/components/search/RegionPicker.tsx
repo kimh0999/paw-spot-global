@@ -37,7 +37,8 @@ interface RegionPickerProps {
  *
  * `내 위치 사용`은 주소에 좌표를 얹고(현재 위치가 지역보다 앞선다), 지역을 고르면
  * 좌표를 걷어 낸다 — 남겨 두면 고른 지역이 화면에 반영되지 않는다.
- * 고를 지역이 둘 이상일 때만 검색 알약에 나온다(`OriginSummary.canChooseRegion`).
+ * 검색 알약에는 고를 지역이 둘 이상이거나, 지금 기준이 지역이 아닐 때(현재 위치·없음) 나온다 —
+ * 후자는 지역 보기로 돌아가거나 `내 위치 사용`을 누를 입구가 이것뿐이다.
  */
 export default function RegionPicker({ children }: RegionPickerProps) {
   const t = useTranslations("search.region");
@@ -83,6 +84,8 @@ export default function RegionPicker({ children }: RegionPickerProps) {
         params.delete("lat");
         params.delete("lng");
         params.delete(REGION_URL_PARAM);
+        // 기준 위치가 사라졌으니 거리순도 걷는다(`useUserLocationQuery.clearLocation`과 같다).
+        if (params.get("sort") === "distance") params.delete("sort");
       });
       router.refresh();
       setOpen(false);

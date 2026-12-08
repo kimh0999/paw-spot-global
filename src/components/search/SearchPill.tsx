@@ -66,14 +66,15 @@ export default function SearchPill({
       role="search"
       className="mx-auto hidden items-center rounded-full border border-border bg-canvas shadow-sm md:flex"
     >
-      {origin.canChooseRegion ? (
+      {origin.canChooseRegion || origin.kind !== "region" ? (
         <RegionPicker>
           <button type="button" className={SEGMENT_CLASS}>
             {regionSegmentContent}
           </button>
         </RegionPicker>
       ) : (
-        // 고를 지역이 하나뿐이면 누를 것이 없다 — 지역 이름만 보인다(설계서 §3-4).
+        // 지역 보기인데 고를 지역이 하나뿐이면 누를 것이 없다 — 지역 이름만 보인다(설계서 §3-4).
+        // 현재 위치·없음일 때는 지역으로 돌아갈 입구가 필요해 위에서 선택 창을 연다.
         <div className={SEGMENT_LAYOUT_CLASS}>{regionSegmentContent}</div>
       )}
 

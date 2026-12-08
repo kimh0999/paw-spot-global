@@ -65,7 +65,7 @@ export default function MobileSearch({
 
         <section>
           <h3 className="text-xs font-semibold text-content">{t("region.label")}</h3>
-          {origin.canChooseRegion ? (
+          {origin.canChooseRegion || origin.kind !== "region" ? (
             <RegionPicker>
               <button
                 type="button"

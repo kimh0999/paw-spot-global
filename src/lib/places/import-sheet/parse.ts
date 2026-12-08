@@ -148,11 +148,19 @@ function buildHours(cells: SheetRow["cells"], problems: CellProblem[]) {
   apply("hoursWeekday", WEEKDAYS);
   apply("hoursWeekend", WEEKEND);
 
-  if (cells.closedDays) {
-    const closed = parseClosedDays(cells.closedDays);
-    if (!closed) problems.push({ column: "closedDays", code: "invalidClosedDays", value: cells.closedDays });
-    // 휴무는 빈 칸이다(`hoursFormSchema`). 영업시간이 하나도 없으면 휴무일만으로는 운영시간을 만들지 않는다.
-    else for (const day of closed) hours[day] = { open: "", close: "" };
+  const closed = cells.closedDays ? parseClosedDays(cells.closedDays) : [];
+  if (!closed) problems.push({ column: "closedDays", code: "invalidClosedDays", value: cells.closedDays });
+  // 휴무는 빈 칸이다(`hoursFormSchema`). 영업시간이 하나도 없으면 휴무일만으로는 운영시간을 만들지 않는다.
+  else for (const day of closed) hours[day] = { open: "", close: "" };
+
+  // 평일·주말 중 한쪽만 적으면 비운 쪽 요일이 휴무로 저장된다. 휴무일 칸이 그 요일을 덮을 때만 받는다.
+  const halfMissing = (key: "hoursWeekday" | "hoursWeekend", days: readonly DayKey[]) =>
+    !cells[key] && days.some((day) => !closed?.includes(day));
+  if (cells.hoursWeekday && halfMissing("hoursWeekend", WEEKEND)) {
+    problems.push({ column: "hoursWeekend", code: "hoursHalfMissing" });
+  }
+  if (cells.hoursWeekend && halfMissing("hoursWeekday", WEEKDAYS)) {
+    problems.push({ column: "hoursWeekday", code: "hoursHalfMissing" });
   }
   return hours;
 }
@@ -204,7 +212,9 @@ export function sheetRowToPlaceInput(
   const { cells } = row;
   const regionName = cells.region;
   const regionId = regionName ? regionIdByName.get(regionName) : undefined;
-  if (regionName && !regionId) problems.push({ column: "region", code: "invalidOption", value: regionName });
+  // 양식에서 지역은 필수다. 스키마는 공개 저장에서만 지역을 요구하므로(등록은 초안) 여기서 막는다.
+  if (!regionName) problems.push({ column: "region", code: "required" });
+  else if (!regionId) problems.push({ column: "region", code: "invalidOption", value: regionName });
 
   return {
     nameKr: cells.nameKr ?? "",

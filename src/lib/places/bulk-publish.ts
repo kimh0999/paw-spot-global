@@ -1,6 +1,6 @@
 import { blocksPublicImage, imageAttributionStatus, type ImageAttributionRecord } from "@/lib/places/image-attribution";
 
-/** 목록의 초안 행 체크박스 이름. 화면과 공개 액션이 같이 쓴다. */
+/** 일괄 공개 요청에서 장소 id를 싣는 칸 이름. 화면과 공개 액션이 같이 쓴다. */
 export const PUBLISH_CHECKBOX_NAME = "placeIds";
 
 /**

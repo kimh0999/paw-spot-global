@@ -85,6 +85,10 @@ function fillInputSheet(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLOR.exampleFill } };
   });
 
+  // 전화는 텍스트 칸으로 둔다 — 숫자 칸이면 엑셀이 `0421234567`의 앞자리 0을 지운다.
+  const phoneColumn = sheet.getColumn(columns.findIndex((column) => column.key === "phone") + 1);
+  phoneColumn.numFmt = "@";
+
   columns.forEach((column, index) => {
     const range = listRanges.get(column.key);
     if (!range) return;

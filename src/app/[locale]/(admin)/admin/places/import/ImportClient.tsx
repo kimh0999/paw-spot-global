@@ -90,8 +90,8 @@ export default function ImportClient({ templateHref, geocodingConfigured }: Impo
       </section>
 
       {state.status === "preview" && (
-        // 새 파일을 올리면 고른 줄·등록 결과를 처음부터 다시 잡는다.
-        <ImportPreview key={state.rows.map((row) => `${row.rowNumber}:${row.status}`).join(",")} rows={state.rows} />
+        // 올릴 때마다 고른 줄·등록 결과를 처음부터 다시 잡는다.
+        <ImportPreview key={state.previewId} rows={state.rows} />
       )}
     </div>
   );

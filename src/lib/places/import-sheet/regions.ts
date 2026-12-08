@@ -1,7 +1,7 @@
-import regionSeed from "../../../../prisma/seed/regions.json";
-
-import type { ImportRegion, RegionBounds } from "@/lib/places/import-sheet/validate";
 import { listRegions } from "@/lib/regions/queries";
+import type { ImportRegion, RegionBounds } from "@/lib/places/import-sheet/validate";
+
+import regionSeed from "../../../../prisma/seed/regions.json";
 
 /**
  * 등록에 쓰는 지역 목록: DB의 지역(id·한국어 이름) + 시드의 범위 사각형.

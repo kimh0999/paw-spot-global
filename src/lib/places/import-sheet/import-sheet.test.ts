@@ -128,6 +128,23 @@ describe("parseRow — 시트 값 → 저장값", () => {
     expect(future.problems).toEqual([{ column: "verifiedAt", code: "futureVerifiedAt" }]);
   });
 
+  it("평일만 적고 주말을 비우면 막는다 — 비운 요일이 휴무로 저장되지 않게. 휴무일 칸이 덮으면 받는다", () => {
+    const weekdayOnly = parseRow(row({ ...cells, hoursWeekend: undefined, closedDays: undefined }), REGIONS, { lat: 36.36, lng: 127.35 });
+    expect(weekdayOnly.problems).toEqual([{ column: "hoursWeekend", code: "hoursHalfMissing" }]);
+
+    const weekendClosed = parseRow(row({ ...cells, hoursWeekend: undefined, closedDays: "토,일" }), REGIONS, { lat: 36.36, lng: 127.35 });
+    expect(weekendClosed.ok).toBe(true);
+
+    const noHours = parseRow(row({ ...cells, hoursWeekday: undefined, hoursWeekend: undefined, closedDays: undefined }), REGIONS, { lat: 36.36, lng: 127.35 });
+    expect(noHours.ok).toBe(true);
+    if (noHours.ok) expect(noHours.input.hours).toBeNull();
+  });
+
+  it("지역 칸이 비면 필수로 막는다 — 초안이어도 공개 때 막히지 않게", () => {
+    const parsed = parseRow(row({ ...cells, region: undefined }), REGIONS, { lat: 36.36, lng: 127.35 });
+    expect(parsed.problems).toEqual([{ column: "region", code: "required" }]);
+  });
+
   it("영업시간 형식이 다르면 그 칸을 짚는다", () => {
     const parsed = parseRow(row({ ...cells, hoursWeekday: "11시~21시" }), REGIONS, { lat: 36.36, lng: 127.35 });
     expect(parsed.problems).toEqual([{ column: "hoursWeekday", code: "invalidHoursText", value: "11시~21시" }]);
@@ -176,6 +193,17 @@ describe("validateImportRows — 미리보기 상태", () => {
     });
     expect(called).toBe(0);
     expect(result.status).toBe("ready");
+  });
+
+  it("시트 좌표도 지역 범위 밖이면 위도 칸을 짚는다", async () => {
+    // 36.35를 37.35로 잘못 적은 경우.
+    const [result] = await validateImportRows([row({ ...cells, lat: "37.35", lng: "127.38" })], {
+      regions: REGIONS,
+      geocode: found,
+      findDuplicates: noDuplicates,
+    });
+    expect(result.status).toBe("error");
+    expect(result.problems).toContainEqual({ column: "lat", code: "outsideRegion", value: "대전" });
   });
 
   it("DB에 비슷한 장소가 있거나 시트 안에서 이름이 겹치면 duplicate", async () => {

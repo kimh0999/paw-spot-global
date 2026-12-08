@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { isWithinRadius } from "@/lib/geo/origin";
 import { HOME_CATEGORY_PLACE_LIMIT, MVP_PLACE_CATEGORIES } from "@/lib/places/constants";
+import { sortByRecentlyVerified } from "@/lib/places/home-sections";
 import {
   imageAttributionStatus,
   missingAttributionFields,
@@ -496,6 +497,8 @@ export async function getPlaces(options: GetPlacesOptions = {}): Promise<PlaceLi
       (a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity),
     );
   }
+  // 지역 채우기 목록처럼 `recent`를 달라는 곳이 마지막 편집순을 받지 않게.
+  if (sort === "recent") return sortByRecentlyVerified(items);
 
   return items;
 }

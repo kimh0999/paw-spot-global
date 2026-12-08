@@ -1226,7 +1226,8 @@
           "regionMissing": "no region",
           "verificationMissing": "no check record",
           "imageAttribution": "image credit incomplete"
-        }
+        },
+        "tooMany": "You can publish up to {max} at a time. Select fewer and try again."
       }
     },
     "corrections": {
@@ -1346,8 +1347,9 @@
         "locationMissing": "Couldn't set the location. Fix the address or enter latitude and longitude.",
         "addressNotFound": "No location found for this address. Fix the address or enter latitude and longitude.",
         "geocodeUnavailable": "Address lookup is unavailable right now. Enter latitude and longitude or try again later.",
-        "outsideRegion": "The found location is outside {value}. Check the address.",
-        "saveFailed": "Couldn't save. Please try again."
+        "outsideRegion": "The location is outside {value}. Check the address or the latitude and longitude.",
+        "saveFailed": "Couldn't save. Please try again.",
+        "hoursHalfMissing": "Fill in both weekday and weekend hours, or leave both empty. Put days off in the closed-days column."
       }
     }
   },

@@ -19,7 +19,13 @@ export type ImportFileError = SheetFileError | "noFile" | "notXlsx" | "tooLarge"
 export type PreviewImportState =
   | { status: "idle" }
   | { status: "fileError"; error: ImportFileError }
-  | { status: "preview"; rows: ImportRowResult[]; geocodingAvailable: boolean };
+  | {
+      status: "preview";
+      /** 올릴 때마다 새 값. 같은 모양의 파일을 다시 올려도 미리보기 상태(선택·등록 결과)를 새로 잡는다. */
+      previewId: string;
+      rows: ImportRowResult[];
+      geocodingAvailable: boolean;
+    };
 
 async function ensureAdmin() {
   try {
@@ -48,7 +54,7 @@ export async function previewImport(_prev: PreviewImportState, formData: FormDat
     geocode: geocodeAddress,
     findDuplicates: findPossibleDuplicates,
   });
-  return { status: "preview", rows, geocodingAvailable: isGeocodingConfigured() };
+  return { status: "preview", previewId: crypto.randomUUID(), rows, geocodingAvailable: isGeocodingConfigured() };
 }
 
 /** 등록할 줄. 미리보기에서 받은 칸 원문과 좌표를 그대로 돌려보낸다 — 서버가 다시 검사한다. */

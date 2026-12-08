@@ -77,7 +77,7 @@ export const IMPORT_COLUMNS: readonly ImportColumn[] = [
   { key: "website", header: "홈페이지", required: false, width: 20, hint: "http(s):// 로 시작하는 주소" },
   { key: "instagram", header: "인스타그램", required: false, width: 14, hint: "아이디만(@는 있어도 된다)" },
   { key: "hoursWeekday", header: "평일 영업시간", required: false, width: 14, example: "11:00-21:00", hint: "월~금. 10:00-21:00 형식. 요일마다 다르면 비워 두고 등록 후 편집에서" },
-  { key: "hoursWeekend", header: "주말 영업시간", required: false, width: 14, example: "10:00-22:00", hint: "토·일. 10:00-21:00 형식" },
+  { key: "hoursWeekend", header: "주말 영업시간", required: false, width: 14, example: "10:00-22:00", hint: "토·일. 10:00-21:00 형식. 평일·주말은 둘 다 적거나 둘 다 비운다 — 한쪽이 휴무면 휴무일 칸에 적는다" },
   { key: "closedDays", header: "휴무일", required: false, width: 10, example: "월", hint: "예: 월 / 월,화. 그 요일은 휴무로 저장한다" },
   { key: "hoursNote", header: "운영 메모", required: false, width: 20, hint: "브레이크타임, 라스트오더 등" },
   {

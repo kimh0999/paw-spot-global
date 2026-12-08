@@ -189,13 +189,15 @@ export async function validateImportRows(
         location = { lat: found.lat, lng: found.lng };
         geocodedAddress = found.roadAddress;
         geocodeCandidates = found.candidates;
-        const region = deps.regions.find((candidate) => candidate.name === row.cells.region);
-        if (region?.bounds && !withinBounds(location, region.bounds)) {
-          problems.push({ column: "address", code: "outsideRegion", value: region.name });
-        }
       } else {
         problems.push({ column: "address", code: found.status === "notFound" ? "addressNotFound" : "geocodeUnavailable" });
       }
+    }
+
+    // 시트에 적은 좌표도 같은 범위로 본다 — 위도 한 자리 오타가 다른 도시를 찍는다.
+    const region = deps.regions.find((candidate) => candidate.name === row.cells.region);
+    if (location && region?.bounds && !withinBounds(location, region.bounds)) {
+      problems.push({ column: geocodeCandidates > 0 ? "address" : "lat", code: "outsideRegion", value: region.name });
     }
 
     const parsed = parseRow(row, deps.regions, location, problems);

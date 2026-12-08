@@ -14,6 +14,7 @@ const MAX_PUBLISH_IDS = 100;
 export type PublishPlacesState =
   | { status: "idle" }
   | { status: "forbidden" }
+  | { status: "tooMany"; max: number }
   | { status: "done"; published: number; blocked: { id: string; nameKr: string; reasons: PublishBlockReason[] }[] };
 
 /** 고른 초안을 공개한다. 장소마다 공개 조건을 보고, 막힌 곳은 이유와 함께 초안으로 남긴다. */
@@ -27,8 +28,10 @@ export async function publishPlaces(_prev: PublishPlacesState, formData: FormDat
 
   // 넓은 화면 표와 좁은 화면 카드가 같은 이름의 칸을 가진다 — 겹친 id는 하나로 본다.
   const ids = [...new Set(formData.getAll(PUBLISH_CHECKBOX_NAME).filter((value): value is string => typeof value === "string"))];
+  // 넘친 만큼 조용히 빠지지 않게 요청 전체를 돌려보낸다.
+  if (ids.length > MAX_PUBLISH_IDS) return { status: "tooMany", max: MAX_PUBLISH_IDS };
   const places = await prisma.place.findMany({
-    where: { id: { in: ids.slice(0, MAX_PUBLISH_IDS) } },
+    where: { id: { in: ids } },
     select: {
       id: true,
       nameKr: true,
