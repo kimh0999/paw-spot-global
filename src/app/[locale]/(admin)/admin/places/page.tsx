@@ -27,12 +27,13 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
   // Next 15부터 params/searchParams는 Promise다. 기존 참조를 그대로 두기 위해 풀어서 같은 이름에 담는다.
   const params = await paramsPromise;
   const safeLocale = isSupportedLocale(params.locale) ? params.locale : "en";
-  const [t, tCard, tFill, tCorrections, tReviews, openCorrectionCount, reportedReviewCount] = await Promise.all([
+  const [t, tCard, tFill, tCorrections, tReviews, tMetrics, openCorrectionCount, reportedReviewCount] = await Promise.all([
     getTranslations({ locale: safeLocale, namespace: "admin.places" }),
     getTranslations({ locale: safeLocale, namespace: "places.card" }),
     getTranslations({ locale: safeLocale, namespace: "admin.neighborhoodFill" }),
     getTranslations({ locale: safeLocale, namespace: "admin.corrections" }),
     getTranslations({ locale: safeLocale, namespace: "admin.reviews" }),
+    getTranslations({ locale: safeLocale, namespace: "admin.metrics" }),
     countOpenCorrections(),
     countReportedReviews(),
   ]);
@@ -124,6 +125,9 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
             <Link href="/admin/reviews">
               {tReviews("openLink")} ({reportedReviewCount})
             </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/admin/metrics">{tMetrics("openLink")}</Link>
           </Button>
           <Button variant="outline" asChild>
             <Link href="/admin/places/import">{t("importLink")}</Link>

@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { assertSupportedLocale } from "@/i18n/assert-locale";
+import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import DocumentLocale from "@/components/i18n/DocumentLocale";
 import SessionProvider from "@/components/providers/SessionProvider";
 import { SUPPORTED_LOCALES } from "@/lib/constants";
@@ -84,6 +85,7 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <DocumentLocale />
+      <AnalyticsTracker />
       <SessionProvider session={session}>{children}</SessionProvider>
     </NextIntlClientProvider>
   );

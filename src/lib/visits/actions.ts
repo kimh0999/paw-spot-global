@@ -6,6 +6,7 @@ import {
   UserAuthorizationError,
   requireUserAction,
 } from "@/lib/auth/current-user";
+import { recordEvent } from "@/lib/analytics/server";
 import { prisma } from "@/lib/db/prisma";
 import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 import { toDateColumn } from "@/lib/dates/service-day";
@@ -80,6 +81,7 @@ export async function saveVisit(raw: unknown): Promise<SaveVisitResult> {
     }
   });
 
+  recordEvent("visit_save", { placeId });
   return { status: "saved" };
 }
 

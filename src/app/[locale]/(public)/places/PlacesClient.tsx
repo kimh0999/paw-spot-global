@@ -23,6 +23,7 @@ import ShareButton from "@/components/places/ShareButton";
 import SortDropdown from "@/components/places/SortDropdown";
 import { usePlaceListState } from "@/components/places/hooks/usePlaceListState";
 import { useUserLocationQuery } from "@/components/places/hooks/useUserLocationQuery";
+import { track } from "@/lib/analytics/client";
 import { DOG_MATCH_FILTER_ENABLED } from "@/lib/dogs/constants";
 import { filterPlaces } from "@/lib/places/filtering";
 import { getOpenStatus } from "@/lib/places/operating-hours";
@@ -272,6 +273,19 @@ export default function PlacesClient({
   const visiblePlaces = openNow
     ? dogFilteredPlaces.filter((place) => isOpenNow(place, referenceDate))
     : dogFilteredPlaces;
+
+  // 검색 기록(측정 기반 §1) — 입력을 1.5초 멈췄을 때, 같은 검색어는 한 번만.
+  const visibleCount = visiblePlaces.length;
+  const lastTrackedQueryRef = useRef("");
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query === "" || query === lastTrackedQueryRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastTrackedQueryRef.current = query;
+      track({ name: "search", q: query, count: visibleCount });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, visibleCount]);
 
   /**
    * 임시 선택으로 셌을 때 남는 장소 수.

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { recordEvent } from "@/lib/analytics/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { prisma } from "@/lib/db/prisma";
 
@@ -29,6 +30,7 @@ export async function toggleFavorite(
   } else {
     await prisma.favorite.create({ data: { userId: user.id, placeId } });
     favorited = true;
+    recordEvent("favorite_add", { placeId });
   }
 
   for (const locale of ["en", "ko"]) {

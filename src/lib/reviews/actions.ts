@@ -7,6 +7,7 @@ import { UserAuthorizationError, requireUserAction } from "@/lib/auth/current-us
 import { AdminAuthorizationError, requireAdminAction } from "@/lib/auth/require-admin";
 import { SUPPORTED_LOCALES } from "@/lib/constants";
 import { toDateColumn } from "@/lib/dates/service-day";
+import { recordEvent } from "@/lib/analytics/server";
 import { prisma } from "@/lib/db/prisma";
 import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 import { PUBLIC_REVIEW_WHERE } from "@/lib/reviews/queries";
@@ -185,6 +186,7 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
   if (!saved) return { status: "error", code: "NOT_FOUND" };
 
   revalidateReviewViews();
+  recordEvent("review_save", { placeId, props: { published: input.publish } });
   return { status: "saved", published: input.publish };
 }
 
