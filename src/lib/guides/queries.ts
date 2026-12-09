@@ -2,7 +2,7 @@ import type { DogGuide } from "@prisma/client";
 
 import { fromDateColumn } from "@/lib/dates/service-day";
 import { prisma } from "@/lib/db/prisma";
-import { isGuideVisible, type DogForMatching, type GuideForMatching } from "./matching";
+import { guidesForDog, isGuideVisible, type DogForMatching, type GuideForMatching, type MatchedGuide } from "./matching";
 
 /** DB 행 → 판정 함수 입력. 날짜는 `YYYY-MM-DD`로 바꾼다. */
 export function toGuideForMatching(row: DogGuide): GuideForMatching {
@@ -68,6 +68,7 @@ export async function getVisibleGuides(today: string): Promise<DogGuide[]> {
 }
 
 export interface GuideDog extends DogForMatching {
+  id: string;
   name: string;
 }
 
@@ -80,8 +81,28 @@ export async function getDefaultGuideDog(userId: string | null | undefined): Pro
   const dog = await prisma.dog.findFirst({
     where: { userId },
     orderBy: { createdAt: "asc" },
-    select: { name: true, size: true, breedCode: true, birthDate: true },
+    select: { id: true, name: true, size: true, breedCode: true, birthDate: true },
   });
   if (!dog) return null;
   return { ...dog, birthDate: dog.birthDate ? fromDateColumn(dog.birthDate) : null };
+}
+
+/** 판정 결과에 화면이 쓸 원래 행을 붙인다. */
+export interface GuideCandidate extends GuideForMatching {
+  row: DogGuide;
+}
+
+/** 이 반려견(없으면 null)에게 보이고 맞는 글을 §3 순서로. 공개된 글이 하나도 없으면 빈 배열. */
+export async function getMatchedGuides(
+  dog: DogForMatching | null,
+  regionId: string | null,
+  today: string,
+): Promise<MatchedGuide<GuideCandidate>[]> {
+  const rows = await getVisibleGuides(today);
+  return guidesForDog(
+    rows.map((row) => ({ ...toGuideForMatching(row), row })),
+    dog,
+    regionId,
+    today,
+  );
 }

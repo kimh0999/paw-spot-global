@@ -1612,6 +1612,17 @@
       "opensNewTab": "(opens in a new tab)",
       "policyNote": "Policies can change. Please check the source again before you go.",
       "healthNote": "This is general information. Talk to a vet about your dog's condition."
+    },
+    "list": {
+      "title": "Guides for {name}",
+      "seeAll": "See all",
+      "seeLess": "Show less",
+      "birthdayHint": "Add a birthday to see guides for your dog's age.",
+      "birthdayHintLink": "Edit dog details"
+    },
+    "home": {
+      "dog": "{count, plural, one {# guide} other {# guides}} for {name}",
+      "register": "Add your dog to see guides made for them"
     }
   }
 }

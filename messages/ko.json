@@ -1612,6 +1612,17 @@
       "opensNewTab": "(새 탭)",
       "policyNote": "정책은 바뀔 수 있어요. 이용 전에 출처에서 한 번 더 확인해 주세요.",
       "healthNote": "일반 안내예요. 아이 상태는 수의사와 상담해 주세요."
+    },
+    "list": {
+      "title": "{name}에게 해당하는 안내",
+      "seeAll": "모두 보기",
+      "seeLess": "접기",
+      "birthdayHint": "생일을 넣으면 나이에 맞는 안내도 보여요",
+      "birthdayHintLink": "반려견 정보 고치기"
+    },
+    "home": {
+      "dog": "{name}에게 해당하는 안내 {count}개",
+      "register": "반려견을 등록하면 맞춤 안내를 볼 수 있어요"
     }
   }
 }

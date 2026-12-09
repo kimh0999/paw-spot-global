@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import HomeEmptyState from "@/components/home/HomeEmptyState";
 import HomeFilterBar from "@/components/home/HomeFilterBar";
 import HomePlaceSection from "@/components/home/HomePlaceSection";
+import HomeGuides from "@/components/guides/HomeGuides";
 import ShareButton from "@/components/places/ShareButton";
 import ChooseRegionButton from "@/components/search/ChooseRegionButton";
 import { Link } from "@/i18n/navigation";
@@ -243,6 +244,8 @@ export default async function Home({ params, searchParams }: HomeProps) {
           referenceDate={referenceDate}
           empty={renderNearbyEmpty()}
         />
+
+        <HomeGuides user={user} locale={locale} className="mt-10" />
 
         {further.length > 0 && (
           <HomePlaceSection
