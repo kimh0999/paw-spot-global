@@ -17,7 +17,10 @@ interface HomeGuidesProps {
  */
 export default async function HomeGuides({ user, locale, className }: HomeGuidesProps) {
   const today = todayInServiceZone(new Date());
-  const dog = await getDefaultGuideDog(user?.id);
+  const [dog, region] = await Promise.all([
+    getDefaultGuideDog(user?.id),
+    user ? getGuideRegion(user, locale) : Promise.resolve(null),
+  ]);
 
   if (!dog) {
     const visible = await getVisibleGuides(today);
@@ -29,7 +32,6 @@ export default async function HomeGuides({ user, locale, className }: HomeGuides
     );
   }
 
-  const region = await getGuideRegion(user, locale);
   const matched = await getMatchedGuides(dog, region?.id ?? null, today);
   if (matched.length === 0) return null;
   return (

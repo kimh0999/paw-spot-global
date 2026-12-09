@@ -1,11 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import HomeGuides from "@/components/guides/HomeGuides";
 import Header from "@/components/Header";
 import HomeEmptyState from "@/components/home/HomeEmptyState";
 import HomeFilterBar from "@/components/home/HomeFilterBar";
 import HomePlaceSection from "@/components/home/HomePlaceSection";
-import HomeGuides from "@/components/guides/HomeGuides";
 import ShareButton from "@/components/places/ShareButton";
 import ChooseRegionButton from "@/components/search/ChooseRegionButton";
 import { Link } from "@/i18n/navigation";
@@ -245,7 +246,10 @@ export default async function Home({ params, searchParams }: HomeProps) {
           empty={renderNearbyEmpty()}
         />
 
-        <HomeGuides user={user} locale={locale} className="mt-10" />
+        {/* 안내 조회가 장소 목록을 늦추지 않게 따로 흘려보낸다. 기다리는 동안은 비워 둔다. */}
+        <Suspense fallback={null}>
+          <HomeGuides user={user} locale={locale} className="mt-10" />
+        </Suspense>
 
         {further.length > 0 && (
           <HomePlaceSection
