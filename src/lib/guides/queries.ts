@@ -2,7 +2,7 @@ import type { DogGuide } from "@prisma/client";
 
 import { fromDateColumn } from "@/lib/dates/service-day";
 import { prisma } from "@/lib/db/prisma";
-import type { DogForMatching, GuideForMatching } from "./matching";
+import { isGuideVisible, type DogForMatching, type GuideForMatching } from "./matching";
 
 /** DB 행 → 판정 함수 입력. 날짜는 `YYYY-MM-DD`로 바꾼다. */
 export function toGuideForMatching(row: DogGuide): GuideForMatching {
@@ -50,4 +50,38 @@ export async function getDogsForGuidePreview(): Promise<DogForGuidePreview[]> {
     birthDate: dog.birthDate ? fromDateColumn(dog.birthDate) : null,
     regionId: dog.user.regionId,
   }));
+}
+
+/**
+ * 공개 상세가 여는 글. 보이는 글(`isGuideVisible`: 공개·확인 365일 이내·보이는 기간)만 돌려준다 —
+ * 초안·숨긴 글은 null이라 상세는 404, metadata에도 새지 않는다.
+ */
+export async function getVisibleGuide(id: string, today: string): Promise<DogGuide | null> {
+  const row = await prisma.dogGuide.findUnique({ where: { id } });
+  return row && isGuideVisible(toGuideForMatching(row), today) ? row : null;
+}
+
+/** 이용자에게 보이는 글 전부. 판정은 상세와 같은 `isGuideVisible`을 쓴다 — 공개 조건을 따로 적지 않는다. */
+export async function getVisibleGuides(today: string): Promise<DogGuide[]> {
+  const rows = await prisma.dogGuide.findMany({ where: { status: "PUBLISHED" } });
+  return rows.filter((row) => isGuideVisible(toGuideForMatching(row), today));
+}
+
+export interface GuideDog extends DogForMatching {
+  name: string;
+}
+
+/**
+ * 대표 반려견(처음 등록한 반려견, `getDefaultDog`과 같은 규칙)의 판정 칸.
+ * `getDefaultDog`은 크기만 읽어서 견종·생일이 필요한 안내에는 따로 읽는다.
+ */
+export async function getDefaultGuideDog(userId: string | null | undefined): Promise<GuideDog | null> {
+  if (!userId) return null;
+  const dog = await prisma.dog.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "asc" },
+    select: { name: true, size: true, breedCode: true, birthDate: true },
+  });
+  if (!dog) return null;
+  return { ...dog, birthDate: dog.birthDate ? fromDateColumn(dog.birthDate) : null };
 }

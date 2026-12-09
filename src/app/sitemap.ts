@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 
 import { SUPPORTED_LOCALES } from "@/lib/constants";
+import { todayInServiceZone } from "@/lib/dates/service-day";
+import { getVisibleGuides } from "@/lib/guides/queries";
 import { getSitemapPlaces } from "@/lib/places/queries";
 import { localeHref, siteOrigin } from "@/lib/seo/site";
 import { getSitemapVetClinics } from "@/lib/vets/queries";
@@ -27,7 +29,7 @@ export const dynamic = "force-dynamic";
  * 공개된 URL만 담는다.
  *
  * 장소·병원은 **화면과 같은 공개 조건**을 재사용한다 — 장소는 `VISIBLE` + 검증 이력 1건 이상,
- * 병원은 `VISIBLE`. 비공개·임시저장 데이터가 sitemap으로 새어 나가면 조회에서 막아 둔 것이
+ * 병원은 `VISIBLE`, 안내는 상세와 같은 `isGuideVisible`(공개·확인 365일 이내·보이는 기간). 비공개·임시저장 데이터가 sitemap으로 새어 나가면 조회에서 막아 둔 것이
  * 무의미해진다.
  *
  * 로그인·즐겨찾기·내 반려견·관리자처럼 **개인화되거나 권한이 필요한 경로는 넣지 않는다.**
@@ -54,14 +56,16 @@ function entriesFor(path: string, lastModified?: Date): MetadataRoute.Sitemap {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [places, clinics] = await Promise.all([
+  const [places, clinics, guides] = await Promise.all([
     getSitemapPlaces(),
     getSitemapVetClinics(),
+    getVisibleGuides(todayInServiceZone(new Date())),
   ]);
 
   return [
     ...STATIC_PATHS.flatMap((path) => entriesFor(path)),
     ...places.flatMap((p) => entriesFor(`/places/${p.id}`, p.updatedAt)),
     ...clinics.flatMap((c) => entriesFor(`/vets/${c.id}`, c.updatedAt)),
+    ...guides.flatMap((g) => entriesFor(`/guides/${g.id}`, g.updatedAt)),
   ];
 }
