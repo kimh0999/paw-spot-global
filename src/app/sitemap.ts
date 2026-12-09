@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { SUPPORTED_LOCALES } from "@/lib/constants";
 import { todayInServiceZone } from "@/lib/dates/service-day";
+import { hasEnglishText } from "@/lib/guides/display";
 import { getVisibleGuides } from "@/lib/guides/queries";
 import { getSitemapPlaces } from "@/lib/places/queries";
 import { localeHref, siteOrigin } from "@/lib/seo/site";
@@ -55,6 +56,12 @@ function entriesFor(path: string, lastModified?: Date): MetadataRoute.Sitemap {
   }));
 }
 
+/** 영어 글이 없는 안내. 영어 URL은 한국어 사본이라 싣지 않는다(상세의 canonical과 같은 규칙). */
+function koreanOnlyEntry(path: string, lastModified: Date): MetadataRoute.Sitemap {
+  const url = `${siteOrigin()}${localeHref("ko", path)}`;
+  return [{ url, lastModified, alternates: { languages: { ko: url } } }];
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [places, clinics, guides] = await Promise.all([
     getSitemapPlaces(),
@@ -66,6 +73,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...STATIC_PATHS.flatMap((path) => entriesFor(path)),
     ...places.flatMap((p) => entriesFor(`/places/${p.id}`, p.updatedAt)),
     ...clinics.flatMap((c) => entriesFor(`/vets/${c.id}`, c.updatedAt)),
-    ...guides.flatMap((g) => entriesFor(`/guides/${g.id}`, g.updatedAt)),
+    ...guides.flatMap((g) =>
+      hasEnglishText(g) ? entriesFor(`/guides/${g.id}`, g.updatedAt) : koreanOnlyEntry(`/guides/${g.id}`, g.updatedAt),
+    ),
   ];
 }

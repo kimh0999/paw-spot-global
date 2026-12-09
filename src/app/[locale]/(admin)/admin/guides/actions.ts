@@ -47,7 +47,9 @@ async function runSave(
 
   try {
     const guideId = await save(parsed.data);
-    revalidatePath("/[locale]/admin/guides", "page");
+    revalidatePath("/[locale]/(admin)/admin/guides", "page");
+    revalidatePath("/[locale]/(admin)/admin/guides/[id]/edit", "page");
+    revalidatePath("/[locale]/(detail)/guides/[id]", "page");
     return { status: "success", guideId };
   } catch (error) {
     if (error instanceof GuideSaveBlockedError) {

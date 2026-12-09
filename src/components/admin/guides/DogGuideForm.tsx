@@ -12,7 +12,7 @@ import {
   GUIDE_CATEGORY_LABELS,
   GUIDE_FORM_ERROR_MESSAGES,
   GUIDE_LINK_LABELS,
-  GUIDE_SAVE_BLOCKER_MESSAGES,
+  describeGuideIssue,
 } from "./guide-admin-labels";
 import GuideSourcesField from "./GuideSourcesField";
 import GuideTargetFields from "./GuideTargetFields";
@@ -153,7 +153,7 @@ function FormResult({ state }: { state: DogGuideFormState }) {
       {state.issues && state.issues.length > 0 && (
         <ul className="mt-1 list-disc pl-5 text-xs">
           {state.issues.map((issue) => (
-            <li key={issue}>{GUIDE_SAVE_BLOCKER_MESSAGES[issue as keyof typeof GUIDE_SAVE_BLOCKER_MESSAGES] ?? issue}</li>
+            <li key={issue}>{describeGuideIssue(issue)}</li>
           ))}
         </ul>
       )}

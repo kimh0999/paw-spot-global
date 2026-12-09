@@ -42,13 +42,18 @@ export interface GuideText {
   isKoreanFallback: boolean;
 }
 
+/** 영어 글이 있는가. 없으면 영어 URL은 한국어 원문의 사본이라 색인·hreflang에서 뺀다. */
+export function hasEnglishText(guide: { titleEn: string | null; bodyEn: string | null }): boolean {
+  return Boolean(guide.titleEn && guide.bodyEn);
+}
+
 /** locale에 맞는 제목·본문. 영어가 없으면 한국어 원문을 그대로 쓴다 — 자동 번역하지 않는다. */
 export function guideText(
   guide: { titleKo: string; bodyKo: string; titleEn: string | null; bodyEn: string | null },
   locale: SupportedLocale,
 ): GuideText {
-  if (locale === "en" && guide.titleEn && guide.bodyEn) {
-    return { title: guide.titleEn, body: guide.bodyEn, isKoreanFallback: false };
+  if (locale === "en" && hasEnglishText(guide)) {
+    return { title: guide.titleEn!, body: guide.bodyEn!, isKoreanFallback: false };
   }
   return { title: guide.titleKo, body: guide.bodyKo, isKoreanFallback: locale === "en" };
 }

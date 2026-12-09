@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkedLabel, formatReasonMonth, guideDescription, guideText, splitParagraphs } from "./display";
+import { checkedLabel, formatReasonMonth, guideDescription, guideText, hasEnglishText, splitParagraphs } from "./display";
 
 describe("checkedLabel (DESIGN.md §10)", () => {
   it("오늘 · 7일까지 상대 · 8일부터 절대", () => {
@@ -24,6 +24,11 @@ describe("guideText", () => {
   it("영어 화면에 영어 글이 없으면 한국어 원문 + 표시", () => {
     expect(guideText(guide, "en")).toEqual({ title: "제목", body: "본문", isKoreanFallback: true });
     expect(guideText(guide, "ko").isKoreanFallback).toBe(false);
+  });
+
+  it("영어는 제목과 본문이 모두 있어야 있는 것으로 본다", () => {
+    expect(hasEnglishText({ titleEn: "Title", bodyEn: null })).toBe(false);
+    expect(hasEnglishText({ titleEn: "Title", bodyEn: "Body" })).toBe(true);
   });
 
   it("영어 글이 있으면 영어", () => {

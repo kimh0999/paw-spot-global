@@ -95,6 +95,8 @@ function toNullableNumber(value: string): number | string | null {
 export function toGuidePayload(values: DogGuideFormValues): string {
   return JSON.stringify({
     ...values,
+    // 추가만 하고 비워 둔 출처 줄은 보내지 않는다 — 초안 저장이 빈 줄 때문에 막히지 않게.
+    sources: values.sources.filter((source) => source.label.trim() !== "" || source.url.trim() !== ""),
     ageFromMonths: toNullableNumber(values.ageFromMonths),
     ageUnderMonths: toNullableNumber(values.ageUnderMonths),
     birthdayWindowDays: toNullableNumber(values.birthdayWindowDays),

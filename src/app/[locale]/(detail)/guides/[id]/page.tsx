@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import type { DogGuide } from "@prisma/client";
 
@@ -8,23 +9,36 @@ import Header from "@/components/Header";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import type { SupportedLocale } from "@/lib/constants";
 import { todayInServiceZone } from "@/lib/dates/service-day";
-import { guideDescription, guideText } from "@/lib/guides/display";
+import { guideDescription, guideText, hasEnglishText } from "@/lib/guides/display";
 import { matchGuide } from "@/lib/guides/matching";
 import { getDefaultGuideDog, getVisibleGuide, toGuideForMatching } from "@/lib/guides/queries";
 import { isSupportedLocale } from "@/lib/i18n/locale";
 import { getRegion, getUserRegionId } from "@/lib/regions/queries";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
-import { absoluteUrl, alternatesFor } from "@/lib/seo/site";
+import { absoluteUrl, alternatesFor, localeHref } from "@/lib/seo/site";
 
 interface Props {
   params: Promise<{ locale: string; id: string }>;
+}
+
+/** metadata와 화면이 한 요청에서 같은 글을 두 번 읽지 않게 묶는다. */
+const loadVisibleGuide = cache((id: string, today: string) => getVisibleGuide(id, today));
+
+/**
+ * 영어 글이 없는 안내는 영어 URL이 한국어 원문의 사본이다. 사본을 따로 색인시키지 않도록
+ * 정본을 한국어 URL로 두고 hreflang에도 한국어만 건다(사이트맵도 한국어만 싣는다).
+ */
+function guideAlternates(locale: SupportedLocale, path: string, hasEnglish: boolean) {
+  if (hasEnglish) return alternatesFor(locale, path);
+  const ko = localeHref("ko", path);
+  return { canonical: ko, languages: { ko, "x-default": ko } };
 }
 
 /** 화면과 같은 조회를 쓴다 — 보이지 않는 글은 metadata로도 새지 않는다. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, id } = await params;
   if (!isSupportedLocale(locale)) return noIndexMetadata;
-  const guide = await getVisibleGuide(id, todayInServiceZone(new Date()));
+  const guide = await loadVisibleGuide(id, todayInServiceZone(new Date()));
   if (!guide) return noIndexMetadata;
 
   const t = await getTranslations({ locale, namespace: "seo" });
@@ -36,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: text.title,
     description,
-    alternates: alternatesFor(locale, path),
+    alternates: guideAlternates(locale, path, hasEnglishText(guide)),
     openGraph: { type: "article", siteName: t("siteName"), locale, url: absoluteUrl(locale, path), title, description },
     twitter: { card: "summary", title, description },
   };
@@ -67,7 +81,7 @@ export default async function GuideDetailPage({ params }: Props) {
   const { locale: rawLocale, id } = await params;
   const locale = isSupportedLocale(rawLocale) ? rawLocale : "en";
   const today = todayInServiceZone(new Date());
-  const guide = await getVisibleGuide(id, today);
+  const guide = await loadVisibleGuide(id, today);
   if (!guide) notFound();
 
   const appliesTo = await findAppliesTo(guide, today, locale);

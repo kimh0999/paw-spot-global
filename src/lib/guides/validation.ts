@@ -27,7 +27,7 @@ const optionalDate = optionalText.refine((value) => value === null || isServiceD
 
 export const guideSourceSchema = z.object({
   label: z.string().trim().min(1).max(100),
-  url: httpUrlSchema,
+  url: z.string().trim().pipe(httpUrlSchema),
 });
 export type GuideSource = z.infer<typeof guideSourceSchema>;
 

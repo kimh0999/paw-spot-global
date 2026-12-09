@@ -55,6 +55,11 @@ describe("dogGuideInputSchema", () => {
     expect(issueMessages({ ...base, birthdayWindowDays: 61 }).length).toBeGreaterThan(0);
   });
 
+  it("출처 링크 앞뒤 공백은 떼고 받는다", () => {
+    const parsed = dogGuideInputSchema.parse({ ...base, sources: [{ label: "법제처", url: " https://www.law.go.kr " }] });
+    expect(parsed.sources[0].url).toBe("https://www.law.go.kr");
+  });
+
   it("출처 링크는 http/https만 받는다", () => {
     expect(issueMessages({ ...base, sources: [{ label: "x", url: "javascript:alert(1)" }] }).length).toBeGreaterThan(0);
   });
