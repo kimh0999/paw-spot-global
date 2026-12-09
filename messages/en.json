@@ -1216,6 +1216,7 @@
         }
       },
       "importLink": "Import from Excel",
+      "guidesLink": "Dog guides",
       "bulkPublish": {
         "submit": "Publish {count} selected",
         "help": "Only drafts can be selected. Only places with a region, a check record and complete image credits are published.",
@@ -1571,5 +1572,46 @@
     "title": "Privacy policy",
     "intro": "Paw Spot handles your personal data under the Personal Information Protection Act of Korea. Below is what we collect and why, how long we keep it, and how you can delete it.",
     "effectiveDate": "Effective: {date}"
+  },
+  "guides": {
+    "category": {
+      "LAW": "Legal duty",
+      "TRANSPORT": "Getting around",
+      "LIFE_STAGE": "Life stage care",
+      "SEASON": "Season",
+      "REGION": "Local policy"
+    },
+    "checked": {
+      "today": "Checked today",
+      "daysAgo": "Checked {days, plural, one {# day} other {# days}} ago",
+      "on": "Checked on {date}"
+    },
+    "reason": {
+      "size": {
+        "SMALL": "Small dog",
+        "MEDIUM": "Medium dog",
+        "LARGE": "Large dog"
+      },
+      "breedGroup": {
+        "brachycephalic": "Flat-faced breed"
+      },
+      "ageYears": "{years, plural, one {# year} other {# years}} old",
+      "ageMonths": "{months, plural, one {# month} other {# months}} old",
+      "birthdayToday": "Birthday today",
+      "birthdayIn": "Birthday in {days, plural, one {# day} other {# days}}",
+      "birthdayAgo": "Birthday {days, plural, one {# day} other {# days}} ago",
+      "region": "In {region}",
+      "month": "{month}"
+    },
+    "detail": {
+      "appliesTo": "Applies to {name}",
+      "koreanSource": "Shown in the original Korean.",
+      "linkPlaces": "See matching places",
+      "linkVets": "See vet clinics",
+      "sources": "Sources",
+      "opensNewTab": "(opens in a new tab)",
+      "policyNote": "Policies can change. Please check the source again before you go.",
+      "healthNote": "This is general information. Talk to a vet about your dog's condition."
+    }
   }
 }

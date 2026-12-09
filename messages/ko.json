@@ -1216,6 +1216,7 @@
         }
       },
       "importLink": "엑셀로 등록",
+      "guidesLink": "맞춤 안내",
       "bulkPublish": {
         "submit": "선택한 {count}곳 공개",
         "help": "초안만 고를 수 있습니다. 지역·확인 기록·이미지 출처가 갖춰진 곳만 공개됩니다.",
@@ -1571,5 +1572,46 @@
     "title": "개인정보 처리방침",
     "intro": "Paw Spot은 이용자의 개인정보를 「개인정보 보호법」에 따라 처리합니다. 무엇을 왜 모으는지, 얼마나 보관하는지, 어떻게 지울 수 있는지 아래에 적었습니다.",
     "effectiveDate": "시행일: {date}"
+  },
+  "guides": {
+    "category": {
+      "LAW": "법적 의무",
+      "TRANSPORT": "이동·교통",
+      "LIFE_STAGE": "시기별 돌봄",
+      "SEASON": "계절",
+      "REGION": "지역 정책"
+    },
+    "checked": {
+      "today": "오늘 확인",
+      "daysAgo": "{days}일 전 확인",
+      "on": "{date} 확인"
+    },
+    "reason": {
+      "size": {
+        "SMALL": "소형견이라서",
+        "MEDIUM": "중형견이라서",
+        "LARGE": "대형견이라서"
+      },
+      "breedGroup": {
+        "brachycephalic": "단두종이라서"
+      },
+      "ageYears": "{years}살이라서",
+      "ageMonths": "{months}개월이라서",
+      "birthdayToday": "오늘 생일이라서",
+      "birthdayIn": "생일 {days}일 전이라서",
+      "birthdayAgo": "생일 {days}일 지나서",
+      "region": "{region} 지역이라서",
+      "month": "{month}월이라서"
+    },
+    "detail": {
+      "appliesTo": "{name}에게 해당",
+      "koreanSource": "한국어 원문입니다.",
+      "linkPlaces": "맞는 장소 보기",
+      "linkVets": "동물병원 보기",
+      "sources": "출처",
+      "opensNewTab": "(새 탭)",
+      "policyNote": "정책은 바뀔 수 있어요. 이용 전에 출처에서 한 번 더 확인해 주세요.",
+      "healthNote": "일반 안내예요. 아이 상태는 수의사와 상담해 주세요."
+    }
   }
 }

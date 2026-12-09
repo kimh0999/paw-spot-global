@@ -549,3 +549,62 @@ model AnalyticsEvent {
   @@index([name, createdAt])
   @@index([anonId, createdAt])
 }
+
+enum GuideCategory {
+  LAW
+  TRANSPORT
+  LIFE_STAGE
+  SEASON
+  REGION
+}
+
+enum GuideStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum GuideLink {
+  NONE
+  PLACES
+  VETS
+}
+
+/// 반려견 맞춤 안내(docs/01-plan/반려견-맞춤-안내.plan.md). 대상 조건의 빈 배열·NULL은 "모두"다.
+/// 공개 조건(출처·확인한 날)과 값 범위는 SQL CHECK가 맡는다 — Prisma 스키마에는 없다.
+model DogGuide {
+  id       String        @id @default(cuid())
+  category GuideCategory
+  status   GuideStatus   @default(DRAFT)
+  titleKo  String
+  bodyKo   String
+  /// 없으면 한국어 원문을 보이고 "한국어 원문"을 표시한다. 자동 번역하지 않는다.
+  titleEn  String?
+  bodyEn   String?
+  /// `[{ label, url }]`. 모양은 앱(zod)이, 배열인지와 공개 시 1개 이상은 SQL이 확인한다.
+  sources   Json      @default("[]")
+  /// 출처를 마지막으로 확인한 날. 365일이 지나면 이용자에게 숨긴다.
+  checkedAt DateTime? @db.Date
+  /// 보이는 기간(포함). 해마다 바뀌는 지원사업·명절처럼 날짜가 정해진 글에 쓴다.
+  showFrom  DateTime? @db.Date
+  showUntil DateTime? @db.Date
+
+  sizes              DogSize[] @default([])
+  /// 견종 묶음 코드(src/lib/guides/breed-groups.ts). 개별 견종·직접 입력으로는 판정하지 않는다.
+  breedGroups        String[] @default([])
+  /// 나이 구간 [이상, 미만) 개월. 생일이 없는 반려견에게는 보이지 않는다.
+  ageFromMonths      Int?
+  ageUnderMonths     Int?
+  /// 생일 전후 N일.
+  birthdayWindowDays Int?
+  /// Region.id. 배열이라 외래 키를 걸지 않는다 — 지운 지역은 아무와도 맞지 않을 뿐이다.
+  regionIds          String[] @default([])
+  /// 1~12.
+  months             Int[] @default([])
+
+  link      GuideLink @default(NONE)
+  /// 장소 목록 필터 쿼리(예: `size=LARGE`). 허용 키만 앱이 받는다.
+  linkQuery String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
