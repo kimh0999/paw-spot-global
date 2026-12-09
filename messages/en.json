@@ -1216,6 +1216,7 @@
         }
       },
       "importLink": "Import from Excel",
+      "guidesLink": "Dog guides",
       "bulkPublish": {
         "submit": "Publish {count} selected",
         "help": "Only drafts can be selected. Only places with a region, a check record and complete image credits are published.",

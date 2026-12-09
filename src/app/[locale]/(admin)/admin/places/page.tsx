@@ -130,6 +130,9 @@ export default async function AdminPlacesPage({ params: paramsPromise }: Props) 
             <Link href="/admin/metrics">{tMetrics("openLink")}</Link>
           </Button>
           <Button variant="outline" asChild>
+            <Link href="/admin/guides">{t("guidesLink")}</Link>
+          </Button>
+          <Button variant="outline" asChild>
             <Link href="/admin/places/import">{t("importLink")}</Link>
           </Button>
           <Button asChild>
