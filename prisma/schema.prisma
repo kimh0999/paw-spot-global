@@ -588,18 +588,18 @@ model DogGuide {
   showFrom  DateTime? @db.Date
   showUntil DateTime? @db.Date
 
-  sizes              DogSize[]
+  sizes              DogSize[] @default([])
   /// 견종 묶음 코드(src/lib/guides/breed-groups.ts). 개별 견종·직접 입력으로는 판정하지 않는다.
-  breedGroups        String[]
+  breedGroups        String[] @default([])
   /// 나이 구간 [이상, 미만) 개월. 생일이 없는 반려견에게는 보이지 않는다.
   ageFromMonths      Int?
   ageUnderMonths     Int?
   /// 생일 전후 N일.
   birthdayWindowDays Int?
   /// Region.id. 배열이라 외래 키를 걸지 않는다 — 지운 지역은 아무와도 맞지 않을 뿐이다.
-  regionIds          String[]
+  regionIds          String[] @default([])
   /// 1~12.
-  months             Int[]
+  months             Int[] @default([])
 
   link      GuideLink @default(NONE)
   /// 장소 목록 필터 쿼리(예: `size=LARGE`). 허용 키만 앱이 받는다.
