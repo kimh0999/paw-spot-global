@@ -33,15 +33,19 @@ const inputClass = "rounded border border-border-control px-3 py-2 text-sm";
 export default function DogGuideForm({ initial, regions, action, submitLabel }: DogGuideFormProps) {
   const [state, formAction] = useActionState(action, DOG_GUIDE_FORM_INITIAL);
   const [values, setValues] = useState(initial);
+  // 결과는 그 결과를 낸 값 그대로일 때만 보인다. 저장 뒤 칸을 고치면 "저장했습니다"·지난 오류가 사라진다.
+  const [submittedPayload, setSubmittedPayload] = useState<string | null>(null);
+  const payload = toGuidePayload(values);
+  const isResultCurrent = submittedPayload === payload;
 
   function patch(next: Partial<DogGuideFormValues>) {
     setValues((prev) => ({ ...prev, ...next }));
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form action={formAction} onSubmit={() => setSubmittedPayload(payload)} className="flex flex-col gap-6">
       {values.id && <input type="hidden" name="id" value={values.id} />}
-      <input type="hidden" name="payload" value={toGuidePayload(values)} />
+      <input type="hidden" name="payload" value={payload} />
 
       <section className="flex flex-col gap-3 rounded border p-4">
         <h2 className="text-sm font-semibold">글</h2>
@@ -132,7 +136,7 @@ export default function DogGuideForm({ initial, regions, action, submitLabel }: 
         </select>
       </label>
 
-      <FormResult state={state} />
+      {isResultCurrent && <FormResult state={state} />}
       <SubmitButton label={submitLabel} />
     </form>
   );

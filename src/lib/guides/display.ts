@@ -67,8 +67,8 @@ export function splitParagraphs(body: string): string[] {
     .filter((paragraph) => paragraph !== "");
 }
 
-/** 메타 설명 — 본문 앞부분을 한 줄로. */
+/** 메타 설명 — 본문 앞부분을 한 줄로. 글자(코드 포인트) 단위로 잘라 이모지가 반쪽으로 남지 않게 한다. */
 export function guideDescription(body: string, maxLength = 120): string {
-  const flat = body.replace(/\s+/g, " ").trim();
-  return flat.length <= maxLength ? flat : `${flat.slice(0, maxLength - 1)}…`;
+  const chars = Array.from(body.replace(/\s+/g, " ").trim());
+  return chars.length <= maxLength ? chars.join("") : `${chars.slice(0, maxLength - 1).join("")}…`;
 }

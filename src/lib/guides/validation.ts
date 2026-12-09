@@ -39,8 +39,13 @@ const unique = <T>(values: T[]): T[] => [...new Set(values)];
  */
 export function normalizeGuideLinkQuery(link: (typeof GUIDE_LINKS)[number], raw: string | null): string | null {
   if (link !== "PLACES" || !raw) return null;
-  const query = toListShareQuery(parseListShareConditions(new URLSearchParams(raw.replace(/^\?/, ""))));
-  return query === "" ? null : query;
+  const params = new URLSearchParams(raw.replace(/^\?/, ""));
+  const query = new URLSearchParams(toListShareQuery(parseListShareConditions(params)));
+  // 기본값은 공유 쿼리에서 빠지지만, 대표 반려견이 있는 사람에게 크기 없는 주소는 그 크기로 열린다.
+  // 관리자가 "전체"를 적었다면 그대로 남긴다(목록의 `size=all` 규칙, DESIGN.md v3.2).
+  if (params.get("size") === "all") query.set("size", "all");
+  const normalized = query.toString();
+  return normalized === "" ? null : normalized;
 }
 
 export const dogGuideInputSchema = z

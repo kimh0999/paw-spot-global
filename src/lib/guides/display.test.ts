@@ -48,5 +48,7 @@ describe("splitParagraphs · guideDescription", () => {
   it("설명은 한 줄로 줄이고 길면 자른다", () => {
     expect(guideDescription("가\n나", 10)).toBe("가 나");
     expect(guideDescription("가".repeat(20), 10)).toBe(`${"가".repeat(9)}…`);
+    // 자르는 자리에 이모지가 걸려도 반쪽(짝 없는 서로게이트)이 남지 않는다.
+    expect(guideDescription(`${"가".repeat(8)}🐕🐕🐕`, 10)).toBe(`${"가".repeat(8)}🐕…`);
   });
 });

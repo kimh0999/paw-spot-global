@@ -74,6 +74,10 @@ describe("normalizeGuideLinkQuery", () => {
     expect(normalizeGuideLinkQuery("PLACES", "?size=large&lat=36.3&foo=bar")).toBe("size=large");
   });
 
+  it("명시한 size=all은 남긴다 — 빠지면 대표 반려견 크기로 열린다", () => {
+    expect(normalizeGuideLinkQuery("PLACES", "size=all&category=cafe")).toBe("category=cafe&size=all");
+  });
+
   it("남는 키가 없거나 장소 목록이 아니면 null", () => {
     expect(normalizeGuideLinkQuery("PLACES", "foo=bar")).toBeNull();
     expect(normalizeGuideLinkQuery("VETS", "size=large")).toBeNull();

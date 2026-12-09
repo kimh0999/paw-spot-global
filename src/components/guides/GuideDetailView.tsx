@@ -68,6 +68,10 @@ export default async function GuideDetailView({ guide, locale, today, appliesTo 
           )}
 
           <div className="mt-5 border-t border-border pt-5">
+            {/* 건강 글은 본문을 읽기 전에 "일반 안내"임을 먼저 알린다(계획 §6 V4). */}
+            {guide.category === "LIFE_STAGE" && (
+              <p className="mb-3 text-sm text-content-secondary">{t("detail.healthNote")}</p>
+            )}
             {text.isKoreanFallback && (
               <p className="mb-3 text-xs text-content-muted">{t("detail.koreanSource")}</p>
             )}
@@ -107,10 +111,7 @@ export default async function GuideDetailView({ guide, locale, today, appliesTo 
                 </li>
               ))}
             </ul>
-            {guide.category === "LIFE_STAGE" && (
-              <p className="mt-3 text-xs text-content-muted">{t("detail.healthNote")}</p>
-            )}
-            <p className="mt-2 text-xs text-content-muted">{t("detail.policyNote")}</p>
+            <p className="mt-3 text-xs text-content-muted">{t("detail.policyNote")}</p>
           </section>
         </article>
       </div>
