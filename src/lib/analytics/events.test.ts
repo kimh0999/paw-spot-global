@@ -4,6 +4,7 @@ import {
   normalizePath,
   normalizeQuery,
   parseClientEvent,
+  guideIdFromPath,
   placeIdFromPath,
   shouldSkipRequest,
   validAnonId,
@@ -49,6 +50,18 @@ describe("parseClientEvent", () => {
       path: "/places/:id",
       placeId: PLACE,
     });
+  });
+
+  it("안내 상세 열람은 경로 틀에 더해 안내 id를 props에 담는다", () => {
+    const guide = "cmabcdefghij0123456789xyz";
+    expect(parseClientEvent({ name: "page_view", path: `/en/guides/${guide}?x=1` })).toEqual({
+      name: "page_view",
+      path: "/guides/:id",
+      placeId: null,
+      props: { guideId: guide },
+    });
+    expect(guideIdFromPath("/ko/guides/<script>")).toBeNull();
+    expect(guideIdFromPath(`/ko/guides/${guide}/edit`)).toBeNull();
   });
 
   it("검색은 검색어와 결과 수를 담는다", () => {

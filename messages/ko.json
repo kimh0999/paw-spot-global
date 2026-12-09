@@ -1369,14 +1369,17 @@
         "directions": "길찾기",
         "favorites": "즐겨찾기",
         "visits": "방문 기록",
-        "reviews": "후기"
+        "reviews": "후기",
+        "guideViews": "안내 열람"
       },
       "daily": "날짜별 방문자",
       "topViewed": "많이 본 장소",
       "topDirections": "길찾기 많은 장소",
       "zeroResultSearches": "결과 0건 검색",
       "empty": "아직 기록이 없어요.",
-      "deletedPlace": "(지운 장소)"
+      "deletedPlace": "(지운 장소)",
+      "topGuides": "많이 본 안내",
+      "deletedGuide": "(지운 안내)"
     }
   },
   "vets": {

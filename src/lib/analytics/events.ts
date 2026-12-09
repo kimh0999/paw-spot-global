@@ -53,6 +53,16 @@ export function placeIdFromPath(rawPath: string): string | null {
   return match && PLACE_ID.test(match[1]) ? match[1] : null;
 }
 
+/**
+ * 안내 상세 경로면 안내 id(cuid)를, 아니면 null. 경로는 `/guides/:id`로 모아 세므로
+ * 글별 순위(반려견 맞춤 안내 계획 §8)를 위해 id를 `props.guideId`에 따로 담는다 — 안내는 공개 글이라 개인정보가 아니다.
+ */
+export function guideIdFromPath(rawPath: string): string | null {
+  const pathOnly = (rawPath.split(/[?#]/)[0] ?? "").replace(LOCALE_PREFIX, "");
+  const match = /^\/guides\/([^/]+)\/?$/.exec(pathOnly);
+  return match && /^c[a-z0-9]{20,}$/i.test(match[1]) ? match[1] : null;
+}
+
 /** 검색어 — 앞뒤 공백·연속 공백을 정리하고 소문자로, 40자까지. */
 export function normalizeQuery(raw: string): string {
   return raw.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase().slice(0, MAX_QUERY_LENGTH);
@@ -70,7 +80,13 @@ export function parseClientEvent(raw: unknown): EventRecord | null {
 
   if (name === "page_view") {
     if (typeof raw.path !== "string" || !raw.path.startsWith("/")) return null;
-    return { name, path: normalizePath(raw.path), placeId: placeIdFromPath(raw.path) };
+    const guideId = guideIdFromPath(raw.path);
+    return {
+      name,
+      path: normalizePath(raw.path),
+      placeId: placeIdFromPath(raw.path),
+      ...(guideId ? { props: { guideId } } : {}),
+    };
   }
   if (name === "directions_click") {
     if (typeof raw.placeId !== "string" || !PLACE_ID.test(raw.placeId)) return null;

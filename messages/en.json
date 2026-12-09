@@ -1369,14 +1369,17 @@
         "directions": "Directions",
         "favorites": "Favorites",
         "visits": "Visit records",
-        "reviews": "Reviews"
+        "reviews": "Reviews",
+        "guideViews": "Guide views"
       },
       "daily": "Visitors by day",
       "topViewed": "Most viewed places",
       "topDirections": "Most directions",
       "zeroResultSearches": "Searches with no results",
       "empty": "No data yet.",
-      "deletedPlace": "(deleted place)"
+      "deletedPlace": "(deleted place)",
+      "topGuides": "Most viewed guides",
+      "deletedGuide": "(deleted guide)"
     }
   },
   "vets": {

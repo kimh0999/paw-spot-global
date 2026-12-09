@@ -7,10 +7,12 @@ interface MetricsViewProps {
   summary: MetricsSummary;
   /** 장소 id → 화면 이름. 지운 장소는 없다. */
   placeNames: Record<string, string>;
+  /** 안내 id → 제목. 지운 안내는 없다. */
+  guideTitles: Record<string, string>;
   locale: SupportedLocale;
 }
 
-const TOTAL_KEYS = ["visitors", "returning", "placeViews", "directions", "favorites", "visits", "reviews"] as const;
+const TOTAL_KEYS = ["visitors", "returning", "placeViews", "guideViews", "directions", "favorites", "visits", "reviews"] as const;
 
 function diffLabel(current: number, previous: number): string {
   const diff = current - previous;
@@ -18,7 +20,7 @@ function diffLabel(current: number, previous: number): string {
 }
 
 /** 관리자 측정 화면(측정 기반 계획 §5). 서버 조회와 나눠 fixture로 확인할 수 있게 둔다. */
-export default async function MetricsView({ summary, placeNames, locale }: MetricsViewProps) {
+export default async function MetricsView({ summary, placeNames, guideTitles, locale }: MetricsViewProps) {
   const t = await getTranslations({ locale, namespace: "admin.metrics" });
   const number = new Intl.NumberFormat(locale);
 
@@ -81,6 +83,10 @@ export default async function MetricsView({ summary, placeNames, locale }: Metri
         </section>
         {renderRanking(t("topViewed"), placeRows(summary.topViewed))}
         {renderRanking(t("topDirections"), placeRows(summary.topDirections))}
+        {renderRanking(
+          t("topGuides"),
+          summary.topGuides.map((row) => ({ label: guideTitles[row.guideId] ?? t("deletedGuide"), count: row.count })),
+        )}
         {renderRanking(
           t("zeroResultSearches"),
           summary.zeroResultSearches.map((row) => ({ label: `“${row.q}”`, count: row.count })),
