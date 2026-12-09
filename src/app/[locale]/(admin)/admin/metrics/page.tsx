@@ -27,6 +27,12 @@ export default async function MetricsPage({ params }: Props) {
       })
     : [];
   const placeNames = Object.fromEntries(places.map((place) => [place.id, displayPlaceName(place, locale).primary]));
+  const guideIds = summary.topGuides.map((row) => row.guideId);
+  // 관리자 화면이라 글 제목은 한국어 원문 그대로 보인다.
+  const guides = guideIds.length
+    ? await prisma.dogGuide.findMany({ where: { id: { in: guideIds } }, select: { id: true, titleKo: true } })
+    : [];
+  const guideTitles = Object.fromEntries(guides.map((guide) => [guide.id, guide.titleKo]));
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
@@ -35,7 +41,7 @@ export default async function MetricsPage({ params }: Props) {
         <p className="mt-1 text-sm text-content-secondary">{t("description")}</p>
         {!analyticsEnabled() && <p className="mt-2 text-sm text-content-secondary">{t("disabledNote")}</p>}
       </div>
-      <MetricsView summary={summary} placeNames={placeNames} locale={locale} />
+      <MetricsView summary={summary} placeNames={placeNames} guideTitles={guideTitles} locale={locale} />
     </main>
   );
 }

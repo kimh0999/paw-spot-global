@@ -11,6 +11,8 @@ export interface MetricsTotals {
   visitors: number;
   returning: number;
   placeViews: number;
+  /** 반려견 맞춤 안내 상세 열람(계획 §8 "주 30회 이상"). */
+  guideViews: number;
   directions: number;
   favorites: number;
   visits: number;
@@ -25,6 +27,7 @@ export interface MetricsSummary {
   daily: { day: string; visitors: number }[];
   topViewed: { placeId: string; count: number }[];
   topDirections: { placeId: string; count: number }[];
+  topGuides: { guideId: string; count: number }[];
   zeroResultSearches: { q: string; count: number }[];
 }
 
@@ -35,6 +38,7 @@ async function totalsBetween(from: Date, to: Date): Promise<Omit<MetricsTotals, 
     SELECT
       COUNT(DISTINCT "anonId") AS "visitors",
       COUNT(*) FILTER (WHERE "name" = 'page_view' AND "placeId" IS NOT NULL) AS "placeViews",
+      COUNT(*) FILTER (WHERE "name" = 'page_view' AND "path" = '/guides/:id') AS "guideViews",
       COUNT(*) FILTER (WHERE "name" = 'directions_click') AS "directions",
       COUNT(*) FILTER (WHERE "name" = 'favorite_add') AS "favorites",
       COUNT(*) FILTER (WHERE "name" = 'visit_save') AS "visits",
@@ -44,6 +48,7 @@ async function totalsBetween(from: Date, to: Date): Promise<Omit<MetricsTotals, 
   return {
     visitors: Number(row?.visitors ?? 0),
     placeViews: Number(row?.placeViews ?? 0),
+    guideViews: Number(row?.guideViews ?? 0),
     directions: Number(row?.directions ?? 0),
     favorites: Number(row?.favorites ?? 0),
     visits: Number(row?.visits ?? 0),
@@ -61,6 +66,18 @@ async function topPlaces(name: string, since: Date, placeOnlyViews: boolean) {
     ORDER BY "count" DESC, "placeId"
     LIMIT ${TOP_LIMIT}`;
   return rows.map((row) => ({ placeId: row.placeId, count: Number(row.count) }));
+}
+
+/** 많이 본 안내. id는 열람 때 `props.guideId`에 담긴다(`guideIdFromPath`). */
+async function topGuides(since: Date) {
+  const rows = await prisma.$queryRaw<{ guideId: string; count: bigint }[]>`
+    SELECT "props"->>'guideId' AS "guideId", COUNT(*) AS "count"
+    FROM "AnalyticsEvent"
+    WHERE "name" = 'page_view' AND "path" = '/guides/:id' AND "props"->>'guideId' IS NOT NULL AND "createdAt" >= ${since}
+    GROUP BY 1
+    ORDER BY "count" DESC, 1
+    LIMIT ${TOP_LIMIT}`;
+  return rows.map((row) => ({ guideId: row.guideId, count: Number(row.count) }));
 }
 
 /** 오늘 포함 최근 7일(서울 날짜)의 시작 시각과 날짜 목록. */
@@ -94,7 +111,7 @@ export async function getMetricsSummary(now: Date = new Date()): Promise<Metrics
   const { since, days } = metricsWindow(now);
   const previousSince = new Date(since.getTime() - METRICS_WINDOW_DAYS * DAY_MS);
 
-  const [current, previous, returningRows, daily, topViewed, topDirections, zeroRows] = await Promise.all([
+  const [current, previous, returningRows, daily, topViewed, topDirections, guideRows, zeroRows] = await Promise.all([
     totalsBetween(since, new Date(now.getTime() + 1)),
     totalsBetween(previousSince, since),
     prisma.$queryRaw<{ count: bigint }[]>`
@@ -114,6 +131,7 @@ export async function getMetricsSummary(now: Date = new Date()): Promise<Metrics
       ORDER BY 1`,
     topPlaces("page_view", since, true),
     topPlaces("directions_click", since, false),
+    topGuides(since),
     prisma.$queryRaw<{ q: string; count: bigint }[]>`
       SELECT "props"->>'q' AS "q", COUNT(*) AS "count"
       FROM "AnalyticsEvent"
@@ -132,6 +150,7 @@ export async function getMetricsSummary(now: Date = new Date()): Promise<Metrics
     })),
     topViewed,
     topDirections,
+    topGuides: guideRows,
     zeroResultSearches: zeroRows.map((row) => ({ q: row.q, count: Number(row.count) })),
   };
 }

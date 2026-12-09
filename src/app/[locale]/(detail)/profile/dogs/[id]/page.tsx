@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import Header from "@/components/Header";
 import DogVisitList from "@/components/dogs/monthly/DogVisitList";
 import FirstStamps from "@/components/dogs/monthly/FirstStamps";
+import DogGuidesSection from "@/components/guides/DogGuidesSection";
 import { Link } from "@/i18n/navigation";
 import { requireUser } from "@/lib/auth/current-user";
 import { todayInServiceZone, toDateColumn } from "@/lib/dates/service-day";
@@ -93,6 +94,15 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
           <h1 className="mt-2 text-2xl font-bold text-content">{dog.name}</h1>
           {profileLine && <p className="mt-1 text-sm text-content-secondary">{profileLine}</p>}
         </div>
+
+        <DogGuidesSection
+          dog={dog}
+          user={user}
+          locale={locale}
+          today={today}
+          expanded={query.guides === "all"}
+          preservedQuery={monthQuery.slice(1)}
+        />
 
         <nav aria-label={t("monthNav")} className="flex items-center justify-between gap-2">
           {hasPrev ? (

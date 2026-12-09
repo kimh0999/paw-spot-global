@@ -10,10 +10,10 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import type { SupportedLocale } from "@/lib/constants";
 import { todayInServiceZone } from "@/lib/dates/service-day";
 import { guideDescription, guideText, hasEnglishText } from "@/lib/guides/display";
+import { getGuideRegion } from "@/lib/guides/guide-region";
 import { matchGuide } from "@/lib/guides/matching";
 import { getDefaultGuideDog, getVisibleGuide, toGuideForMatching } from "@/lib/guides/queries";
 import { isSupportedLocale } from "@/lib/i18n/locale";
-import { getRegion, getUserRegionId } from "@/lib/regions/queries";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 import { absoluteUrl, alternatesFor, localeHref } from "@/lib/seo/site";
 
@@ -58,17 +58,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * 로그인한 사람의 대표 반려견에게 맞으면 이유를 붙인다. 견종 이유는 상세에서 보이지 않는다(DESIGN.md §6).
- * 지역은 계정에 저장한 지역만 본다 — 이 줄은 로그인한 사람에게만 보인다.
+ * 지역은 앱의 다른 화면과 같은 규칙(`getGuideRegion`)으로 정한다.
  */
 async function findAppliesTo(guide: DogGuide, today: string, locale: SupportedLocale): Promise<GuideAppliesTo | null> {
   const user = await getCurrentUser();
   if (!user) return null;
-  const [dog, regionId] = await Promise.all([getDefaultGuideDog(user.id), getUserRegionId(user.id)]);
+  const [dog, region] = await Promise.all([getDefaultGuideDog(user.id), getGuideRegion(user, locale)]);
   if (!dog) return null;
 
-  const reasons = matchGuide(toGuideForMatching(guide), dog, regionId, today);
+  const reasons = matchGuide(toGuideForMatching(guide), dog, region?.id ?? null, today);
   if (!reasons) return null;
-  const region = regionId && reasons.some((r) => r.kind === "region") ? await getRegion(regionId, locale) : null;
   return {
     dogName: dog.name,
     reasons: reasons.filter((reason) => reason.kind !== "breedGroup"),
