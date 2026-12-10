@@ -35,10 +35,10 @@ const PARAM = {
   sortOption: "sort",
 } as const;
 
-const CATEGORY_VALUES = ["all", "cafe", "restaurant", "travel"] as const;
-const INDOOR_VALUES = ["all", "indoor", "outdoor", "partial-area"] as const;
-const CARRIER_VALUES = ["all", "not-required"] as const;
-const DOG_SIZE_VALUES = ["all", "small", "medium", "large"] as const;
+export const CATEGORY_VALUES = ["all", "cafe", "restaurant", "travel"] as const;
+export const INDOOR_VALUES = ["all", "indoor", "outdoor", "partial-area"] as const;
+export const CARRIER_VALUES = ["all", "not-required"] as const;
+export const DOG_SIZE_VALUES = ["all", "small", "medium", "large"] as const;
 const RECENT_VALUES = ["all", "90days"] as const;
 const SORT_VALUES = [
   "distance",
