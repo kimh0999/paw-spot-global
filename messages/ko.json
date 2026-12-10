@@ -696,10 +696,6 @@
           "note": "한마디 (선택)",
           "notePlaceholder": "반려견과 지내기 어땠는지 적어 주세요",
           "counter": "{count}/300",
-          "nickname": "닉네임",
-          "nicknameHint": "이웃에게 이 이름으로 보여요. 2~12자, 나중에 바꿀 수 있어요.",
-          "nicknameCurrent": "{nickname}(으)로 보여요",
-          "changeNickname": "바꾸기",
           "publish": "이웃에게 보이기",
           "publishHint": "끄면 나만 보는 메모로 남아요.",
           "correction": "조건이 안내와 달랐나요?",
@@ -806,7 +802,8 @@
     "primaryNav": "주요 메뉴",
     "language": "언어",
     "menu": "메뉴 열기",
-    "privacy": "개인정보 처리방침"
+    "privacy": "개인정보 처리방침",
+    "channel": "동네 이야기"
   },
   "favorites": {
     "title": "즐겨찾기",
@@ -1380,6 +1377,46 @@
       "deletedPlace": "(지운 장소)",
       "topGuides": "많이 본 안내",
       "deletedGuide": "(지운 안내)"
+    },
+    "channel": {
+      "title": "동네 이야기 관리",
+      "description": "신고된 글·댓글을 확인하고, 지운 글을 기한에 맞춰 파기합니다. 신고만으로는 숨겨지지 않습니다.",
+      "openLink": "신고된 글",
+      "reported": "신고된 글·댓글",
+      "hidden": "숨긴 글·댓글",
+      "emptyReported": "확인할 신고가 없어요.",
+      "emptyHidden": "숨긴 글·댓글이 없어요.",
+      "kindPost": "글",
+      "kindComment": "댓글",
+      "noNickname": "(닉네임 없음)",
+      "firstReported": "처음 신고",
+      "reports": "신고 {count}건",
+      "openPost": "글 보기",
+      "hide": "숨기기",
+      "dismiss": "문제 없음",
+      "unhide": "다시 보이기",
+      "working": "처리 중…",
+      "hiddenDone": "숨겼어요.",
+      "dismissDone": "신고를 닫았어요.",
+      "unhideDone": "숨김을 풀었어요.",
+      "purge": {
+        "title": "지운 글 파기",
+        "description": "지운 지 {days}일이 지난 글·댓글을 데이터베이스에서 지웁니다. 되돌릴 수 없어요.",
+        "count": "파기할 글 {posts}개 · 댓글 {comments}개",
+        "none": "파기할 글이 없어요.",
+        "button": "파기하기",
+        "confirmTitle": "지운 글을 파기할까요?",
+        "confirmBody": "글 {posts}개와 댓글 {comments}개를 완전히 지웁니다. 되돌릴 수 없어요.",
+        "cancel": "취소",
+        "done": "글 {posts}개, 댓글 {comments}개를 파기했어요."
+      },
+      "switchOff": "이용자에게는 아직 열려 있지 않아요(CHANNEL_ENABLED = false).",
+      "errors": {
+        "AUTH_REQUIRED": "로그인이 필요해요.",
+        "FORBIDDEN": "관리자만 할 수 있어요.",
+        "NOT_FOUND": "이미 처리됐거나 없는 글이에요.",
+        "FAILED": "처리하지 못했어요. 다시 시도해 주세요."
+      }
     }
   },
   "vets": {
@@ -1626,6 +1663,166 @@
     "home": {
       "dog": "{name}에게 해당하는 안내 {count}개",
       "register": "반려견을 등록하면 맞춤 안내를 볼 수 있어요"
+    }
+  },
+  "nickname": {
+    "label": "닉네임",
+    "hint": "이웃에게 이 이름으로 보여요. 2~12자, 나중에 바꿀 수 있어요.",
+    "current": "{nickname}(으)로 보여요",
+    "change": "바꾸기"
+  },
+  "channel": {
+    "nav": "동네 이야기",
+    "title": "{region} 이웃 이야기",
+    "titleNoRegion": "이웃 이야기",
+    "subtitle": "반려견과 갈 곳을 묻고, 다녀온 이야기를 나눠요.",
+    "chooseRegion": "지역을 먼저 골라 주세요.",
+    "chooseRegionLink": "지역 고르기",
+    "write": "글쓰기",
+    "more": "이전 글 더 보기",
+    "back": "이웃 이야기",
+    "kindFilter": "글 종류",
+    "kinds": {
+      "all": "전체",
+      "QUESTION": "질문",
+      "INFO": "정보",
+      "SHOWOFF": "자랑"
+    },
+    "empty": "아직 이야기가 없어요. 처음으로 물어보거나 알려 주세요.",
+    "emptyFiltered": "이 종류의 글은 아직 없어요.",
+    "placeFilter": "{place} 이야기만 보는 중",
+    "placeFilterClear": "모두 보기",
+    "operator": "운영자",
+    "edited": "고침",
+    "time": {
+      "justNow": "방금",
+      "minutes": "{n}분 전",
+      "hours": "{n}시간 전",
+      "days": "{n}일 전"
+    },
+    "commentCount": "댓글 {count}",
+    "hiddenNotice": "운영자가 숨긴 글이에요. 이웃에게 보이지 않아요.",
+    "findCard": {
+      "title": "조건으로 찾기",
+      "go": "이 조건으로 찾기",
+      "values": {
+        "category": {
+          "cafe": "카페",
+          "restaurant": "음식점",
+          "travel": "산책·여행"
+        },
+        "size": {
+          "small": "소형견",
+          "medium": "중형견",
+          "large": "대형견"
+        },
+        "indoor": {
+          "indoor": "실내",
+          "outdoor": "야외",
+          "partial-area": "실내 일부"
+        },
+        "carrier": {
+          "not-required": "이동장 없이"
+        }
+      }
+    },
+    "form": {
+      "title": "글쓰기",
+      "editTitle": "글 고치기",
+      "kind": "어떤 글인가요?",
+      "body": "본문",
+      "bodyPlaceholder": "동네 이웃에게 묻거나 알려 주고 싶은 이야기를 적어 주세요",
+      "counter": "{count}/1000",
+      "card": "조건으로 찾기 카드 붙이기 (선택)",
+      "cardHint": "읽는 사람이 이 조건으로 바로 장소를 찾을 수 있어요.",
+      "cardFields": {
+        "category": "어디?",
+        "size": "반려견 크기",
+        "indoor": "실내",
+        "carrier": "이동장"
+      },
+      "any": "상관없음",
+      "place": "장소 연결 (선택)",
+      "placeSearch": "장소 이름으로 찾기",
+      "placeSearching": "찾는 중…",
+      "placeNoResults": "맞는 장소가 없어요.",
+      "placeRemove": "{place} 연결 빼기",
+      "post": "올리기",
+      "save": "저장",
+      "saving": "보내는 중…",
+      "posted": "글을 올렸어요.",
+      "saved": "고쳤어요."
+    },
+    "comments": {
+      "title": "댓글",
+      "empty": "아직 댓글이 없어요.",
+      "placeholder": "댓글을 남겨 주세요",
+      "label": "댓글",
+      "submit": "등록",
+      "submitting": "등록 중…",
+      "counter": "{count}/500",
+      "loginToComment": "로그인하고 댓글 달기",
+      "hiddenNoComments": "숨긴 글에는 댓글을 달 수 없어요.",
+      "posted": "댓글을 달았어요."
+    },
+    "menu": {
+      "postLabel": "{nickname}님 글 메뉴",
+      "commentLabel": "{nickname}님 댓글 메뉴",
+      "report": "신고",
+      "edit": "고치기",
+      "delete": "지우기"
+    },
+    "delete": {
+      "postTitle": "이 글을 지울까요?",
+      "postBody": "댓글도 함께 보이지 않아요.",
+      "commentTitle": "이 댓글을 지울까요?",
+      "commentBody": "지우면 되돌릴 수 없어요.",
+      "cancel": "취소",
+      "confirm": "지우기",
+      "working": "지우는 중…",
+      "done": "지웠어요."
+    },
+    "report": {
+      "postTitle": "이 글을 신고할까요?",
+      "commentTitle": "이 댓글을 신고할까요?",
+      "description": "신고해도 바로 숨겨지지 않아요. 운영자가 확인한 뒤 정해요.",
+      "reason": "신고 이유",
+      "reasons": {
+        "SPAM": "광고·스팸",
+        "ABUSE": "욕설·비방",
+        "PRIVACY": "개인정보 노출",
+        "OFF_TOPIC": "반려·동네와 관련 없음",
+        "OTHER": "기타"
+      },
+      "cancel": "취소",
+      "confirm": "신고하기",
+      "sending": "보내는 중…",
+      "done": "신고를 받았어요. 운영자가 확인할게요.",
+      "errors": {
+        "AUTH_REQUIRED": "로그인이 필요해요.",
+        "NOT_FOUND": "이 글을 찾을 수 없어요.",
+        "INVALID_INPUT": "신고 이유를 골라 주세요.",
+        "OWN_CONTENT": "내 글은 신고할 수 없어요.",
+        "ALREADY_REPORTED": "이미 신고한 글이에요.",
+        "FAILED": "보내지 못했어요. 잠시 후 다시 시도해 주세요."
+      }
+    },
+    "placeMentions": "이웃 이야기에서 이 장소 언급 {count}개",
+    "errors": {
+      "AUTH_REQUIRED": "로그인이 필요해요.",
+      "NOT_FOUND": "이 글을 찾을 수 없어요.",
+      "INVALID_INPUT": "입력을 다시 확인해 주세요.",
+      "KIND_REQUIRED": "글 종류를 골라 주세요.",
+      "BODY_EMPTY": "내용을 적어 주세요.",
+      "BODY_TOO_LONG": "너무 길어요. 줄여 주세요.",
+      "DAILY_LIMIT": "오늘은 더 올릴 수 없어요. 내일 다시 써 주세요.",
+      "REGION_REQUIRED": "지역을 먼저 골라 주세요.",
+      "HIDDEN": "숨긴 글은 고칠 수 없어요.",
+      "NICKNAME_REQUIRED": "이웃에게 보일 닉네임을 정해 주세요.",
+      "NICKNAME_INVALID": "닉네임은 한글·영문·숫자·_로 2~12자예요.",
+      "NICKNAME_RESERVED": "쓸 수 없는 닉네임이에요.",
+      "NICKNAME_TAKEN": "이미 쓰고 있는 닉네임이에요.",
+      "FAILED": "보내지 못했어요. 잠시 후 다시 시도해 주세요."
     }
   }
 }

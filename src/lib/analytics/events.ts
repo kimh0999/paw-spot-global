@@ -4,9 +4,14 @@
  */
 
 /** 브라우저가 보내는 행동. 저장 행동은 서버 액션이 직접 적는다(`ServerEventName`). */
-export const CLIENT_EVENT_NAMES = ["page_view", "search", "directions_click"] as const;
+export const CLIENT_EVENT_NAMES = ["page_view", "search", "directions_click", "channel_card_click"] as const;
 export type ClientEventName = (typeof CLIENT_EVENT_NAMES)[number];
-export type ServerEventName = "favorite_add" | "visit_save" | "review_save";
+export type ServerEventName =
+  | "favorite_add"
+  | "visit_save"
+  | "review_save"
+  | "channel_post_save"
+  | "channel_comment_save";
 export type EventName = ClientEventName | ServerEventName;
 
 /** 운영(Vercel Production)에서만 켠다 — DB가 하나라 개발·미리보기 기록이 운영 숫자에 섞인다(계획 V1). 서버에서만 부른다. */
@@ -92,6 +97,8 @@ export function parseClientEvent(raw: unknown): EventRecord | null {
     if (typeof raw.placeId !== "string" || !PLACE_ID.test(raw.placeId)) return null;
     return { name, placeId: raw.placeId };
   }
+  // 동네 이야기의 조건으로 찾기 카드 → 장소 검색(채널 설계 §7). 어느 글인지는 적지 않는다.
+  if (name === "channel_card_click") return { name };
   // search
   if (typeof raw.q !== "string") return null;
   const q = normalizeQuery(raw.q);
