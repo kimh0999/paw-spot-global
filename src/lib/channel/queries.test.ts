@@ -10,7 +10,7 @@ const { db } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: db }));
 
-import { countPurgeable, getPost, listComments, listFeed, listReportedContent } from "@/lib/channel/queries";
+import { countPurgeable, countReportedContent, getPost, listComments, listFeed, listReportedContent } from "@/lib/channel/queries";
 
 const publicPlace = { id: "place_1", nameKr: "데오", nameEn: "Deo", visibility: "VISIBLE", verifications: [{ id: "v1" }] };
 
@@ -150,5 +150,18 @@ describe("countPurgeable", () => {
     db.comment.count.mockResolvedValue(2);
     expect(await countPurgeable(new Date("2026-12-31T00:00:00.000Z"))).toEqual({ posts: 1, comments: 2 });
     expect(db.post.count).toHaveBeenCalledWith({ where: { deletedAt: { lt: new Date("2026-12-01T00:00:00.000Z") } } });
+  });
+});
+
+describe("countReportedContent", () => {
+  it("미처리 신고가 있는 글·댓글을 더하고, 지운 글과 지운 글의 댓글은 세지 않는다", async () => {
+    db.post.count.mockResolvedValue(2);
+    db.comment.count.mockResolvedValue(3);
+    expect(await countReportedContent()).toBe(5);
+    const openReport = { some: { resolvedAt: null } };
+    expect(db.post.count).toHaveBeenCalledWith({ where: { deletedAt: null, reports: openReport } });
+    expect(db.comment.count).toHaveBeenCalledWith({
+      where: { deletedAt: null, post: { deletedAt: null }, reports: openReport },
+    });
   });
 });

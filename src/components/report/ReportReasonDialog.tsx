@@ -23,6 +23,8 @@ export type ReportSubmitResult = { status: "reported" } | { status: "error"; cod
 interface ReportReasonDialogProps {
   /** 문구 이름공간. title·description·reason·reasons.*·cancel·confirm·sending·done·errors.* 를 둔다. */
   namespace: string;
+  /** 제목 문구 키. 한 이름공간에 대상별 제목을 둘 때(글·댓글). 기본 `title`. */
+  titleKey?: string;
   onSubmit: (reason: ReviewReportReasonValue) => Promise<ReportSubmitResult>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +37,7 @@ interface ReportReasonDialogProps {
  */
 export default function ReportReasonDialog({
   namespace,
+  titleKey = "title",
   onSubmit,
   open,
   onOpenChange,
@@ -82,7 +85,7 @@ export default function ReportReasonDialog({
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="sm:max-w-sm" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogTitle>{t(titleKey)}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 

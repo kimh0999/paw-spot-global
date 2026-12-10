@@ -802,7 +802,8 @@
     "primaryNav": "Main menu",
     "language": "Language",
     "menu": "Open menu",
-    "privacy": "Privacy policy"
+    "privacy": "Privacy policy",
+    "channel": "Neighborhood talk"
   },
   "favorites": {
     "title": "Favorites",
@@ -1376,6 +1377,46 @@
       "deletedPlace": "(deleted place)",
       "topGuides": "Most viewed guides",
       "deletedGuide": "(deleted guide)"
+    },
+    "channel": {
+      "title": "Neighborhood talk moderation",
+      "description": "Review reported posts and comments, and purge deleted posts on schedule. Reports alone don't hide anything.",
+      "openLink": "Reported posts",
+      "reported": "Reported posts & comments",
+      "hidden": "Hidden posts & comments",
+      "emptyReported": "No reports to review.",
+      "emptyHidden": "Nothing hidden.",
+      "kindPost": "Post",
+      "kindComment": "Comment",
+      "noNickname": "(no nickname)",
+      "firstReported": "First reported",
+      "reports": "{count, plural, one {# report} other {# reports}}",
+      "openPost": "Open post",
+      "hide": "Hide",
+      "dismiss": "No issue",
+      "unhide": "Unhide",
+      "working": "Working…",
+      "hiddenDone": "Hidden.",
+      "dismissDone": "Reports closed.",
+      "unhideDone": "Unhidden.",
+      "purge": {
+        "title": "Purge deleted posts",
+        "description": "Permanently removes posts and comments deleted more than {days} days ago. This can't be undone.",
+        "count": "{posts} posts · {comments} comments to purge",
+        "none": "Nothing to purge.",
+        "button": "Purge",
+        "confirmTitle": "Purge deleted posts?",
+        "confirmBody": "This permanently removes {posts} posts and {comments} comments.",
+        "cancel": "Cancel",
+        "done": "Purged {posts} posts and {comments} comments."
+      },
+      "switchOff": "Not open to users yet (CHANNEL_ENABLED = false).",
+      "errors": {
+        "AUTH_REQUIRED": "Please log in.",
+        "FORBIDDEN": "Admins only.",
+        "NOT_FOUND": "Already handled or not found.",
+        "FAILED": "Couldn't do that. Please try again."
+      }
     }
   },
   "vets": {
@@ -1629,5 +1670,159 @@
     "hint": "Neighbors see this name. 2–12 characters; you can change it later.",
     "current": "Shown as {nickname}",
     "change": "Change"
+  },
+  "channel": {
+    "nav": "Neighborhood talk",
+    "title": "Neighbors in {region}",
+    "titleNoRegion": "Neighborhood talk",
+    "subtitle": "Ask where to go with your dog and share where you've been.",
+    "chooseRegion": "Choose your area first.",
+    "chooseRegionLink": "Choose area",
+    "write": "Write",
+    "more": "Show older posts",
+    "back": "Neighborhood talk",
+    "kindFilter": "Post type",
+    "kinds": {
+      "all": "All",
+      "QUESTION": "Question",
+      "INFO": "Tip",
+      "SHOWOFF": "Show-off"
+    },
+    "empty": "No posts yet. Be the first to ask or share.",
+    "emptyFiltered": "No posts of this type yet.",
+    "placeFilter": "Showing posts about {place}",
+    "placeFilterClear": "Show all",
+    "operator": "Staff",
+    "edited": "edited",
+    "time": {
+      "justNow": "Just now",
+      "minutes": "{n}m ago",
+      "hours": "{n}h ago",
+      "days": "{n}d ago"
+    },
+    "commentCount": "{count, plural, one {# comment} other {# comments}}",
+    "hiddenNotice": "Staff hid this post. Neighbors can't see it.",
+    "findCard": {
+      "title": "Find by conditions",
+      "go": "Search with these",
+      "values": {
+        "category": {
+          "cafe": "Cafe",
+          "restaurant": "Restaurant",
+          "travel": "Walks & trips"
+        },
+        "size": {
+          "small": "Small dog",
+          "medium": "Medium dog",
+          "large": "Large dog"
+        },
+        "indoor": {
+          "indoor": "Indoors",
+          "outdoor": "Outdoors",
+          "partial-area": "Part indoors"
+        },
+        "carrier": {
+          "not-required": "No carrier"
+        }
+      }
+    },
+    "form": {
+      "title": "Write a post",
+      "editTitle": "Edit post",
+      "kind": "What kind of post?",
+      "body": "Post",
+      "bodyPlaceholder": "Ask or tell your neighbors something",
+      "counter": "{count}/1000",
+      "card": "Add a search card (optional)",
+      "cardHint": "Readers can search places with these conditions in one tap.",
+      "cardFields": {
+        "category": "Where?",
+        "size": "Dog size",
+        "indoor": "Indoors",
+        "carrier": "Carrier"
+      },
+      "any": "Any",
+      "place": "Link a place (optional)",
+      "placeSearch": "Search by place name",
+      "placeSearching": "Searching…",
+      "placeNoResults": "No matching places.",
+      "placeRemove": "Remove {place}",
+      "post": "Post",
+      "save": "Save",
+      "saving": "Sending…",
+      "posted": "Posted.",
+      "saved": "Saved."
+    },
+    "comments": {
+      "title": "Comments",
+      "empty": "No comments yet.",
+      "placeholder": "Add a comment",
+      "label": "Comment",
+      "submit": "Post",
+      "submitting": "Posting…",
+      "counter": "{count}/500",
+      "loginToComment": "Log in to comment",
+      "hiddenNoComments": "You can't comment on a hidden post.",
+      "posted": "Comment posted."
+    },
+    "menu": {
+      "postLabel": "Options for {nickname}'s post",
+      "commentLabel": "Options for {nickname}'s comment",
+      "report": "Report",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "delete": {
+      "postTitle": "Delete this post?",
+      "postBody": "Its comments will be hidden too.",
+      "commentTitle": "Delete this comment?",
+      "commentBody": "This can't be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "working": "Deleting…",
+      "done": "Deleted."
+    },
+    "report": {
+      "postTitle": "Report this post?",
+      "commentTitle": "Report this comment?",
+      "description": "Reporting doesn't hide it right away. Our staff will review it.",
+      "reason": "Reason",
+      "reasons": {
+        "SPAM": "Spam or ads",
+        "ABUSE": "Abuse",
+        "PRIVACY": "Personal information",
+        "OFF_TOPIC": "Not about pets or the neighborhood",
+        "OTHER": "Other"
+      },
+      "cancel": "Cancel",
+      "confirm": "Report",
+      "sending": "Sending…",
+      "done": "Thanks. We'll take a look.",
+      "errors": {
+        "AUTH_REQUIRED": "Please log in.",
+        "NOT_FOUND": "We couldn't find this post.",
+        "INVALID_INPUT": "Pick a reason.",
+        "OWN_CONTENT": "You can't report your own post.",
+        "ALREADY_REPORTED": "You've already reported this.",
+        "FAILED": "Couldn't send. Please try again."
+      }
+    },
+    "placeMentions": "Mentioned in {count, plural, one {# post} other {# posts}} by neighbors",
+    "errors": {
+      "AUTH_REQUIRED": "Please log in.",
+      "NOT_FOUND": "We couldn't find this post.",
+      "INVALID_INPUT": "Please check what you entered.",
+      "KIND_REQUIRED": "Pick a post type.",
+      "BODY_EMPTY": "Write something first.",
+      "BODY_TOO_LONG": "That's too long. Please shorten it.",
+      "DAILY_LIMIT": "You've reached today's limit. Try again tomorrow.",
+      "REGION_REQUIRED": "Choose your area first.",
+      "HIDDEN": "Hidden posts can't be edited.",
+      "NICKNAME_REQUIRED": "Choose a nickname for neighbors to see.",
+      "NICKNAME_INVALID": "Use 2–12 letters, numbers or _.",
+      "NICKNAME_RESERVED": "That nickname isn't available.",
+      "NICKNAME_TAKEN": "That nickname is taken.",
+      "FAILED": "Couldn't send. Please try again."
+    }
   }
 }

@@ -267,6 +267,16 @@ export async function listReportedContent(): Promise<ReportedContent[]> {
   return [...byTarget.values()];
 }
 
+/** 관리자 장소 목록의 `신고된 글 (N)` — 미처리 신고가 있는 글·댓글 수(지운 것 제외). */
+export async function countReportedContent(): Promise<number> {
+  const openReport = { some: { resolvedAt: null } };
+  const [posts, comments] = await Promise.all([
+    prisma.post.count({ where: { deletedAt: null, reports: openReport } }),
+    prisma.comment.count({ where: { deletedAt: null, post: { deletedAt: null }, reports: openReport } }),
+  ]);
+  return posts + comments;
+}
+
 export interface HiddenContent {
   kind: "post" | "comment";
   id: string;
