@@ -20,6 +20,7 @@ import {
 } from "@/lib/dogs/monthly";
 import { getOwnedDog, getUserDogs } from "@/lib/dogs/queries";
 import { isSupportedLocale } from "@/lib/i18n/locale";
+import { getViewerNickname } from "@/lib/reviews/queries";
 import { noIndexMetadata } from "@/lib/seo/page-metadata";
 import { listDogVisits } from "@/lib/visits/queries";
 
@@ -46,11 +47,12 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
   const dog = await getOwnedDog(user.id, id);
   if (!dog) notFound();
 
-  const [t, tDogs, visits, myDogs] = await Promise.all([
+  const [t, tDogs, visits, myDogs, nickname] = await Promise.all([
     getTranslations({ locale, namespace: "dogs.monthly" }),
     getTranslations({ locale, namespace: "dogs" }),
     listDogVisits(user.id, dog.id),
     getUserDogs(user.id),
+    getViewerNickname(user.id),
   ]);
 
   const today = todayInServiceZone(new Date());
@@ -138,6 +140,7 @@ export default async function DogMonthlyPage({ params, searchParams }: DogMonthl
             currentDog: { id: dog.id, name: dog.name },
             month,
             today,
+            nickname,
           }}
         />
       </main>
