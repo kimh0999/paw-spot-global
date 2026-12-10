@@ -696,10 +696,6 @@
           "note": "한마디 (선택)",
           "notePlaceholder": "반려견과 지내기 어땠는지 적어 주세요",
           "counter": "{count}/300",
-          "nickname": "닉네임",
-          "nicknameHint": "이웃에게 이 이름으로 보여요. 2~12자, 나중에 바꿀 수 있어요.",
-          "nicknameCurrent": "{nickname}(으)로 보여요",
-          "changeNickname": "바꾸기",
           "publish": "이웃에게 보이기",
           "publishHint": "끄면 나만 보는 메모로 남아요.",
           "correction": "조건이 안내와 달랐나요?",
@@ -1627,5 +1623,11 @@
       "dog": "{name}에게 해당하는 안내 {count}개",
       "register": "반려견을 등록하면 맞춤 안내를 볼 수 있어요"
     }
+  },
+  "nickname": {
+    "label": "닉네임",
+    "hint": "이웃에게 이 이름으로 보여요. 2~12자, 나중에 바꿀 수 있어요.",
+    "current": "{nickname}(으)로 보여요",
+    "change": "바꾸기"
   }
 }

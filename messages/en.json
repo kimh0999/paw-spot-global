@@ -696,10 +696,6 @@
           "note": "A few words (optional)",
           "notePlaceholder": "How was it with your dog?",
           "counter": "{count}/300",
-          "nickname": "Nickname",
-          "nicknameHint": "Neighbors see this name. 2–12 characters; you can change it later.",
-          "nicknameCurrent": "Shown as {nickname}",
-          "changeNickname": "Change",
           "publish": "Show to neighbors",
           "publishHint": "Turn off to keep it as a private note.",
           "correction": "Conditions different from listed?",
@@ -1627,5 +1623,11 @@
       "dog": "{count, plural, one {# guide} other {# guides}} for {name}",
       "register": "Add your dog to see guides made for them"
     }
+  },
+  "nickname": {
+    "label": "Nickname",
+    "hint": "Neighbors see this name. 2–12 characters; you can change it later.",
+    "current": "Shown as {nickname}",
+    "change": "Change"
   }
 }

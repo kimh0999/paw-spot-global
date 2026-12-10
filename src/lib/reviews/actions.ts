@@ -1,6 +1,6 @@
 "use server";
 
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { UserAuthorizationError, requireUserAction } from "@/lib/auth/current-user";
@@ -9,6 +9,7 @@ import { SUPPORTED_LOCALES } from "@/lib/constants";
 import { toDateColumn } from "@/lib/dates/service-day";
 import { recordEvent } from "@/lib/analytics/server";
 import { prisma } from "@/lib/db/prisma";
+import { NicknameTakenError, isUniqueViolation, saveNicknameInTx } from "@/lib/nickname/save";
 import { PUBLIC_PLACE_WHERE } from "@/lib/places/queries";
 import { PUBLIC_REVIEW_WHERE } from "@/lib/reviews/queries";
 import {
@@ -42,13 +43,6 @@ export type ReportReviewResult =
 export type ModerateReviewResult =
   | { status: "done" }
   | { status: "error"; code: "AUTH_REQUIRED" | "FORBIDDEN" | "NOT_FOUND" };
-
-function isUniqueViolation(caught: unknown): boolean {
-  return caught instanceof Prisma.PrismaClientKnownRequestError && caught.code === "P2002";
-}
-
-/** 트랜잭션 안의 닉네임 중복 — 던져서 후기 변경까지 함께 되돌린다. */
-class NicknameTakenError extends Error {}
 
 /** 한 후기의 신고·숨기기·지우기가 한 줄로 서게 하는 잠금. */
 async function lockReview(tx: Prisma.TransactionClient, visitId: string) {
@@ -171,14 +165,7 @@ export async function saveReview(raw: unknown): Promise<SaveReviewResult> {
       if (!current) return null;
       const reviewCreated = current.reviewNote === null && current.reviewTags.length === 0;
 
-      if (newNickname !== null) {
-        try {
-          await tx.user.update({ where: { id: userId }, data: { nickname: newNickname } });
-        } catch (caught) {
-          if (isUniqueViolation(caught)) throw new NicknameTakenError();
-          throw caught;
-        }
-      }
+      if (newNickname !== null) await saveNicknameInTx(tx, userId, newNickname);
 
       const publishedAt = input.publish ? (current.reviewPublishedAt ?? new Date()) : null;
       const { count } = await tx.placeVisit.updateMany({
