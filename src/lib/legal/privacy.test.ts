@@ -33,4 +33,11 @@ describe("privacySections", () => {
     expect(text).toContain("privacy@example.com");
     expect(privacySections(locale, contact)).toHaveLength(privacySections("ko", contact).length);
   });
+
+  it.each([
+    ["ko", "30일"],
+    ["en", "30 days"],
+  ] as const)("%s: 지운 동네 이야기 글·댓글의 보관 기간(DELETED_RETENTION_DAYS)을 적는다", (locale, days) => {
+    expect(JSON.stringify(privacySections(locale, contact))).toContain(days);
+  });
 });
