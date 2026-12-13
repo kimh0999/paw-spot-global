@@ -157,6 +157,23 @@ describe("listReportedContent", () => {
   });
 });
 
+describe("listReportedContent — 고른 뒤 지워진 대상", () => {
+  it("본문은 지우지 않은 것만 읽고, 사유가 사라진(신고가 닫힌) 대상은 뺀다", async () => {
+    db.channelReport.groupBy
+      .mockResolvedValueOnce([{ postId: "post_1", commentId: null, _min: { createdAt: new Date(1) } }])
+      .mockResolvedValueOnce([]);
+    db.post.findMany.mockResolvedValue([]);
+    db.comment.findMany.mockResolvedValue([]);
+    expect(await listReportedContent()).toEqual([]);
+    expect(db.post.findMany.mock.calls[0][0].where).toEqual({ id: { in: ["post_1"] }, deletedAt: null });
+    expect(db.comment.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: [] },
+      deletedAt: null,
+      post: { deletedAt: null },
+    });
+  });
+});
+
 describe("countPurgeable", () => {
   it("30일 전보다 먼저 지운 것만 센다", async () => {
     db.post.count.mockResolvedValue(1);

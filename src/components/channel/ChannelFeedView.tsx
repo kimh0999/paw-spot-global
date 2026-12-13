@@ -56,7 +56,8 @@ export default function ChannelFeedView({
             <h1 className="break-keep text-2xl font-bold text-content sm:text-3xl">{title}</h1>
             <p className="mt-1 text-sm text-content-secondary">
               {t("subtitle")}
-              {regionState === "ready" && regionAction && <> · {regionAction}</>}
+              {/* 장소로만 거른 화면에서도 지역을 고를 수 있게 — 장소 거르기를 풀지 않고 글쓰기를 열 수 있다. */}
+              {!needsRegion && regionAction && <> · {regionAction}</>}
             </p>
           </div>
           {regionState === "ready" && <WritePostButton viewer={viewer} description={title} />}

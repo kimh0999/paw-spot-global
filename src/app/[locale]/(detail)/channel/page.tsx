@@ -80,7 +80,7 @@ export default async function ChannelFeedPage({ params, searchParams }: Props) {
         regionState={regionState}
         regionAction={
           canChooseRegion ? (
-            <ChooseRegionButton>{t(region ? "changeRegion" : "chooseRegionAction")}</ChooseRegionButton>
+            <ChooseRegionButton regionOnly>{t(region ? "changeRegion" : "chooseRegionAction")}</ChooseRegionButton>
           ) : null
         }
         viewer={user ? { nickname: viewerNickname } : null}

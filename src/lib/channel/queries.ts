@@ -246,12 +246,13 @@ export async function listReportedContent(): Promise<ReportedContent[]> {
       where: { AND: [openReport, { OR: [{ postId: { in: postIds } }, { commentId: { in: commentIds } }] }] },
       _count: { _all: true },
     }),
+    // 고른 뒤 그사이 지워진 대상은 본문을 읽지 않는다(지우기가 신고를 닫는다).
     prisma.post.findMany({
-      where: { id: { in: postIds } },
+      where: { id: { in: postIds }, deletedAt: null },
       select: { id: true, body: true, hiddenAt: true, author: { select: { nickname: true } } },
     }),
     prisma.comment.findMany({
-      where: { id: { in: commentIds } },
+      where: { id: { in: commentIds }, deletedAt: null, post: { deletedAt: null } },
       select: {
         id: true,
         postId: true,
@@ -280,7 +281,9 @@ export async function listReportedContent(): Promise<ReportedContent[]> {
     let target = null;
     if (post) target = { kind: "post" as const, postId: post.id, postVisible: post.hiddenAt === null, ...post };
     else if (comment) target = { kind: "comment" as const, postVisible: comment.post.hiddenAt === null, ...comment };
-    if (!target || !firstReportedAt) return [];
+    const counts = reasonCounts.get(key(t));
+    // 사유가 없으면 그사이 신고가 닫혔다(지우기·숨기기) — 대기열에서 뺀다.
+    if (!target || !firstReportedAt || !counts) return [];
     return [
       {
         kind: target.kind,
@@ -289,7 +292,7 @@ export async function listReportedContent(): Promise<ReportedContent[]> {
         postVisible: target.postVisible,
         nickname: target.author.nickname ?? "",
         excerpt: target.body.slice(0, ADMIN_EXCERPT_LENGTH),
-        reasonCounts: reasonCounts.get(key(t)) ?? {},
+        reasonCounts: counts,
         firstReportedAt,
       },
     ];
