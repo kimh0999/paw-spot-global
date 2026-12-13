@@ -13,9 +13,8 @@ import {
   MAX_COMMENTS_PER_POST,
   PLACE_SEARCH_MAX_LENGTH,
 } from "@/lib/channel/constants";
+import { purgeExpiredChannelContent } from "@/lib/channel/purge";
 import {
-  purgeableCommentWhere,
-  purgeCutoff,
   searchPublicPlacesByName,
   VISIBLE_COMMENT_WHERE,
   VISIBLE_POST_WHERE,
@@ -503,21 +502,12 @@ export async function dismissContentReports(raw: unknown): Promise<ModerateConte
   return { status: "done" };
 }
 
-/**
- * 관리자: 지운 지 30일이 지난 글·댓글을 실제로 지운다(C7a·C7b). 댓글 먼저, 그다음 글(신고는 Cascade).
- * 파기하는 글에 딸린 댓글은 지우지 않은 것도 함께 지운다 — Cascade에 맡기지 않고 직접 지워 수에 넣는다.
- * 개인정보처리방침의 보존 기간을 지키는 유일한 경로다 — 켜기 전 확인표(계획 §9-2) 항목.
- */
+/** 관리자: 지운 지 30일이 지난 글·댓글을 지금 바로 파기한다(C7b). 매일 자동 실행과 같은 함수다. */
 export async function purgeDeletedContent(): Promise<PurgeResult> {
   const denied = await adminCheck();
   if (denied) return denied;
 
-  const cutoff = purgeCutoff(new Date());
-  const [comments, posts] = await prisma.$transaction([
-    prisma.comment.deleteMany({ where: purgeableCommentWhere(cutoff) }),
-    prisma.post.deleteMany({ where: { deletedAt: { lt: cutoff } } }),
-  ]);
-
+  const purged = await purgeExpiredChannelContent(new Date());
   revalidateAdminChannel();
-  return { status: "purged", posts: posts.count, comments: comments.count };
+  return { status: "purged", ...purged };
 }

@@ -1,3 +1,4 @@
+import { DELETED_RETENTION_DAYS } from "@/lib/channel/constants";
 import type { SupportedLocale } from "@/lib/constants";
 
 /**
@@ -60,7 +61,8 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
       items: [
         "회원 정보와 이용자가 입력한 정보: 삭제를 요청할 때까지. 요청을 받으면 지체 없이 파기합니다.",
         "이용자가 직접 지운 반려견·방문 기록·후기: 지운 즉시 파기합니다.",
-        "이용자가 직접 지운 동네 이야기 글·댓글: 다른 이용자에게는 바로 보이지 않고, 지운 뒤 들어온 신고·분쟁을 확인하기 위해 30일 동안 보관한 뒤 파기합니다. 탈퇴하면 즉시 파기합니다.",
+        `이용자가 직접 지운 동네 이야기 글·댓글: 다른 이용자에게는 바로 보이지 않고, 권리 침해 신고나 이용자 간 분쟁에 대응하기 위해 ${DELETED_RETENTION_DAYS}일 동안 보관한 뒤 매일 자동으로 파기합니다. 탈퇴하면 즉시 파기합니다.`,
+        "운영자가 숨긴 동네 이야기 글·댓글: 작성자가 지울 때까지 보관합니다. 작성자는 언제든 지울 수 있고, 지우면 위와 같이 처리합니다.",
         "익명 이용 기록: 기록한 날부터 400일",
         "익명 식별자 쿠키: 180일",
       ],
@@ -69,7 +71,7 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
       heading: "4. 제3자 제공",
       paragraphs: [
         "개인정보를 제3자에게 제공하지 않습니다. 이용자가 후기를 '이웃에게 보이기'로 저장하면 닉네임, 함께 간 반려견의 크기, 방문한 달, 태그와 글이 다른 이용자에게 공개됩니다. 이메일·이름·정확한 방문 날짜는 공개하지 않습니다.",
-        "동네 이야기에 쓴 글·댓글은 닉네임, 쓴 시각, 연결한 장소와 함께 누구에게나 공개됩니다(로그인하지 않아도 볼 수 있습니다). 이메일·이름은 공개하지 않습니다.",
+        "동네 이야기에 쓴 글·댓글은 닉네임, 쓴 시각, 글 종류, 연결한 장소, 질문에 붙인 찾는 조건(장소 종류·반려견 크기·실내·이동장)과 함께 누구에게나 공개됩니다(로그인하지 않아도 볼 수 있습니다). 이메일·이름은 공개하지 않습니다.",
       ],
     },
     {
@@ -93,7 +95,7 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
     {
       heading: "7. 이용자의 권리와 행사 방법",
       items: [
-        "반려견 정보, 방문 기록, 후기, 즐겨찾기, 동네 이야기 글은 화면에서 직접 열람·수정·삭제할 수 있습니다. 동네 이야기 댓글은 직접 삭제할 수 있습니다.",
+        "반려견 정보, 방문 기록, 후기, 즐겨찾기, 동네 이야기 글은 화면에서 직접 열람·수정·삭제할 수 있습니다. 동네 이야기 댓글과 운영자가 숨긴 글은 직접 삭제할 수 있습니다.",
         `회원 정보의 열람·정정·삭제(탈퇴)·처리 정지는 ${email}로 요청해 주세요. 본인 확인 후 지체 없이 처리합니다.`,
       ],
     },
@@ -163,7 +165,8 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
       items: [
         "Account data and what you entered: until you ask us to delete it. We delete it without delay once asked.",
         "Dogs, visit records and reviews you delete yourself: deleted immediately.",
-        "Neighborhood talk posts and comments you delete yourself: hidden from others right away, kept for 30 days so we can review reports or disputes made after deletion, then deleted. If you close your account, they are deleted immediately.",
+        `Neighborhood talk posts and comments you delete yourself: hidden from others right away, kept for ${DELETED_RETENTION_DAYS} days so we can respond to rights-infringement reports or disputes between users, then deleted automatically each day. If you close your account, they are deleted immediately.`,
+        "Neighborhood talk posts and comments hidden by our staff: kept until the author deletes them. Authors can delete them at any time, and they are then handled as above.",
         "Anonymous usage records: 400 days from the day they are recorded",
         "Anonymous identifier cookie: 180 days",
       ],
@@ -172,7 +175,7 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
       heading: "4. Sharing with third parties",
       paragraphs: [
         "We do not provide your personal data to third parties. If you save a review as 'Show to neighbors', your nickname, your dogs' sizes, the month of the visit, and the tags and text are visible to other users. Your email, name and exact visit date are never shown.",
-        "Neighborhood talk posts and comments are visible to anyone, including people who are not signed in, with your nickname, the time posted and any linked place. Your email and name are never shown.",
+        "Neighborhood talk posts and comments are visible to anyone, including people who are not signed in, with your nickname, the time posted, the post type, any linked place, and any search conditions attached to a question (place type, dog size, indoor, carrier). Your email and name are never shown.",
       ],
     },
     {
@@ -194,7 +197,7 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
     {
       heading: "7. Your rights",
       items: [
-        "You can view, edit and delete your dogs, visit records, reviews, favorites and Neighborhood talk posts in the app. You can delete your Neighborhood talk comments.",
+        "You can view, edit and delete your dogs, visit records, reviews, favorites and Neighborhood talk posts in the app. You can delete your Neighborhood talk comments and any of your posts hidden by our staff.",
         `To access, correct, delete (close your account) or restrict processing of your account data, email ${email}. We will act without delay after confirming it is you.`,
       ],
     },
