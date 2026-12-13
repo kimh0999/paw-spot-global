@@ -1415,6 +1415,7 @@
         "AUTH_REQUIRED": "Please log in.",
         "FORBIDDEN": "Admins only.",
         "NOT_FOUND": "Already handled or not found.",
+        "COMMENTS_FULL": "This post already shows 200 comments, so this one can't be unhidden.",
         "FAILED": "Couldn't do that. Please try again."
       }
     }
@@ -1806,9 +1807,9 @@
       "done": "Thanks. We'll take a look.",
       "errors": {
         "AUTH_REQUIRED": "Please log in.",
-        "NOT_FOUND": "We couldn't find this post.",
+        "NOT_FOUND": "We couldn't find it. It may have been deleted.",
         "INVALID_INPUT": "Pick a reason.",
-        "OWN_CONTENT": "You can't report your own post.",
+        "OWN_CONTENT": "You can't report your own post or comment.",
         "ALREADY_REPORTED": "You've already reported this.",
         "FAILED": "Couldn't send. Please try again."
       }
@@ -1824,6 +1825,7 @@
       "DAILY_LIMIT": "You've reached today's limit. Try again tomorrow.",
       "COMMENTS_FULL": "This post has reached its comment limit. Please continue in a new post.",
       "REGION_REQUIRED": "Choose your area first.",
+      "PLACE_NOT_FOUND": "We couldn't find the linked place. Please pick a place again.",
       "HIDDEN": "Hidden posts can't be edited.",
       "NICKNAME_REQUIRED": "Choose a nickname for neighbors to see.",
       "NICKNAME_INVALID": "Use 2–12 letters, numbers or _.",

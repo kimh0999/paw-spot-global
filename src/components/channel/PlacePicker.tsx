@@ -6,6 +6,7 @@ import { MapPin, X } from "lucide-react";
 
 import { useLoginRedirect } from "@/components/places/hooks/useLoginRedirect";
 import { searchPlacesForPost } from "@/lib/channel/actions";
+import { PLACE_SEARCH_MAX_LENGTH } from "@/lib/channel/constants";
 import type { ChannelPlace } from "@/lib/channel/queries";
 
 interface PlacePickerProps {
@@ -100,7 +101,7 @@ export default function PlacePicker({ value, onChange }: PlacePickerProps) {
         id={inputId}
         type="search"
         value={query}
-        maxLength={40}
+        maxLength={PLACE_SEARCH_MAX_LENGTH}
         placeholder={t("placeSearch")}
         aria-controls={listId}
         autoComplete="off"

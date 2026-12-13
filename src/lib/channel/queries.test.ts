@@ -139,8 +139,11 @@ describe("listReportedContent", () => {
         { postId: "post_1", commentId: null, reason: "ABUSE", _count: { _all: 1 } },
         { postId: null, commentId: "c1", reason: "OTHER", _count: { _all: 1 } },
       ]);
-    db.post.findMany.mockResolvedValue([{ id: "post_1", body: "광고", author: { nickname: "a" } }]);
-    db.comment.findMany.mockResolvedValue([{ id: "c1", postId: "post_2", body: "x", author: { nickname: "b" } }]);
+    db.post.findMany.mockResolvedValue([{ id: "post_1", body: "광고", hiddenAt: null, author: { nickname: "a" } }]);
+    // 댓글이 달린 글이 숨겨져 있으면 글 주소가 404라 링크를 두지 않는다.
+    db.comment.findMany.mockResolvedValue([
+      { id: "c1", postId: "post_2", body: "x", post: { hiddenAt: new Date(9) }, author: { nickname: "b" } },
+    ]);
     const rows = await listReportedContent();
     expect(db.channelReport.groupBy.mock.calls[0][0]).toMatchObject({
       by: ["postId", "commentId"],
@@ -148,8 +151,8 @@ describe("listReportedContent", () => {
       take: 100,
     });
     expect(rows).toEqual([
-      { kind: "post", id: "post_1", postId: "post_1", nickname: "a", excerpt: "광고", reasonCounts: { SPAM: 2, ABUSE: 1 }, firstReportedAt: new Date(1) },
-      { kind: "comment", id: "c1", postId: "post_2", nickname: "b", excerpt: "x", reasonCounts: { OTHER: 1 }, firstReportedAt: new Date(4) },
+      { kind: "post", id: "post_1", postId: "post_1", postVisible: true, nickname: "a", excerpt: "광고", reasonCounts: { SPAM: 2, ABUSE: 1 }, firstReportedAt: new Date(1) },
+      { kind: "comment", id: "c1", postId: "post_2", postVisible: false, nickname: "b", excerpt: "x", reasonCounts: { OTHER: 1 }, firstReportedAt: new Date(4) },
     ]);
   });
 });

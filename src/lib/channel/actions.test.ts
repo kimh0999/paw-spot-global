@@ -59,6 +59,8 @@ vi.mock("@/lib/auth/require-admin", () => {
   return { AdminAuthorizationError, requireAdminAction: vi.fn() };
 });
 
+import { revalidatePath } from "next/cache";
+
 import { recordEvent } from "@/lib/analytics/server";
 import { UserAuthorizationError, requireUserAction } from "@/lib/auth/current-user";
 import { AdminAuthorizationError, requireAdminAction } from "@/lib/auth/require-admin";
@@ -172,9 +174,9 @@ describe("createPost", () => {
     expect(tx.post.create).not.toHaveBeenCalled();
   });
 
-  it("공개 장소가 아니면 NOT_FOUND", async () => {
+  it("공개 장소가 아니면 PLACE_NOT_FOUND(글이 없다는 NOT_FOUND와 구분)", async () => {
     db.place.findFirst.mockResolvedValue(null);
-    expect(await createPost({ ...question, placeId: "hidden_place" })).toEqual({ status: "error", code: "NOT_FOUND" });
+    expect(await createPost({ ...question, placeId: "hidden_place" })).toEqual({ status: "error", code: "PLACE_NOT_FOUND" });
     expect(tx.post.create).not.toHaveBeenCalled();
   });
 
@@ -251,6 +253,10 @@ describe("deletePost", () => {
   it("지운 시각만 찍고 글·댓글의 남은 신고를 닫는다", async () => {
     tx.post.findFirst.mockResolvedValue({ placeId: "place_1" });
     expect(await deletePost("post_1")).toEqual({ status: "deleted" });
+    // 상세를 다시 그리지 않는다 — 상세에서 지우면 피드로 가기 전에 404가 먼저 그려진다.
+    const paths = vi.mocked(revalidatePath).mock.calls.map((call) => call[0]);
+    expect(paths).toContain("/[locale]/(detail)/channel");
+    expect(paths).not.toContain("/[locale]/(detail)/channel/[id]");
     expect(tx.post.update).toHaveBeenCalledWith({ where: { id: "post_1" }, data: { deletedAt: expect.any(Date) } });
     expect(tx.channelReport.updateMany).toHaveBeenCalledWith({
       where: { resolvedAt: null, OR: [{ postId: "post_1" }, { comment: { postId: "post_1" } }] },
@@ -359,6 +365,21 @@ describe("관리자", () => {
 
     tx.comment.updateMany.mockResolvedValue({ count: 0 });
     expect(await hideContent({ kind: "comment", id: "comment_1" })).toEqual({ status: "error", code: "NOT_FOUND" });
+  });
+
+  it("댓글 다시 보이기는 글의 보이는 댓글이 200개면 거부한다", async () => {
+    tx.comment.findFirst.mockResolvedValue({ postId: "post_1" });
+    tx.comment.count.mockResolvedValueOnce(200);
+    expect(await unhideContent({ kind: "comment", id: "comment_1" })).toEqual({ status: "error", code: "COMMENTS_FULL" });
+    expect(tx.comment.updateMany).not.toHaveBeenCalled();
+
+    tx.comment.count.mockResolvedValueOnce(199);
+    tx.comment.updateMany.mockResolvedValue({ count: 1 });
+    expect(await unhideContent({ kind: "comment", id: "comment_1" })).toEqual({ status: "done" });
+    expect(tx.comment.updateMany.mock.calls[0][0]).toEqual({
+      where: { id: "comment_1", hiddenAt: { not: null }, deletedAt: null },
+      data: { hiddenAt: null },
+    });
   });
 
   it("문제 없음은 신고만 닫는다", async () => {

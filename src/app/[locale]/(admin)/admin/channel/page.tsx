@@ -57,8 +57,8 @@ export default async function ChannelModerationPage({ params }: Props) {
                 {dateFormat.format(row.firstReportedAt)}
               </p>
             )}
-            {/* 스위치가 꺼져 있으면 글 주소가 404라 링크를 두지 않는다. */}
-            {CHANNEL_ENABLED && (
+            {/* 스위치가 꺼져 있거나 글이 숨겨져 있으면 글 주소가 404라 링크를 두지 않는다. */}
+            {CHANNEL_ENABLED && row.postVisible && (
               <Link href={`/channel/${row.postId}`} className="text-xs font-semibold text-primary hover:underline">
                 {t("openPost")}
               </Link>

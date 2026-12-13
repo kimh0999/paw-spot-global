@@ -6,7 +6,13 @@ import { revalidatePath } from "next/cache";
 import { recordEvent } from "@/lib/analytics/server";
 import { UserAuthorizationError, requireUserAction, type CurrentUser } from "@/lib/auth/current-user";
 import { AdminAuthorizationError, requireAdminAction } from "@/lib/auth/require-admin";
-import { CHANNEL_ENABLED, DAILY_COMMENT_LIMIT, DAILY_POST_LIMIT, MAX_COMMENTS_PER_POST } from "@/lib/channel/constants";
+import {
+  CHANNEL_ENABLED,
+  DAILY_COMMENT_LIMIT,
+  DAILY_POST_LIMIT,
+  MAX_COMMENTS_PER_POST,
+  PLACE_SEARCH_MAX_LENGTH,
+} from "@/lib/channel/constants";
 import {
   purgeableCommentWhere,
   purgeCutoff,
@@ -44,10 +50,12 @@ type Failure<C extends string> = { status: "error"; code: C };
 
 export type CreatePostResult =
   | { status: "created"; postId: string }
-  | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "REGION_REQUIRED" | "DAILY_LIMIT" | PostInputError | NicknameCode>;
+  | Failure<
+      "NOT_FOUND" | "AUTH_REQUIRED" | "REGION_REQUIRED" | "PLACE_NOT_FOUND" | "DAILY_LIMIT" | PostInputError | NicknameCode
+    >;
 export type UpdatePostResult =
   | { status: "saved" }
-  | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "HIDDEN" | PostInputError>;
+  | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "HIDDEN" | "PLACE_NOT_FOUND" | PostInputError>;
 export type DeleteContentResult = { status: "deleted" } | Failure<"NOT_FOUND" | "AUTH_REQUIRED">;
 export type CreateCommentResult =
   | { status: "created" }
@@ -55,7 +63,9 @@ export type CreateCommentResult =
 export type ReportContentResult =
   | { status: "reported" }
   | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "INVALID_INPUT" | "OWN_CONTENT" | "ALREADY_REPORTED">;
-export type ModerateContentResult = { status: "done" } | Failure<"AUTH_REQUIRED" | "FORBIDDEN" | "NOT_FOUND">;
+export type ModerateContentResult =
+  | { status: "done" }
+  | Failure<"AUTH_REQUIRED" | "FORBIDDEN" | "NOT_FOUND" | "COMMENTS_FULL">;
 export type PurgeResult = { status: "purged"; posts: number; comments: number } | Failure<"AUTH_REQUIRED" | "FORBIDDEN">;
 export type SearchPlacesResult = { status: "ok"; places: ChannelPlace[] } | Failure<"NOT_FOUND" | "AUTH_REQUIRED">;
 
@@ -64,6 +74,8 @@ export type ContentTarget = { kind: "post" | "comment"; id: string };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOT_FOUND = { status: "error", code: "NOT_FOUND" } as const;
 const AUTH_REQUIRED = { status: "error", code: "AUTH_REQUIRED" } as const;
+/** 연결하려는 장소가 공개 장소가 아니다(그사이 비공개가 됐을 수 있다) — 글이 없는 것과 구분한다. */
+const PLACE_NOT_FOUND = { status: "error", code: "PLACE_NOT_FOUND" } as const;
 
 /** 한 대상의 고치기·지우기·신고·숨기기가 한 줄로 서게 하는 잠금(후기 `review:{id}`와 같은 방식). */
 async function lockTarget(tx: Prisma.TransactionClient, kind: "post" | "comment", id: string) {
@@ -88,10 +100,14 @@ function isId(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "" && value.length <= 64;
 }
 
-/** `touchesPlace`: 장소 상세의 `이 장소 이야기` 수가 바뀔 수 있을 때(장소를 연결한 글이 생기거나 사라짐). */
-function revalidateChannelViews(touchesPlace = false) {
+/**
+ * `touchesPlace`: 장소 상세의 `이 장소 이야기` 수가 바뀔 수 있을 때(장소를 연결한 글이 생기거나 사라짐).
+ * `detail`: 글 상세도 다시 그린다. 글을 지울 때는 끈다 — 서버 액션의 revalidatePath는 보고 있는 경로를
+ * 바로 다시 그리므로, 상세에서 지우면 피드로 가기 전에 지운 글의 404가 먼저 그려진다.
+ */
+function revalidateChannelViews(touchesPlace = false, detail = true) {
   revalidatePath("/[locale]/(detail)/channel", "page");
-  revalidatePath("/[locale]/(detail)/channel/[id]", "page");
+  if (detail) revalidatePath("/[locale]/(detail)/channel/[id]", "page");
   if (touchesPlace) revalidatePath("/[locale]/(detail)/places/[id]", "page");
 }
 
@@ -153,7 +169,7 @@ export async function createPost(raw: unknown): Promise<CreatePostResult> {
   // 지역 이름은 쓰지 않으므로 언어는 상관없다.
   const { region } = await resolveChannelRegion(user.id, "ko");
   if (!region) return { status: "error", code: "REGION_REQUIRED" };
-  if (input.placeId && !(await isPublicPlaceId(input.placeId))) return NOT_FOUND;
+  if (input.placeId && !(await isPublicPlaceId(input.placeId))) return PLACE_NOT_FOUND;
 
   const nickname = await resolveNickname(user.id, input.nickname);
   if (!nickname.ok) return { status: "error", code: nickname.code };
@@ -200,7 +216,7 @@ export async function updatePost(raw: unknown): Promise<UpdatePostResult> {
   const parsed = parseUpdatePostInput(raw);
   if (!parsed.ok) return { status: "error", code: parsed.code };
   const input = parsed.data;
-  if (input.placeId && !(await isPublicPlaceId(input.placeId))) return NOT_FOUND;
+  if (input.placeId && !(await isPublicPlaceId(input.placeId))) return PLACE_NOT_FOUND;
 
   const result = await prisma.$transaction(async (tx) => {
     await lockTarget(tx, "post", input.postId);
@@ -252,7 +268,7 @@ export async function deletePost(postId: unknown): Promise<DeleteContentResult> 
   });
   if (placeId === undefined) return NOT_FOUND;
 
-  revalidateChannelViews(placeId !== null);
+  revalidateChannelViews(placeId !== null, false);
   revalidateAdminChannel();
   return { status: "deleted" };
 }
@@ -374,7 +390,7 @@ export async function searchPlacesForPost(query: unknown, locale: unknown): Prom
   if (!CHANNEL_ENABLED) return NOT_FOUND;
   const user = await currentUser();
   if (!user) return AUTH_REQUIRED;
-  if (typeof query !== "string" || query.length > 40) return { status: "ok", places: [] };
+  if (typeof query !== "string" || query.length > PLACE_SEARCH_MAX_LENGTH) return { status: "ok", places: [] };
   const safeLocale: SupportedLocale = locale === "en" ? "en" : "ko";
   return { status: "ok", places: await searchPublicPlacesByName(query, safeLocale) };
 }
@@ -428,19 +444,42 @@ export async function hideContent(raw: unknown): Promise<ModerateContentResult> 
   return { status: "done" };
 }
 
-/** 관리자: 숨긴 것을 다시 보이게. */
+type UnhideOutcome = "done" | "NOT_FOUND" | "COMMENTS_FULL";
+
+function hiddenWhere(id: string) {
+  return { id, hiddenAt: { not: null }, deletedAt: null };
+}
+
+async function unhidePost(id: string): Promise<UnhideOutcome> {
+  const { count } = await prisma.post.updateMany({ where: hiddenWhere(id), data: { hiddenAt: null } });
+  return count > 0 ? "done" : "NOT_FOUND";
+}
+
+async function unhideComment(id: string): Promise<UnhideOutcome> {
+  return prisma.$transaction(async (tx) => {
+    const comment = await tx.comment.findFirst({ where: hiddenWhere(id), select: { postId: true } });
+    if (!comment) return "NOT_FOUND";
+    // 댓글 달기와 같은 글 잠금 — 동시에 달리는 댓글과 함께 상한을 넘지 않게.
+    await lockTarget(tx, "post", comment.postId);
+    const visible = await tx.comment.count({ where: { postId: comment.postId, ...VISIBLE_COMMENT_WHERE } });
+    if (visible >= MAX_COMMENTS_PER_POST) return "COMMENTS_FULL";
+    const { count } = await tx.comment.updateMany({ where: hiddenWhere(id), data: { hiddenAt: null } });
+    return count > 0 ? "done" : "NOT_FOUND";
+  });
+}
+
+/**
+ * 관리자: 숨긴 것을 다시 보이게. 댓글은 글의 보이는 댓글이 상한(200)에 차 있으면 풀지 않는다 —
+ * 풀면 상세가 읽는 200개 밖으로 밀려 가장 최근 댓글이 안 보인다(`createComment`와 같은 규칙).
+ */
 export async function unhideContent(raw: unknown): Promise<ModerateContentResult> {
   const denied = await adminCheck();
   if (denied) return denied;
   const target = parseTarget(raw);
   if (!target) return NOT_FOUND;
 
-  const where = { id: target.id, hiddenAt: { not: null }, deletedAt: null };
-  const { count } =
-    target.kind === "post"
-      ? await prisma.post.updateMany({ where, data: { hiddenAt: null } })
-      : await prisma.comment.updateMany({ where, data: { hiddenAt: null } });
-  if (count === 0) return NOT_FOUND;
+  const outcome = target.kind === "post" ? await unhidePost(target.id) : await unhideComment(target.id);
+  if (outcome !== "done") return { status: "error", code: outcome };
 
   revalidateChannelViews(true);
   revalidateAdminChannel();

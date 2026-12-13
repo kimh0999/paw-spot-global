@@ -16,6 +16,8 @@ export const MAX_COMMENTS_PER_POST = 200;
 export const DAILY_POST_LIMIT = 10;
 export const DAILY_COMMENT_LIMIT = 50;
 export const PLACE_SEARCH_LIMIT = 10;
+/** 장소 검색어 길이 상한 — 입력칸과 서버가 같이 쓴다. */
+export const PLACE_SEARCH_MAX_LENGTH = 40;
 
 export const POST_KINDS = ["QUESTION", "INFO", "SHOWOFF"] as const;
 export type PostKindValue = (typeof POST_KINDS)[number];

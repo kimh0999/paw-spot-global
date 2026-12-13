@@ -211,6 +211,8 @@ export interface ReportedContent {
   id: string;
   /** 글이면 자기 id, 댓글이면 달린 글 id — 링크에 쓴다. */
   postId: string;
+  /** 그 글이 숨겨지지 않았다 — 숨긴 글 주소는 관리자에게도 404라 링크를 두지 않는다. */
+  postVisible: boolean;
   nickname: string;
   excerpt: string;
   reasonCounts: Partial<Record<ReviewReportReason, number>>;
@@ -246,11 +248,17 @@ export async function listReportedContent(): Promise<ReportedContent[]> {
     }),
     prisma.post.findMany({
       where: { id: { in: postIds } },
-      select: { id: true, body: true, author: { select: { nickname: true } } },
+      select: { id: true, body: true, hiddenAt: true, author: { select: { nickname: true } } },
     }),
     prisma.comment.findMany({
       where: { id: { in: commentIds } },
-      select: { id: true, postId: true, body: true, author: { select: { nickname: true } } },
+      select: {
+        id: true,
+        postId: true,
+        body: true,
+        post: { select: { hiddenAt: true } },
+        author: { select: { nickname: true } },
+      },
     }),
   ]);
 
@@ -269,17 +277,16 @@ export async function listReportedContent(): Promise<ReportedContent[]> {
     const firstReportedAt = t._min.createdAt;
     const post = t.postId ? postById.get(t.postId) : undefined;
     const comment = t.commentId ? commentById.get(t.commentId) : undefined;
-    const target = post
-      ? { kind: "post" as const, postId: post.id, ...post }
-      : comment
-        ? { kind: "comment" as const, ...comment }
-        : null;
+    let target = null;
+    if (post) target = { kind: "post" as const, postId: post.id, postVisible: post.hiddenAt === null, ...post };
+    else if (comment) target = { kind: "comment" as const, postVisible: comment.post.hiddenAt === null, ...comment };
     if (!target || !firstReportedAt) return [];
     return [
       {
         kind: target.kind,
         id: target.id,
         postId: target.postId,
+        postVisible: target.postVisible,
         nickname: target.author.nickname ?? "",
         excerpt: target.body.slice(0, ADMIN_EXCERPT_LENGTH),
         reasonCounts: reasonCounts.get(key(t)) ?? {},
@@ -303,6 +310,8 @@ export interface HiddenContent {
   kind: "post" | "comment";
   id: string;
   postId: string;
+  /** 숨긴 글은 false, 숨긴 댓글은 달린 글이 숨겨지지 않았으면 true. */
+  postVisible: boolean;
   nickname: string;
   excerpt: string;
   hiddenAt: Date;
@@ -321,16 +330,30 @@ export async function listHiddenContent(): Promise<HiddenContent[]> {
       where: { hiddenAt: { not: null }, deletedAt: null, post: { deletedAt: null } },
       orderBy: { hiddenAt: "desc" },
       take: ADMIN_LIST_LIMIT,
-      select: { id: true, postId: true, body: true, hiddenAt: true, author: { select: { nickname: true } } },
+      select: {
+        id: true,
+        postId: true,
+        body: true,
+        hiddenAt: true,
+        post: { select: { hiddenAt: true } },
+        author: { select: { nickname: true } },
+      },
     }),
   ]);
   const rows: HiddenContent[] = [
-    ...posts.map((row) => ({ kind: "post" as const, id: row.id, postId: row.id, row })),
-    ...comments.map((row) => ({ kind: "comment" as const, id: row.id, postId: row.postId, row })),
-  ].map(({ kind, id, postId, row }) => ({
+    ...posts.map((row) => ({ kind: "post" as const, id: row.id, postId: row.id, postVisible: false, row })),
+    ...comments.map((row) => ({
+      kind: "comment" as const,
+      id: row.id,
+      postId: row.postId,
+      postVisible: row.post.hiddenAt === null,
+      row,
+    })),
+  ].map(({ kind, id, postId, postVisible, row }) => ({
     kind,
     id,
     postId,
+    postVisible,
     nickname: row.author.nickname ?? "",
     excerpt: row.body.slice(0, ADMIN_EXCERPT_LENGTH),
     // where가 NULL을 거른다.

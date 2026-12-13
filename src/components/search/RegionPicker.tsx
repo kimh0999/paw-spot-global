@@ -86,6 +86,8 @@ export default function RegionPicker({ children }: RegionPickerProps) {
         params.delete(REGION_URL_PARAM);
         // 기준 위치가 사라졌으니 거리순도 걷는다(`useUserLocationQuery.clearLocation`과 같다).
         if (params.get("sort") === "distance") params.delete("sort");
+        // 동네 이야기 피드 커서 — 이전 지역의 `더 보기` 위치라 새 지역은 첫 묶음부터 본다.
+        params.delete("before");
       });
       router.refresh();
       setOpen(false);

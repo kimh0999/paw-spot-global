@@ -47,7 +47,8 @@ export default function DeleteContentDialog({
         if (result.status === "deleted") {
           toast.success(t("delete.done"));
           onOpenChange(false);
-          if (leaveAfterDelete) router.push("/channel");
+          // replace — 뒤로 가기로 지운 글(404)에 돌아가지 않게.
+          if (leaveAfterDelete) router.replace("/channel");
           return;
         }
         if (result.code === "AUTH_REQUIRED") redirectToLogin();
