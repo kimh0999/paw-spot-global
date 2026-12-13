@@ -1,3 +1,4 @@
+import { DELETED_RETENTION_DAYS } from "@/lib/channel/constants";
 import type { SupportedLocale } from "@/lib/constants";
 
 /**
@@ -27,7 +28,7 @@ export interface PrivacySection {
 }
 
 /**
- * 처리방침 본문. 코드·설정에서 확인한 사실만 적는다(2026-12-08 기준).
+ * 처리방침 본문. 코드·설정에서 확인한 사실만 적는다(2026-12-13 기준 — 동네 이야기 글·댓글 추가).
  * 모으는 항목·쿠키·위탁처가 바뀌면 이 글도 함께 고친다.
  */
 export function privacySections(locale: SupportedLocale, contact: PrivacyContact): PrivacySection[] {
@@ -42,6 +43,7 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
         "회원 식별과 로그인 유지(Google 계정으로 로그인)",
         "반려견 정보에 맞춘 장소 안내, 방문 기록·즐겨찾기 저장",
         "이웃 후기 게시와 신고 처리, 장소 정보 수정 제안 접수",
+        "동네 이야기(이웃끼리 묻고 알리는 글·댓글) 게시와 신고 처리",
         "서비스 개선을 위한 익명 이용 통계",
       ],
     },
@@ -49,8 +51,8 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
       heading: "2. 처리하는 항목",
       items: [
         "로그인 시(필수): Google 계정의 이메일, 이름, 프로필 사진 주소",
-        "직접 입력 시(선택): 반려견 이름·크기·견종·생일·입양일, 방문 기록(장소·날짜·함께 간 반려견), 즐겨찾기, 후기(태그·글·공개 여부)와 닉네임, 장소 정보 수정 제안, 고른 지역",
-        "자동 수집: 익명 이용 기록 — 본 화면의 경로, 검색어(40자까지)와 결과 수, 길찾기·즐겨찾기·방문 기록·후기 저장 여부, 로그인 상태였는지 여부. 계정·IP 주소·브라우저 정보와 연결하지 않으며, 무작위로 만든 익명 식별자로만 구분합니다.",
+        "직접 입력 시(선택): 반려견 이름·크기·견종·생일·입양일, 방문 기록(장소·날짜·함께 간 반려견), 즐겨찾기, 후기(태그·글·공개 여부)와 닉네임, 동네 이야기 글·댓글(종류·글·연결한 장소·찾는 조건), 신고(이유), 장소 정보 수정 제안, 고른 지역",
+        "자동 수집: 익명 이용 기록 — 본 화면의 경로, 검색어(40자까지)와 결과 수, 길찾기·즐겨찾기·방문 기록·후기·동네 이야기 글·댓글 저장 여부, 찾는 조건 카드를 눌렀는지 여부, 로그인 상태였는지 여부. 계정·IP 주소·브라우저 정보와 연결하지 않으며, 무작위로 만든 익명 식별자로만 구분합니다.",
         "현재 위치: 이용자가 허용한 경우 가까운 장소 계산에만 쓰고 저장하지 않습니다.",
       ],
     },
@@ -59,6 +61,8 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
       items: [
         "회원 정보와 이용자가 입력한 정보: 삭제를 요청할 때까지. 요청을 받으면 지체 없이 파기합니다.",
         "이용자가 직접 지운 반려견·방문 기록·후기: 지운 즉시 파기합니다.",
+        `이용자가 직접 지운 동네 이야기 글·댓글: 다른 이용자에게는 바로 보이지 않고, 권리 침해 신고나 이용자 간 분쟁에 대응하기 위해 ${DELETED_RETENTION_DAYS}일 동안 보관한 뒤 매일 자동으로 파기합니다. 탈퇴하면 즉시 파기합니다.`,
+        "운영자가 숨긴 동네 이야기 글·댓글: 작성자가 지울 때까지 보관합니다. 작성자는 언제든 지울 수 있고, 지우면 위와 같이 처리합니다.",
         "익명 이용 기록: 기록한 날부터 400일",
         "익명 식별자 쿠키: 180일",
       ],
@@ -67,6 +71,7 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
       heading: "4. 제3자 제공",
       paragraphs: [
         "개인정보를 제3자에게 제공하지 않습니다. 이용자가 후기를 '이웃에게 보이기'로 저장하면 닉네임, 함께 간 반려견의 크기, 방문한 달, 태그와 글이 다른 이용자에게 공개됩니다. 이메일·이름·정확한 방문 날짜는 공개하지 않습니다.",
+        "동네 이야기에 쓴 글·댓글은 닉네임, 쓴 시각, 글 종류, 연결한 장소, 질문에 붙인 찾는 조건(장소 종류·반려견 크기·실내·이동장)과 함께 누구에게나 공개됩니다(로그인하지 않아도 볼 수 있습니다). 이메일·이름은 공개하지 않습니다.",
       ],
     },
     {
@@ -90,7 +95,7 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
     {
       heading: "7. 이용자의 권리와 행사 방법",
       items: [
-        "반려견 정보, 방문 기록, 후기, 즐겨찾기는 화면에서 직접 열람·수정·삭제할 수 있습니다.",
+        "반려견 정보, 방문 기록, 후기, 즐겨찾기, 동네 이야기 글은 화면에서 직접 열람·수정·삭제할 수 있습니다. 동네 이야기 댓글과 운영자가 숨긴 글은 직접 삭제할 수 있습니다.",
         `회원 정보의 열람·정정·삭제(탈퇴)·처리 정지는 ${email}로 요청해 주세요. 본인 확인 후 지체 없이 처리합니다.`,
       ],
     },
@@ -108,7 +113,7 @@ function koSections({ operator, email }: PrivacyContact): PrivacySection[] {
       items: [
         "모든 통신을 HTTPS로 암호화합니다.",
         "데이터베이스 접근을 서비스 서버로 제한하고, 관리자 기능은 관리자 권한이 있는 계정만 쓸 수 있습니다.",
-        "관리자 화면에서도 후기 작성자의 이메일을 보여 주지 않습니다.",
+        "관리자 화면에서도 후기·동네 이야기 작성자의 이메일과 지운 글의 본문을 보여 주지 않습니다.",
       ],
     },
     {
@@ -142,6 +147,7 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
         "To identify members and keep you signed in (Sign in with Google)",
         "To show places that fit your dog and to save your visit records and favorites",
         "To publish neighbor reviews, handle reports, and receive place edit suggestions",
+        "To publish Neighborhood talk posts and comments (questions and tips between neighbors) and handle reports",
         "To produce anonymous usage statistics that help us improve the service",
       ],
     },
@@ -149,8 +155,8 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
       heading: "2. What we collect",
       items: [
         "When you sign in (required): your Google account email, name, and profile image URL",
-        "When you enter it (optional): your dog's name, size, breed, birth date and adoption date; visit records (place, date, dogs); favorites; reviews (tags, text, visibility) and nickname; place edit suggestions; your chosen region",
-        "Collected automatically: anonymous usage records — the page path, search terms (up to 40 characters) and result counts, whether you used directions, favorites, visit records or reviews, and whether you were signed in. These are not linked to your account, IP address or browser details; only a random anonymous identifier is used.",
+        "When you enter it (optional): your dog's name, size, breed, birth date and adoption date; visit records (place, date, dogs); favorites; reviews (tags, text, visibility) and nickname; Neighborhood talk posts and comments (type, text, linked place, search conditions); reports (reason); place edit suggestions; your chosen region",
+        "Collected automatically: anonymous usage records — the page path, search terms (up to 40 characters) and result counts, whether you used directions, favorites, visit records, reviews or Neighborhood talk posts and comments, whether you clicked a search-condition card, and whether you were signed in. These are not linked to your account, IP address or browser details; only a random anonymous identifier is used.",
         "Current location: if you allow it, we use it only to find nearby places and do not store it.",
       ],
     },
@@ -159,6 +165,8 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
       items: [
         "Account data and what you entered: until you ask us to delete it. We delete it without delay once asked.",
         "Dogs, visit records and reviews you delete yourself: deleted immediately.",
+        `Neighborhood talk posts and comments you delete yourself: hidden from others right away, kept for ${DELETED_RETENTION_DAYS} days so we can respond to rights-infringement reports or disputes between users, then deleted automatically each day. If you close your account, they are deleted immediately.`,
+        "Neighborhood talk posts and comments hidden by our staff: kept until the author deletes them. Authors can delete them at any time, and they are then handled as above.",
         "Anonymous usage records: 400 days from the day they are recorded",
         "Anonymous identifier cookie: 180 days",
       ],
@@ -167,6 +175,7 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
       heading: "4. Sharing with third parties",
       paragraphs: [
         "We do not provide your personal data to third parties. If you save a review as 'Show to neighbors', your nickname, your dogs' sizes, the month of the visit, and the tags and text are visible to other users. Your email, name and exact visit date are never shown.",
+        "Neighborhood talk posts and comments are visible to anyone, including people who are not signed in, with your nickname, the time posted, the post type, any linked place, and any search conditions attached to a question (place type, dog size, indoor, carrier). Your email and name are never shown.",
       ],
     },
     {
@@ -188,7 +197,7 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
     {
       heading: "7. Your rights",
       items: [
-        "You can view, edit and delete your dogs, visit records, reviews and favorites in the app.",
+        "You can view, edit and delete your dogs, visit records, reviews, favorites and Neighborhood talk posts in the app. You can delete your Neighborhood talk comments and any of your posts hidden by our staff.",
         `To access, correct, delete (close your account) or restrict processing of your account data, email ${email}. We will act without delay after confirming it is you.`,
       ],
     },
@@ -206,7 +215,7 @@ function enSections({ operator, email }: PrivacyContact): PrivacySection[] {
       items: [
         "All traffic is encrypted with HTTPS.",
         "Database access is limited to our service servers, and admin features are available only to admin accounts.",
-        "Even in admin screens, review authors' emails are not shown.",
+        "Even in admin screens, the emails of review and Neighborhood talk authors and the text of deleted posts are not shown.",
       ],
     },
     {

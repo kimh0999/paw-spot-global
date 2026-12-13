@@ -2,9 +2,10 @@
  * 동네 이야기(채널, Phase 3) — 설계 `docs/02-design/동네-반려인-채널.design.md`.
  *
  * 이용자에게 열지 여부. 켜기 전 확인표(계획 `docs/01-plan/동네-반려인-채널.plan.md` §9-2)를 채우기 전까지 false.
- * 꺼져 있으면 주소는 404, 메뉴·사이트맵·장소 상세 연결이 없고, 이용자 액션은 `NOT_FOUND`다. 관리자 화면만 열린다.
+ * 꺼져 있으면 주소는 404, 메뉴·장소 상세 연결이 없고, 이용자 액션은 `NOT_FOUND`다. 관리자 화면만 열린다.
+ * 켜도 이웃 글은 검색에 싣지 않는다(K3 — noindex, 사이트맵 제외).
  */
-export const CHANNEL_ENABLED = false;
+export const CHANNEL_ENABLED = true;
 
 export const MAX_POST_BODY = 1000;
 export const MAX_COMMENT_BODY = 500;
