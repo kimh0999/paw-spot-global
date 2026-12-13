@@ -1159,7 +1159,7 @@
         "tourApiIdHelp": "Enter this only for places imported from TourAPI. Leave it blank for manually added places.",
         "requiredItemsHelp": "Check all items visitors must bring. For other requirements (e.g. muzzle, belly band), add details in Cautions.",
         "cautionsPlaceholder": "e.g. vaccination proof required, barking may be restricted, restricted breeds not allowed, owner supervision required, extra fee 3,000 KRW per dog",
-        "verificationNotePlaceholder": "e.g. Checked Naver notice, confirmed by phone, confirmed via Instagram DM, confirmed by owner",
+        "verificationNotePlaceholder": "e.g. Checked Naver notice, confirmed by phone, confirmed via Instagram DM",
         "category": {
           "CAFE": "Cafe",
           "RESTAURANT": "Restaurant",
