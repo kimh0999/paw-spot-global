@@ -18,7 +18,7 @@ import {
   SUPPORTED_LOCALES,
   VACCINATION_CERTIFICATE_POLICIES,
 } from "@/lib/constants";
-import { DAY_KEYS, type OperatingHours } from "@/lib/places/operating-hours";
+import type { OperatingHours } from "@/lib/places/operating-hours";
 import { cn } from "@/lib/utils";
 import {
   derivedColumns,
@@ -36,6 +36,7 @@ import { parsePlaceFormData } from "@/lib/places/form-data";
 import { placeInputSchema, placeUpdateSchema } from "@/lib/validation/place";
 
 import { LocationPickerMap } from "./LocationPickerMap";
+import { OperatingHoursFields } from "./OperatingHoursFields";
 
 type ActionState = {
   success?: true;
@@ -190,10 +191,6 @@ const VACCINATION_LABELS: Record<string, string> = {
 };
 
 /** 관리자 폼은 전체가 한국어라 요일 라벨도 여기서 고정한다. 사용자 화면은 i18n을 쓴다. */
-const DAY_LABELS: Record<(typeof DAY_KEYS)[number], string> = {
-  mon: "월", tue: "화", wed: "수", thu: "목", fri: "금", sat: "토", sun: "일",
-};
-
 const REQUIRED_ITEM_LABELS: Record<string, string> = {
   POOP_BAG: "배변봉투",
 };
@@ -938,38 +935,11 @@ export function PlaceForm({
 
         {/* 운영시간 (결정 D-04). 요일별 시작·종료 7행 + 메모 1줄.
             자유 텍스트 단독 저장을 금지한다 — 한국어로 적으면 영어 UI에서 읽히지 않는다. */}
-        <fieldset className="flex flex-col gap-2 rounded border p-3">
-          <legend className="px-1 text-sm font-medium">운영시간</legend>
-          <p className="text-xs text-muted-foreground">
-            비워 두면 그 요일은 휴무로 저장됩니다. 전부 비우면 &quot;미입력&quot;입니다.
-            자정을 넘겨 영업하면 종료를 23:59로 두고 아래 메모에 실제 마감을 적으세요.
-          </p>
-          {DAY_KEYS.map((day) => (
-            <div key={day} className="flex items-center gap-2">
-              <span className="w-10 shrink-0 text-sm text-muted-foreground">
-                {DAY_LABELS[day]}
-              </span>
-              <input
-                name={`hours.${day}.open`}
-                type="time"
-                defaultValue={iv?.hours?.[day]?.open ?? ""}
-                aria-label={`${DAY_LABELS[day]} 시작`}
-                className="rounded border px-2 py-1.5 text-sm"
-                onChange={() => clearError("hours")}
-              />
-              <span className="text-sm text-muted-foreground">–</span>
-              <input
-                name={`hours.${day}.close`}
-                type="time"
-                defaultValue={iv?.hours?.[day]?.close ?? ""}
-                aria-label={`${DAY_LABELS[day]} 종료`}
-                className="rounded border px-2 py-1.5 text-sm"
-                onChange={() => clearError("hours")}
-              />
-            </div>
-          ))}
-          {hoursError && <p className="text-sm text-destructive">{hoursError}</p>}
-        </fieldset>
+        <OperatingHoursFields
+          initialHours={iv?.hours}
+          error={hoursError}
+          onChange={() => clearError("hours")}
+        />
 
         <div className="flex flex-col gap-1">
           <label htmlFor="hoursNote" className="text-sm font-medium">
@@ -1381,7 +1351,7 @@ export function PlaceForm({
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">비고</span>
+          <span className="text-sm font-medium">비고 (사용자 화면에 공개)</span>
           <input
             name="verification.note"
             maxLength={500}
@@ -1389,6 +1359,9 @@ export function PlaceForm({
             defaultValue={iv?.verification?.note ?? ""}
             className="rounded border px-3 py-2"
           />
+          <span className="text-xs text-muted-foreground">
+            장소 상세의 &quot;검증 정보 · 메모&quot;에 그대로 나갑니다. 내부 사정이나 담당자 이름은 적지 마세요.
+          </span>
         </label>
 
         {/*
