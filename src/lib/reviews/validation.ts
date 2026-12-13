@@ -38,23 +38,7 @@ export function normalizeNote(raw: string): string | null {
   return note === "" ? null : note;
 }
 
-const NICKNAME_PATTERN = /^[가-힣A-Za-z0-9_]{2,12}$/;
-/** 운영자 사칭만 막는다(R4). 나머지는 신고로 처리한다. `_`를 빼고 소문자로 비교한다. */
-const RESERVED_NICKNAME_WORDS = ["관리자", "운영자", "admin", "pawspot"];
-
-export type NicknameError = "NICKNAME_INVALID" | "NICKNAME_RESERVED";
-
-export function parseNickname(
-  raw: string,
-): { ok: true; nickname: string } | { ok: false; code: NicknameError } {
-  const nickname = raw.normalize("NFC").trim();
-  if (!NICKNAME_PATTERN.test(nickname)) return { ok: false, code: "NICKNAME_INVALID" };
-  const folded = nickname.toLowerCase().replaceAll("_", "");
-  if (RESERVED_NICKNAME_WORDS.some((word) => folded.includes(word))) {
-    return { ok: false, code: "NICKNAME_RESERVED" };
-  }
-  return { ok: true, nickname };
-}
+export { parseNickname, type NicknameError } from "@/lib/nickname/validation";
 
 const idSchema = z.string().trim().min(1).max(64);
 const reviewFieldsSchema = {

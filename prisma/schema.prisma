@@ -134,6 +134,10 @@ model User {
   visits        PlaceVisit[]
   corrections   PlaceCorrection[]
   reviewReports ReviewReport[]
+
+  posts          Post[]
+  comments       Comment[]
+  channelReports ChannelReport[]
 }
 
 /// 지역(시 단위). 화면에서 고르는 단위다. 특정 지역을 코드에 넣지 않는다 — `prisma/seed/regions.json`만 넣으면 어디서든 동작한다.
@@ -145,6 +149,7 @@ model Region {
 
   places    Place[]
   users     User[]
+  posts     Post[]
   createdAt DateTime @default(now())
 }
 
@@ -217,6 +222,7 @@ model Place {
   favorites        Favorite[]
   visits           PlaceVisit[]
   corrections      PlaceCorrection[]
+  posts            Post[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -607,4 +613,79 @@ model DogGuide {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+enum PostKind {
+  QUESTION
+  INFO
+  SHOWOFF
+}
+
+/// 동네 이야기(채널) 글. 지역(시) 단위, 제목 없이 본문만. 설계 `docs/02-design/동네-반려인-채널.design.md` §5.
+model Post {
+  id        String    @id @default(cuid())
+  regionId  String
+  region    Region    @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  kind      PostKind
+  /// 1~1,000자, 서식 없는 글(DB CHECK).
+  body      String
+  /// 이야기하는 장소(선택, 하나). 장소가 지워지면 연결만 끊긴다.
+  placeId   String?
+  place     Place?    @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  /// 조건으로 찾기 카드 { category?, size?, indoor?, carrier? }. 값은 앱이 장소 목록 허용 값으로 검증한다. 질문 글에만(DB CHECK).
+  findCard  Json?
+  /// 작성자가 마지막으로 고친 시각. 고친 적 없으면 NULL.
+  editedAt  DateTime?
+  /// 관리자가 숨긴 시각. 작성자는 풀 수 없다.
+  hiddenAt  DateTime?
+  /// 작성자가 지운 시각. 누구에게도 안 보이고, 30일 뒤 관리자 파기로 행을 지운다.
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  comments Comment[]
+  reports  ChannelReport[]
+
+  @@index([regionId, createdAt(sort: Desc), id])
+  @@index([placeId])
+  @@index([authorId, createdAt])
+  @@index([deletedAt])
+}
+
+/// 글의 댓글. 1단, 1~500자(DB CHECK).
+model Comment {
+  id        String    @id @default(cuid())
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  hiddenAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  reports ChannelReport[]
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([deletedAt])
+}
+
+/// 글·댓글 신고. 정확히 하나를 가리킨다(SQL CHECK). 같은 사람이 같은 대상 한 번(SQL 부분 유일 인덱스).
+model ChannelReport {
+  id         String             @id @default(cuid())
+  postId     String?
+  post       Post?              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId  String?
+  comment    Comment?           @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User               @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     ReviewReportReason
+  createdAt  DateTime           @default(now())
+  resolvedAt DateTime?
+
+  @@index([resolvedAt, createdAt])
+  @@index([postId])
+  @@index([commentId])
 }

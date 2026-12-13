@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import PlaceMentionsLink from "@/components/channel/PlaceMentionsLink";
 import BeforeYouGoCard from "@/components/places/BeforeYouGoCard";
 import ConditionChips from "@/components/places/ConditionChips";
 import DogMatchBadge from "@/components/places/DogMatchBadge";
@@ -536,6 +537,9 @@ export default async function PlaceDetailPage({
               </BeforeYouGoCard>
 
               {/* Phase 2: 이웃 후기 섹션이 여기 들어온다(시안의 NeighborReviews). 후기 기능 전까지 그리지 않는다. */}
+
+              {/* 동네 이야기에서 이 장소를 연결한 글 수(채널 설계 §4-6). 스위치가 꺼져 있으면 그리지 않는다. */}
+              <PlaceMentionsLink placeId={place.id} locale={safeLocale} />
 
               {/* 위치 (시안): 주소와 거리, 이 장소 핀 하나만 있는 지도. */}
               {judgmentInput.location && (

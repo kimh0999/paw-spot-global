@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { signOut, useSession } from "next-auth/react";
-import { Heart, LogIn, LogOut, MapPin, Menu, PawPrint, ShieldCheck, Stethoscope } from "lucide-react";
+import { Heart, LogIn, LogOut, MapPin, Menu, MessagesSquare, PawPrint, ShieldCheck, Stethoscope } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Link, usePathname } from "@/i18n/navigation";
+import { CHANNEL_ENABLED } from "@/lib/channel/constants";
 import { getPrivacyContact } from "@/lib/legal/privacy";
 
 const NAV_ITEMS = [
@@ -20,6 +21,8 @@ const NAV_ITEMS = [
   { href: "/profile/dogs", labelKey: "myDog", icon: PawPrint },
   { href: "/favorites", labelKey: "favorites", icon: Heart },
   { href: "/vets", labelKey: "vets", icon: Stethoscope },
+  // 동네 이야기 — 스위치가 켜졌을 때만(채널 설계 §3-2).
+  ...(CHANNEL_ENABLED ? [{ href: "/channel", labelKey: "channel", icon: MessagesSquare } as const] : []),
 ] as const;
 
 /**

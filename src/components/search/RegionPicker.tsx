@@ -30,6 +30,8 @@ type Notice = "saveFailed" | "locationDenied" | null;
 interface RegionPickerProps {
   /** 창을 여는 버튼. `asChild`로 감싸므로 버튼 요소 하나여야 한다. */
   children: React.ReactElement;
+  /** `내 위치 사용`을 숨긴다 — 동네 이야기는 지역 단위라 현재 위치를 보지 않는다. */
+  regionOnly?: boolean;
 }
 
 /**
@@ -40,7 +42,7 @@ interface RegionPickerProps {
  * 검색 알약에는 고를 지역이 둘 이상이거나, 지금 기준이 지역이 아닐 때(현재 위치·없음) 나온다 —
  * 후자는 지역 보기로 돌아가거나 `내 위치 사용`을 누를 입구가 이것뿐이다.
  */
-export default function RegionPicker({ children }: RegionPickerProps) {
+export default function RegionPicker({ children, regionOnly = false }: RegionPickerProps) {
   const t = useTranslations("search.region");
   const rawLocale = useLocale();
   const locale = isSupportedLocale(rawLocale) ? rawLocale : "ko";
@@ -86,6 +88,8 @@ export default function RegionPicker({ children }: RegionPickerProps) {
         params.delete(REGION_URL_PARAM);
         // 기준 위치가 사라졌으니 거리순도 걷는다(`useUserLocationQuery.clearLocation`과 같다).
         if (params.get("sort") === "distance") params.delete("sort");
+        // 동네 이야기 피드 커서 — 이전 지역의 `더 보기` 위치라 새 지역은 첫 묶음부터 본다.
+        params.delete("before");
       });
       router.refresh();
       setOpen(false);
@@ -147,14 +151,16 @@ export default function RegionPicker({ children }: RegionPickerProps) {
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
-        <button
-          type="button"
-          onClick={applyCurrentLocation}
-          className="flex h-11 items-center justify-center gap-2 rounded-lg border border-border-control text-sm font-semibold text-content outline-none hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <LocateFixed className="size-4" aria-hidden="true" />
-          {t("useCurrentLocation")}
-        </button>
+        {!regionOnly && (
+          <button
+            type="button"
+            onClick={applyCurrentLocation}
+            className="flex h-11 items-center justify-center gap-2 rounded-lg border border-border-control text-sm font-semibold text-content outline-none hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LocateFixed className="size-4" aria-hidden="true" />
+            {t("useCurrentLocation")}
+          </button>
+        )}
 
         {notice && (
           <p role="alert" className="text-sm text-danger">
