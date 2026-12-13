@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import ChannelFeedView from "@/components/channel/ChannelFeedView";
+import ChannelFeedView, { type ChannelRegionState } from "@/components/channel/ChannelFeedView";
 import Header from "@/components/Header";
+import ChooseRegionButton from "@/components/search/ChooseRegionButton";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { CHANNEL_ENABLED } from "@/lib/channel/constants";
 import { getChannelPlace, listFeed } from "@/lib/channel/queries";
@@ -42,7 +43,7 @@ export default async function ChannelFeedPage({ params, searchParams }: Props) {
   const query = await searchParams;
 
   const user = await getCurrentUser();
-  const [t, { region }, viewerNickname] = await Promise.all([
+  const [t, { region, canChooseRegion }, viewerNickname] = await Promise.all([
     getTranslations({ locale, namespace: "channel" }),
     resolveChannelRegion(user?.id ?? null, locale),
     user ? getViewerNickname(user.id) : null,
@@ -58,6 +59,10 @@ export default async function ChannelFeedPage({ params, searchParams }: Props) {
       ? await listFeed({ regionId: region?.id ?? null, placeId: placeFilter?.id ?? null, kind, before, viewerId: user?.id ?? null, locale })
       : { posts: [], nextCursor: null };
 
+  // 장소로 거르면 지역 없이도 읽을 수 있다. 글쓰기는 지역이 정해져야 한다(글은 지역에 속한다).
+  let regionState: ChannelRegionState = "ready";
+  if (!region) regionState = placeFilter ? "browseOnly" : "missing";
+
   const moreParams = new URLSearchParams();
   if (kind) moreParams.set("kind", kind);
   if (placeFilter) moreParams.set("place", placeFilter.id);
@@ -72,7 +77,12 @@ export default async function ChannelFeedPage({ params, searchParams }: Props) {
         moreHref={nextCursor ? `/channel?${moreParams.toString()}` : null}
         kind={kind}
         placeFilter={placeFilter}
-        needsRegion={!region && !placeFilter}
+        regionState={regionState}
+        regionAction={
+          canChooseRegion ? (
+            <ChooseRegionButton>{t(region ? "changeRegion" : "chooseRegionAction")}</ChooseRegionButton>
+          ) : null
+        }
         viewer={user ? { nickname: viewerNickname } : null}
         now={new Date().toISOString()}
       />

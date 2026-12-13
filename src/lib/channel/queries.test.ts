@@ -5,7 +5,7 @@ const { db } = vi.hoisted(() => ({
     post: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
     comment: { findMany: vi.fn(), count: vi.fn() },
     place: { findMany: vi.fn(), findFirst: vi.fn() },
-    channelReport: { findMany: vi.fn() },
+    channelReport: { findMany: vi.fn(), groupBy: vi.fn() },
   },
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: db }));
@@ -128,15 +128,25 @@ describe("listComments", () => {
 });
 
 describe("listReportedContent", () => {
-  it("대상별로 묶어 사유를 센다", async () => {
-    const post = { id: "post_1", body: "광고", author: { nickname: "a" } };
-    db.channelReport.findMany.mockResolvedValue([
-      { reason: "SPAM", createdAt: new Date(1), post, comment: null },
-      { reason: "SPAM", createdAt: new Date(2), post, comment: null },
-      { reason: "ABUSE", createdAt: new Date(3), post, comment: null },
-      { reason: "OTHER", createdAt: new Date(4), post: null, comment: { id: "c1", postId: "post_2", body: "x", author: { nickname: "b" } } },
-    ]);
+  it("대상을 먼저 고르고(가장 이른 신고 순) 그 대상의 사유를 모두 센다", async () => {
+    db.channelReport.groupBy
+      .mockResolvedValueOnce([
+        { postId: "post_1", commentId: null, _min: { createdAt: new Date(1) } },
+        { postId: null, commentId: "c1", _min: { createdAt: new Date(4) } },
+      ])
+      .mockResolvedValueOnce([
+        { postId: "post_1", commentId: null, reason: "SPAM", _count: { _all: 2 } },
+        { postId: "post_1", commentId: null, reason: "ABUSE", _count: { _all: 1 } },
+        { postId: null, commentId: "c1", reason: "OTHER", _count: { _all: 1 } },
+      ]);
+    db.post.findMany.mockResolvedValue([{ id: "post_1", body: "광고", author: { nickname: "a" } }]);
+    db.comment.findMany.mockResolvedValue([{ id: "c1", postId: "post_2", body: "x", author: { nickname: "b" } }]);
     const rows = await listReportedContent();
+    expect(db.channelReport.groupBy.mock.calls[0][0]).toMatchObject({
+      by: ["postId", "commentId"],
+      orderBy: { _min: { createdAt: "asc" } },
+      take: 100,
+    });
     expect(rows).toEqual([
       { kind: "post", id: "post_1", postId: "post_1", nickname: "a", excerpt: "광고", reasonCounts: { SPAM: 2, ABUSE: 1 }, firstReportedAt: new Date(1) },
       { kind: "comment", id: "c1", postId: "post_2", nickname: "b", excerpt: "x", reasonCounts: { OTHER: 1 }, firstReportedAt: new Date(4) },
@@ -149,7 +159,12 @@ describe("countPurgeable", () => {
     db.post.count.mockResolvedValue(1);
     db.comment.count.mockResolvedValue(2);
     expect(await countPurgeable(new Date("2026-12-31T00:00:00.000Z"))).toEqual({ posts: 1, comments: 2 });
-    expect(db.post.count).toHaveBeenCalledWith({ where: { deletedAt: { lt: new Date("2026-12-01T00:00:00.000Z") } } });
+    const cutoff = new Date("2026-12-01T00:00:00.000Z");
+    expect(db.post.count).toHaveBeenCalledWith({ where: { deletedAt: { lt: cutoff } } });
+    // 파기할 글에 딸린 댓글(지우지 않은 것 포함)도 함께 지워지므로 센다.
+    expect(db.comment.count).toHaveBeenCalledWith({
+      where: { OR: [{ deletedAt: { lt: cutoff } }, { post: { deletedAt: { lt: cutoff } } }] },
+    });
   });
 });
 

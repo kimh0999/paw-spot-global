@@ -6,8 +6,9 @@ import { revalidatePath } from "next/cache";
 import { recordEvent } from "@/lib/analytics/server";
 import { UserAuthorizationError, requireUserAction, type CurrentUser } from "@/lib/auth/current-user";
 import { AdminAuthorizationError, requireAdminAction } from "@/lib/auth/require-admin";
-import { CHANNEL_ENABLED, DAILY_COMMENT_LIMIT, DAILY_POST_LIMIT } from "@/lib/channel/constants";
+import { CHANNEL_ENABLED, DAILY_COMMENT_LIMIT, DAILY_POST_LIMIT, MAX_COMMENTS_PER_POST } from "@/lib/channel/constants";
 import {
+  purgeableCommentWhere,
   purgeCutoff,
   searchPublicPlacesByName,
   VISIBLE_COMMENT_WHERE,
@@ -50,7 +51,7 @@ export type UpdatePostResult =
 export type DeleteContentResult = { status: "deleted" } | Failure<"NOT_FOUND" | "AUTH_REQUIRED">;
 export type CreateCommentResult =
   | { status: "created" }
-  | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "DAILY_LIMIT" | CommentInputError | NicknameCode>;
+  | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "DAILY_LIMIT" | "COMMENTS_FULL" | CommentInputError | NicknameCode>;
 export type ReportContentResult =
   | { status: "reported" }
   | Failure<"NOT_FOUND" | "AUTH_REQUIRED" | "INVALID_INPUT" | "OWN_CONTENT" | "ALREADY_REPORTED">;
@@ -223,7 +224,7 @@ export async function updatePost(raw: unknown): Promise<UpdatePostResult> {
   });
   if (typeof result === "string") return { status: "error", code: result };
 
-  revalidateChannelViews(result.previousPlaceId !== null || input.placeId !== null);
+  revalidateChannelViews(result.previousPlaceId !== null || (input.placeId ?? null) !== null);
   return { status: "saved" };
 }
 
@@ -268,24 +269,29 @@ export async function createComment(raw: unknown): Promise<CreateCommentResult> 
   const nickname = await resolveNickname(user.id, input.nickname);
   if (!nickname.ok) return { status: "error", code: nickname.code };
 
-  let created: boolean;
+  let created: "created" | "NOT_FOUND" | "COMMENTS_FULL";
   try {
     created = await prisma.$transaction(async (tx) => {
       await lockUser(tx, user.id);
+      // 글 잠금 — 여러 사람이 동시에 달아도 상한을 넘지 않게(잠금 순서는 늘 사용자 → 글).
+      await lockTarget(tx, "post", input.postId);
       // 숨긴·지운 글에는 달 수 없다.
       const post = await tx.post.findFirst({ where: { id: input.postId, ...VISIBLE_POST_WHERE }, select: { id: true } });
-      if (!post) return false;
+      if (!post) return "NOT_FOUND";
+      // 상세는 댓글을 최대 200개까지만 읽는다 — 그 뒤에 단 댓글은 보이지 않으므로 받지 않는다.
+      const visible = await tx.comment.count({ where: { postId: input.postId, ...VISIBLE_COMMENT_WHERE } });
+      if (visible >= MAX_COMMENTS_PER_POST) return "COMMENTS_FULL";
       await assertUnderDailyLimit(tx, user, "comment", new Date());
       if (nickname.newNickname !== null) await saveNicknameInTx(tx, user.id, nickname.newNickname);
       await tx.comment.create({ data: { postId: input.postId, authorId: user.id, body: input.body } });
-      return true;
+      return "created";
     });
   } catch (caught) {
     if (caught instanceof DailyLimitError) return { status: "error", code: "DAILY_LIMIT" };
     if (caught instanceof NicknameTakenError) return { status: "error", code: "NICKNAME_TAKEN" };
     throw caught;
   }
-  if (!created) return NOT_FOUND;
+  if (created !== "created") return { status: "error", code: created };
 
   revalidateChannelViews();
   recordEvent("channel_comment_save");
@@ -459,7 +465,8 @@ export async function dismissContentReports(raw: unknown): Promise<ModerateConte
 }
 
 /**
- * 관리자: 지운 지 30일이 지난 글·댓글을 실제로 지운다(C7a·C7b). 댓글 먼저, 그다음 글(글에 딸린 댓글·신고는 Cascade).
+ * 관리자: 지운 지 30일이 지난 글·댓글을 실제로 지운다(C7a·C7b). 댓글 먼저, 그다음 글(신고는 Cascade).
+ * 파기하는 글에 딸린 댓글은 지우지 않은 것도 함께 지운다 — Cascade에 맡기지 않고 직접 지워 수에 넣는다.
  * 개인정보처리방침의 보존 기간을 지키는 유일한 경로다 — 켜기 전 확인표(계획 §9-2) 항목.
  */
 export async function purgeDeletedContent(): Promise<PurgeResult> {
@@ -468,7 +475,7 @@ export async function purgeDeletedContent(): Promise<PurgeResult> {
 
   const cutoff = purgeCutoff(new Date());
   const [comments, posts] = await prisma.$transaction([
-    prisma.comment.deleteMany({ where: { deletedAt: { lt: cutoff } } }),
+    prisma.comment.deleteMany({ where: purgeableCommentWhere(cutoff) }),
     prisma.post.deleteMany({ where: { deletedAt: { lt: cutoff } } }),
   ]);
 

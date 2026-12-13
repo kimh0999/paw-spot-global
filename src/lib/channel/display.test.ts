@@ -18,6 +18,13 @@ describe("findCardHref", () => {
   it("고른 조건만 싣는다", () => {
     expect(findCardHref({ size: "small" }, "r1")).toBe("/places?size=small&r=r1");
   });
+
+  it("크기를 안 고른 카드는 size=all — 대표 반려견 크기 기본값이 걸리지 않는다", () => {
+    const href = findCardHref({ category: "cafe" }, "r1");
+    expect(href).toBe("/places?category=cafe&size=all&r=r1");
+    const parsed = parsePlaceListParams(new URLSearchParams(href.split("?")[1]), { dogSize: "large" });
+    expect(parsed.filters.dogSize).toBe("all");
+  });
 });
 
 describe("findCardEntries", () => {

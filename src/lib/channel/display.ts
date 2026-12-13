@@ -39,6 +39,8 @@ export function findCardHref(card: FindCard, regionId: string): string {
     const value = card[key];
     if (value) params.set(key, value);
   }
+  // 크기를 안 고른 카드는 크기 무관이다 — 비워 두면 장소 목록이 보는 사람의 대표 반려견 크기를 기본값으로 건다.
+  if (!card.size) params.set("size", "all");
   params.set(REGION_URL_PARAM, regionId);
   return `/places?${params.toString()}`;
 }

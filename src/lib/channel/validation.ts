@@ -59,7 +59,8 @@ export function parseFindCard(raw: unknown): { ok: true; card: FindCard | null }
   if (typeof raw !== "object" || Array.isArray(raw)) return { ok: false };
   const card: Record<string, string> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (!(key in FIND_CARD_FIELDS)) return { ok: false };
+    // `in`은 `toString` 같은 상속 키도 통과시킨다 — 자기 키만 본다.
+    if (!Object.hasOwn(FIND_CARD_FIELDS, key)) return { ok: false };
     if (value === null || value === undefined || value === "" || value === "all") continue;
     if (!isAllowed(key as FindCardKey, value)) return { ok: false };
     card[key] = value as string;
@@ -116,9 +117,10 @@ function isPostKind(value: unknown): value is PostKindValue {
   return typeof value === "string" && (POST_KINDS as readonly string[]).includes(value);
 }
 
+/** `placeId`: 새 글은 없으면 null. 고치기는 **없으면(undefined) 그대로 둔다** — 비공개가 돼 화면에 안 보이는 연결을 본문만 고치다 지우지 않게. */
 function parsePostContent(
   data: z.infer<typeof createPostSchema> | z.infer<typeof updatePostSchema>,
-): { ok: true; data: PostContent } | { ok: false; code: PostInputError } {
+): { ok: true; data: Omit<PostContent, "placeId"> & { placeId: string | null | undefined } } | { ok: false; code: PostInputError } {
   if (!data.kind) return { ok: false, code: "KIND_REQUIRED" };
   if (!isPostKind(data.kind)) return { ok: false, code: "INVALID_INPUT" };
   const body = parseBody(data.body, MAX_POST_BODY);
@@ -129,7 +131,7 @@ function parsePostContent(
   if (card.card !== null && data.kind !== "QUESTION") return { ok: false, code: "INVALID_INPUT" };
   return {
     ok: true,
-    data: { kind: data.kind, body: body.body, findCard: card.card, placeId: data.placeId ?? null },
+    data: { kind: data.kind, body: body.body, findCard: card.card, placeId: data.placeId },
   };
 }
 
@@ -140,12 +142,14 @@ export function parseCreatePostInput(
   if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
   const content = parsePostContent(parsed.data);
   if (!content.ok) return content;
-  return { ok: true, data: { ...content.data, nickname: parsed.data.nickname } };
+  return { ok: true, data: { ...content.data, placeId: content.data.placeId ?? null, nickname: parsed.data.nickname } };
 }
 
 export function parseUpdatePostInput(
   raw: unknown,
-): { ok: true; data: PostContent & { postId: string } } | { ok: false; code: PostInputError } {
+):
+  | { ok: true; data: Omit<PostContent, "placeId"> & { placeId: string | null | undefined; postId: string } }
+  | { ok: false; code: PostInputError } {
   const parsed = updatePostSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
   const content = parsePostContent(parsed.data);

@@ -233,6 +233,18 @@ describe("updatePost", () => {
     expect(data.editedAt).toBeInstanceOf(Date);
     expect(data).not.toHaveProperty("hiddenAt");
   });
+
+  it("장소를 안 보내면 연결을 그대로 둔다(비공개가 된 장소 연결을 지우지 않게)", async () => {
+    tx.post.findFirst.mockResolvedValue({ hiddenAt: null, placeId: "private_place" });
+    expect(await updatePost({ ...question, postId: "post_1" })).toEqual({ status: "saved" });
+    expect(tx.post.update.mock.calls[0][0].data.placeId).toBeUndefined();
+  });
+
+  it("null을 보내면 연결을 뺀다", async () => {
+    tx.post.findFirst.mockResolvedValue({ hiddenAt: null, placeId: "place_1" });
+    expect(await updatePost({ ...question, placeId: null, postId: "post_1" })).toEqual({ status: "saved" });
+    expect(tx.post.update.mock.calls[0][0].data.placeId).toBeNull();
+  });
 });
 
 describe("deletePost", () => {
@@ -266,6 +278,14 @@ describe("createComment", () => {
     expect(await createComment({ postId: "post_1", body: "돼요" })).toEqual({ status: "created" });
     expect(tx.comment.create).toHaveBeenCalledWith({ data: { postId: "post_1", authorId: USER.id, body: "돼요" } });
     expect(recordEvent).toHaveBeenCalledWith("channel_comment_save");
+  });
+
+  it("보이는 댓글이 200개면 더 받지 않는다(상세가 200개까지만 읽는다)", async () => {
+    tx.post.findFirst.mockResolvedValue({ id: "post_1" });
+    tx.comment.count.mockResolvedValueOnce(200);
+    expect(await createComment({ postId: "post_1", body: "돼요" })).toEqual({ status: "error", code: "COMMENTS_FULL" });
+    expect(tx.comment.count.mock.calls[0][0].where).toMatchObject({ postId: "post_1", hiddenAt: null, deletedAt: null });
+    expect(tx.comment.create).not.toHaveBeenCalled();
   });
 
   it("하루 50개", async () => {
@@ -358,7 +378,10 @@ describe("관리자", () => {
     db.post.deleteMany.mockResolvedValue({ count: 1 });
     expect(await purgeDeletedContent()).toEqual({ status: "purged", posts: 1, comments: 3 });
     const cutoff = new Date("2026-12-01T00:00:00.000Z");
-    expect(db.comment.deleteMany).toHaveBeenCalledWith({ where: { deletedAt: { lt: cutoff } } });
+    // 파기할 글에 딸린 댓글도 직접 지워 수에 넣는다(Cascade에만 맡기면 0개로 보고된다).
+    expect(db.comment.deleteMany).toHaveBeenCalledWith({
+      where: { OR: [{ deletedAt: { lt: cutoff } }, { post: { deletedAt: { lt: cutoff } } }] },
+    });
     expect(db.post.deleteMany).toHaveBeenCalledWith({ where: { deletedAt: { lt: cutoff } } });
     vi.useRealTimers();
   });

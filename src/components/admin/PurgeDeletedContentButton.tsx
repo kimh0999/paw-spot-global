@@ -24,6 +24,7 @@ interface PurgeDeletedContentButtonProps {
 /**
  * 지운 지 30일이 지난 글·댓글을 실제로 지운다(C7b). 되돌릴 수 없으므로 확인 창을 거친다.
  * 개인정보처리방침의 보존 기간을 지키는 경로다 — 켜기 전 확인표 항목.
+ * `comments`에는 파기하는 글에 딸려 함께 지워지는 댓글도 들어 있다(`countPurgeable`).
  */
 export default function PurgeDeletedContentButton({ posts, comments }: PurgeDeletedContentButtonProps) {
   const t = useTranslations("admin.channel");

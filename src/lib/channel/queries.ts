@@ -31,8 +31,6 @@ export const VISIBLE_COMMENT_WHERE = {
 } as const satisfies Prisma.CommentWhereInput;
 
 const ADMIN_LIST_LIMIT = 100;
-/** 미처리 신고를 오래된 순으로 이만큼 읽어 대상별로 묶는다. */
-const ADMIN_REPORT_SCAN_LIMIT = 1000;
 const ADMIN_EXCERPT_LENGTH = 80;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -222,49 +220,73 @@ export interface ReportedContent {
 /**
  * 미처리 신고가 있는 글·댓글. 가장 이른 미처리 신고 순(후기 대기열과 같은 규칙), 최대 100건.
  * 지운 대상은 빼고(지울 때 신고를 닫지만 혹시 남은 것도), 숨긴 대상은 그대로 보인다(숨기기가 신고를 닫는다).
+ * 대상을 먼저 고른 뒤 그 대상의 신고만 센다 — 신고 행을 잘라 읽으면 사유별 수가 모자랄 수 있다.
  */
 export async function listReportedContent(): Promise<ReportedContent[]> {
-  const reports = await prisma.channelReport.findMany({
-    where: {
-      resolvedAt: null,
-      OR: [{ post: { deletedAt: null } }, { comment: { deletedAt: null, post: { deletedAt: null } } }],
-    },
-    orderBy: { createdAt: "asc" },
-    take: ADMIN_REPORT_SCAN_LIMIT,
-    select: {
-      reason: true,
-      createdAt: true,
-      post: { select: { id: true, body: true, author: { select: { nickname: true } } } },
-      comment: { select: { id: true, postId: true, body: true, author: { select: { nickname: true } } } },
-    },
+  const openReport: Prisma.ChannelReportWhereInput = {
+    resolvedAt: null,
+    OR: [{ post: { deletedAt: null } }, { comment: { deletedAt: null, post: { deletedAt: null } } }],
+  };
+  const targets = await prisma.channelReport.groupBy({
+    by: ["postId", "commentId"],
+    where: openReport,
+    _min: { createdAt: true },
+    orderBy: { _min: { createdAt: "asc" } },
+    take: ADMIN_LIST_LIMIT,
   });
+  const postIds = targets.flatMap((t) => (t.postId ? [t.postId] : []));
+  const commentIds = targets.flatMap((t) => (t.commentId ? [t.commentId] : []));
+  if (postIds.length + commentIds.length === 0) return [];
 
-  const byTarget = new Map<string, ReportedContent>();
-  for (const report of reports) {
-    const target = report.post
-      ? { kind: "post" as const, postId: report.post.id, ...report.post }
-      : report.comment
-        ? { kind: "comment" as const, ...report.comment }
-        : null;
-    if (!target) continue;
-    const key = `${target.kind}:${target.id}`;
-    const existing = byTarget.get(key);
-    if (existing) {
-      existing.reasonCounts[report.reason] = (existing.reasonCounts[report.reason] ?? 0) + 1;
-      continue;
-    }
-    if (byTarget.size >= ADMIN_LIST_LIMIT) continue;
-    byTarget.set(key, {
-      kind: target.kind,
-      id: target.id,
-      postId: target.postId,
-      nickname: target.author.nickname ?? "",
-      excerpt: target.body.slice(0, ADMIN_EXCERPT_LENGTH),
-      reasonCounts: { [report.reason]: 1 },
-      firstReportedAt: report.createdAt,
-    });
+  const [reasonRows, posts, comments] = await Promise.all([
+    prisma.channelReport.groupBy({
+      by: ["postId", "commentId", "reason"],
+      where: { AND: [openReport, { OR: [{ postId: { in: postIds } }, { commentId: { in: commentIds } }] }] },
+      _count: { _all: true },
+    }),
+    prisma.post.findMany({
+      where: { id: { in: postIds } },
+      select: { id: true, body: true, author: { select: { nickname: true } } },
+    }),
+    prisma.comment.findMany({
+      where: { id: { in: commentIds } },
+      select: { id: true, postId: true, body: true, author: { select: { nickname: true } } },
+    }),
+  ]);
+
+  const key = (row: { postId: string | null; commentId: string | null }) =>
+    row.postId ? `post:${row.postId}` : `comment:${row.commentId}`;
+  const reasonCounts = new Map<string, Partial<Record<ReviewReportReason, number>>>();
+  for (const row of reasonRows) {
+    const counts = reasonCounts.get(key(row)) ?? {};
+    counts[row.reason] = row._count._all;
+    reasonCounts.set(key(row), counts);
   }
-  return [...byTarget.values()];
+  const postById = new Map(posts.map((p) => [p.id, p]));
+  const commentById = new Map(comments.map((c) => [c.id, c]));
+
+  return targets.flatMap((t): ReportedContent[] => {
+    const firstReportedAt = t._min.createdAt;
+    const post = t.postId ? postById.get(t.postId) : undefined;
+    const comment = t.commentId ? commentById.get(t.commentId) : undefined;
+    const target = post
+      ? { kind: "post" as const, postId: post.id, ...post }
+      : comment
+        ? { kind: "comment" as const, ...comment }
+        : null;
+    if (!target || !firstReportedAt) return [];
+    return [
+      {
+        kind: target.kind,
+        id: target.id,
+        postId: target.postId,
+        nickname: target.author.nickname ?? "",
+        excerpt: target.body.slice(0, ADMIN_EXCERPT_LENGTH),
+        reasonCounts: reasonCounts.get(key(t)) ?? {},
+        firstReportedAt,
+      },
+    ];
+  });
 }
 
 /** 관리자 장소 목록의 `신고된 글 (N)` — 미처리 신고가 있는 글·댓글 수(지운 것 제외). */
@@ -322,12 +344,17 @@ export function purgeCutoff(now: Date): Date {
   return new Date(now.getTime() - DELETED_RETENTION_DAYS * DAY_MS);
 }
 
-/** 파기할 수 있는 지운 글·댓글 수. 지운 글에 딸린 댓글(글과 함께 지워짐)은 세지 않는다. */
+/** 파기할 댓글: 지운 지 30일이 지났거나, 파기할 글에 딸렸거나(글과 함께 지워진다). */
+export function purgeableCommentWhere(cutoff: Date): Prisma.CommentWhereInput {
+  return { OR: [{ deletedAt: { lt: cutoff } }, { post: { deletedAt: { lt: cutoff } } }] };
+}
+
+/** 파기할 수 있는 글·댓글 수. 댓글에는 파기할 글에 딸려 함께 지워지는 것도 넣는다. */
 export async function countPurgeable(now: Date): Promise<{ posts: number; comments: number }> {
   const cutoff = purgeCutoff(now);
   const [posts, comments] = await Promise.all([
     prisma.post.count({ where: { deletedAt: { lt: cutoff } } }),
-    prisma.comment.count({ where: { deletedAt: { lt: cutoff } } }),
+    prisma.comment.count({ where: purgeableCommentWhere(cutoff) }),
   ]);
   return { posts, comments };
 }

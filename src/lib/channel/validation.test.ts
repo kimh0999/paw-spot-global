@@ -33,6 +33,11 @@ describe("parseFindCard", () => {
     expect(parseFindCard(["cafe"])).toEqual({ ok: false });
   });
 
+  it("상속 키(toString 등)도 모르는 키로 거부한다 — 던지지 않는다", () => {
+    expect(parseFindCard({ toString: "x" })).toEqual({ ok: false });
+    expect(parseFindCard({ constructor: "cafe" })).toEqual({ ok: false });
+  });
+
   it("선택지는 장소 목록 허용 값에서 all을 뺀 것", () => {
     expect(findCardOptions("size")).toEqual(["small", "medium", "large"]);
     expect(findCardOptions("category")).toEqual(["cafe", "restaurant", "travel"]);
@@ -93,6 +98,13 @@ describe("parseUpdatePostInput", () => {
       ok: true,
       data: { postId: "post_1" },
     });
+  });
+
+  it("장소를 안 보내면 그대로 두기(undefined), null은 연결 빼기", () => {
+    const unchanged = parseUpdatePostInput({ postId: "post_1", kind: "INFO", body: "x" });
+    expect(unchanged.ok && unchanged.data.placeId).toBeUndefined();
+    const removed = parseUpdatePostInput({ postId: "post_1", kind: "INFO", body: "x", placeId: null });
+    expect(removed.ok && removed.data.placeId).toBeNull();
   });
 });
 

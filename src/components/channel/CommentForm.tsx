@@ -64,35 +64,38 @@ export default function CommentForm({ postId, viewer }: CommentFormProps) {
 
   return (
     <form onSubmit={submitComment} className="space-y-3">
-      <label htmlFor={bodyId} className="sr-only">
-        {t("comments.label")}
-      </label>
-      <textarea
-        id={bodyId}
-        value={body}
-        maxLength={MAX_COMMENT_BODY}
-        rows={3}
-        placeholder={t("comments.placeholder")}
-        aria-describedby={counterId}
-        onChange={(event) => {
-          setErrorCode(null);
-          setBody(event.target.value);
-        }}
-        className="w-full resize-y rounded-lg border border-border-control bg-surface px-3 py-2 text-base text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-      <p id={counterId} className="text-right text-xs text-content-muted">
-        {t("comments.counter", { count: body.length })}
-      </p>
-      {viewer.nickname === null && (
-        <NicknameField
-          current={null}
-          value={nickname}
-          onChange={(value) => {
+      {/* 보내는 중에는 입력을 잠근다 — 그사이 고친 내용이 성공 후 비우기에 날아가지 않게. */}
+      <fieldset disabled={isPending} className="min-w-0 space-y-3">
+        <label htmlFor={bodyId} className="sr-only">
+          {t("comments.label")}
+        </label>
+        <textarea
+          id={bodyId}
+          value={body}
+          maxLength={MAX_COMMENT_BODY}
+          rows={3}
+          placeholder={t("comments.placeholder")}
+          aria-describedby={counterId}
+          onChange={(event) => {
             setErrorCode(null);
-            setNickname(value);
+            setBody(event.target.value);
           }}
+          className="w-full resize-y rounded-lg border border-border-control bg-surface px-3 py-2 text-base text-content outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-      )}
+        <p id={counterId} className="text-right text-xs text-content-muted">
+          {t("comments.counter", { count: body.length })}
+        </p>
+        {viewer.nickname === null && (
+          <NicknameField
+            current={null}
+            value={nickname}
+            onChange={(value) => {
+              setErrorCode(null);
+              setNickname(value);
+            }}
+          />
+        )}
+      </fieldset>
       {errorCode && (
         <p role="alert" className="text-sm text-danger">
           {t(`errors.${errorCode}`)}

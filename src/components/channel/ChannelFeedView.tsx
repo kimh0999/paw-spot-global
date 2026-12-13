@@ -8,6 +8,13 @@ import { Link } from "@/i18n/navigation";
 import type { PostKindValue } from "@/lib/channel/constants";
 import type { ChannelPlace, FeedPost } from "@/lib/channel/queries";
 
+/**
+ * - `ready`: 지역이 정해졌다 — 지역 피드, 글쓰기 가능.
+ * - `browseOnly`: 지역은 없지만 장소로 걸렀다 — 읽기만(글은 지역에 속하므로 쓰기는 막는다).
+ * - `missing`: 지역이 둘 이상인데 아직 고르지 않았다 — 보여 줄 글이 없다.
+ */
+export type ChannelRegionState = "ready" | "browseOnly" | "missing";
+
 interface ChannelFeedViewProps {
   title: string;
   posts: FeedPost[];
@@ -16,8 +23,9 @@ interface ChannelFeedViewProps {
   kind: PostKindValue | null;
   /** `?place=`로 거른 장소. */
   placeFilter: ChannelPlace | null;
-  /** 지역이 둘 이상인데 아직 고르지 않았다 — 글을 보여 줄 지역이 없다. */
-  needsRegion: boolean;
+  regionState: ChannelRegionState;
+  /** `지역 고르기`·`지역 바꾸기` 버튼. 지역이 하나뿐이면 null(설계 §4-1). */
+  regionAction: React.ReactNode;
   viewer: ChannelViewer | null;
   now: string;
 }
@@ -32,11 +40,13 @@ export default function ChannelFeedView({
   moreHref,
   kind,
   placeFilter,
-  needsRegion,
+  regionState,
+  regionAction,
   viewer,
   now,
 }: ChannelFeedViewProps) {
   const t = useTranslations("channel");
+  const needsRegion = regionState === "missing";
 
   return (
     <main id="main-content" tabIndex={-1} className="bg-surface-page pb-16">
@@ -44,14 +54,18 @@ export default function ChannelFeedView({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="break-keep text-2xl font-bold text-content sm:text-3xl">{title}</h1>
-            <p className="mt-1 text-sm text-content-secondary">{t("subtitle")}</p>
+            <p className="mt-1 text-sm text-content-secondary">
+              {t("subtitle")}
+              {regionState === "ready" && regionAction && <> · {regionAction}</>}
+            </p>
           </div>
-          {!needsRegion && <WritePostButton viewer={viewer} description={title} />}
+          {regionState === "ready" && <WritePostButton viewer={viewer} description={title} />}
         </div>
 
         {needsRegion ? (
           <p className="mt-8 rounded-card border border-border bg-surface p-8 text-center text-sm text-content-secondary">
             {t("chooseRegion")}
+            {regionAction && <span className="mt-2 block">{regionAction}</span>}
           </p>
         ) : (
           <>

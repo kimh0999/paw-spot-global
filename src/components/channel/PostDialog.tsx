@@ -69,7 +69,10 @@ export default function PostDialog({ open, onOpenChange, onCloseAutoFocus, descr
       setErrorCode("BODY_EMPTY");
       return;
     }
-    const content = { kind, body, findCard: kind === "QUESTION" ? card : null, placeId: place?.id ?? null };
+    const placeId = place?.id ?? null;
+    // 고칠 때 장소를 건드리지 않았으면 보내지 않는다 — 비공개가 돼 화면에 안 보이는 연결을 지우지 않게.
+    const placeUnchanged = isEditing && placeId === (post.place?.id ?? null);
+    const content = { kind, body, findCard: kind === "QUESTION" ? card : null, placeId: placeUnchanged ? undefined : placeId };
     setErrorCode(null);
     startTransition(async () => {
       try {
@@ -141,7 +144,13 @@ export default function PostDialog({ open, onOpenChange, onCloseAutoFocus, descr
 
           {kind === "QUESTION" && <FindCardFields value={card} onChange={setCard} />}
 
-          <PlacePicker value={place} onChange={setPlace} />
+          <PlacePicker
+            value={place}
+            onChange={(next) => {
+              clearError();
+              setPlace(next);
+            }}
+          />
 
           {!isEditing && (
             <NicknameField
